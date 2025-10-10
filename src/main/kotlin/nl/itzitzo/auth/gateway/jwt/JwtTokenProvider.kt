@@ -19,8 +19,8 @@ class JwtTokenProvider {
   ): String =
     Jwts
       .builder()
-      .setHeaderParam("typ", "JWT")
-      .setHeaderParam("alg", "HMAC")
+//      .setHeaderParam("typ", "JWT")
+//      .setHeaderParam("alg", "HMAC")
       .setSubject(userName)
       .setClaims(userRoles)
       .setExpiration(java.util.Date(System.currentTimeMillis() + validityInMilliseconds))

@@ -9,11 +9,16 @@ data class SessionParameters(
   val cookieExpiresAt: ZonedDateTime,
   var accessToken: String? = null,
   var refreshToken: String? = null,
+  var userId: Int? = null,
   val idToken: String? = null,
   val csrfToken: String,
 ) {
-  fun updateAccessToken(token: String) {
+  fun updateAccessToken(token: String?) {
     accessToken = token
+  }
+
+  fun updateUserId(id: Int) {
+    userId = id
   }
 
   companion object {

@@ -4,9 +4,11 @@ import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
 import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
 import nl.itzitzo.auth.gateway.forwarder.beans.setSessionParameters
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
+import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.dto.LoginRequest
 import nl.itzitzo.auth.gateway.user.dto.LoginResponse
 import nl.itzitzo.auth.gateway.user.dto.SessionDetails
+import nl.itzitzo.auth.gateway.user.dto.SignupRequest
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -50,9 +52,18 @@ class UserController(
       sessionCookieExpiresAt = sessionParameters.cookieExpiresAt,
     )
 
-  fun logout() {
-  }
+  @PostMapping("gateway/sign-up")
+  fun signUp(
+    @RequestBody signupRequest: SignupRequest,
+    exchange: ServerWebExchange
+  ) {
+    val result = userService.signup(signupRequest.email, signupRequest.password)
+    val status = if (result is UserUnverifiedSignupSuccess) 201 else 401
+    val sessionParameters = exchange.getSessionParameters()
 
-  fun signUp() {
+    if (result is UserUnverifiedSignupSuccess) {
+      sessionParameters.updateUserId(result.authentication.userId)
+      exchange.setSessionParameters(sessionParameters)
+    }
   }
 }

@@ -34,3 +34,7 @@ session-cookie-settings:
     secure: true
     sameSite: Lax
     path: /
+
+logging:
+    level:
+        org.springframework.cloud.gateway.handler: INFO

@@ -15,7 +15,7 @@ class GatewayRoutes {
         .host("*")
         .filters { f ->
           f.filter(GatewayForwardFilter())
-        }.uri("http://localhost:8080/login")
+        }.uri("http://localhost:8080")
     }
     return routes.build()
   }

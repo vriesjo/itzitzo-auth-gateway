@@ -6,6 +6,7 @@ import nl.itzitzo.auth.gateway.user.beans.UserLoginResult
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import org.springframework.stereotype.Service
 
 @Service
@@ -26,5 +27,14 @@ class UserService(
     val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))
 
     return UserLoginSuccess(UserAuthentication(userByEmail.id, accessToken, "refreshToken"))
+  }
+
+  fun signup(
+    email: String,
+    password: String,
+  ): UserUnverifiedSignupSuccess {
+    val userId = userRepository.createUser(email, password)
+
+    return UserUnverifiedSignupSuccess(UserAuthentication(userId))
   }
 }
