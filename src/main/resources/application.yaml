@@ -1,0 +1,36 @@
+spring:
+    application:
+        name: ${SPRING_APPLICATION_NAME:${spring.config.name}-local}
+    config:
+        name: itzitzo-auth-gateway
+    datasource:
+        url: jdbc:postgresql://localhost:5432/authgateway
+        username: authgateway
+        password: authgateway
+        driver-class-name: org.postgresql.Driver
+    cloud:
+        gateway:
+            globalcors:
+                corsConfigurations:
+                    '[/**]':
+                        allowedMethods: "*"
+                        allowedHeaders: "*"
+                        allowCredentials: true
+                        allowedOrigins: ${cors.allowedOrigins}
+                        allowedOriginPatterns: ${cors.allowedOriginPatterns}
+    sql:
+        init:
+            schema-locations: classpath*:/db/migration/V1__create_users.sql
+            mode: always
+
+springdoc:
+    swagger-ui:
+        disable-swagger-default-url: true
+        supported-submit-methods: [ ]
+        validatorUrl: none
+
+session-cookie-settings:
+    httpOnly: true
+    secure: true
+    sameSite: Lax
+    path: /

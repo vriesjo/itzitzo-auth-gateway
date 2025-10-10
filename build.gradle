@@ -1,0 +1,135 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm'
+    id 'java'
+    id 'org.jetbrains.kotlin.plugin.spring' version '2.0.21'
+    id "org.springframework.boot" version "3.4.5"
+    id "io.spring.dependency-management" version "1.1.0"
+    id "org.jlleitschuh.gradle.ktlint" version "12.1.0"
+    id 'org.flywaydb.flyway' version '9.7.0'
+//    id 'nu.studer.jooq' version '8.2.1'
+    id("org.jooq.jooq-codegen-gradle") version "3.19.18"
+}
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    flywayMigration
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "com.amazonaws:aws-java-sdk-bom:1.12.690"
+        mavenBom "software.amazon.awssdk:bom:2.25.20"
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:2024.0.1"
+        mavenBom "org.springframework.session:spring-session-bom:2021.2.3"
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
+
+    implementation 'org.springframework.cloud:spring-cloud-starter-gateway'
+    implementation 'org.springframework.boot:spring-boot-starter-jooq'
+    implementation("org.springframework.boot:spring-boot-starter-data-jdbc") // or data-jpa, or r2dbc for reactive
+
+    implementation("org.postgresql:postgresql:42.7.1") // or latest version
+
+    implementation 'com.auth0:java-jwt:4.2.2'
+    implementation 'io.jsonwebtoken:jjwt:0.9.1'
+
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+
+    implementation "org.springdoc:springdoc-openapi-kotlin:1.6.14"
+    implementation "org.springdoc:springdoc-openapi-webflux-ui:1.6.14"
+
+    jooqCodegen "org.jooq:jooq-meta-extensions:3.19.18"
+
+    testImplementation 'junit:junit:4.13.2'
+
+}
+
+jooq {
+    configuration {
+        generator {
+            database {
+                name = "org.jooq.meta.extensions.ddl.DDLDatabase"
+                properties {
+
+                    // Specify the location of your SQL script.
+                    // You may use ant-style file matching, e.g. /path/**/to/*.sql
+                    //
+                    // Where:
+                    // - ** matches any directory subtree
+                    // - * matches any number of characters in a directory / file name
+                    // - ? matches a single character in a directory / file name
+                    property {
+                        key = "scripts"
+                        value = "src/main/resources/db/migration/*.sql"
+                    }
+
+                    // The sort order of the scripts within a directory, where:
+                    //
+                    // - semantic: sorts versions, e.g. v-3.10.0 is after v-3.9.0 (default)
+                    // - alphanumeric: sorts strings, e.g. v-3.10.0 is before v-3.9.0
+                    // - flyway: sorts files the same way as flyway does
+                    // - none: doesn't sort directory contents after fetching them from the directory
+                    property {
+                        key = "sort"
+                        value = "semantic"
+                    }
+
+                    // The default schema for unqualified objects:
+                    //
+                    // - public: all unqualified objects are located in the PUBLIC (upper case) schema
+                    // - none: all unqualified objects are located in the default schema (default)
+                    //
+                    // This configuration can be overridden with the schema mapping feature
+                    property {
+                        key = "unqualifiedSchema"
+                        value = "none"
+                    }
+
+                    // The default name case for unquoted objects:
+                    //
+                    // - as_is: unquoted object names are kept unquoted
+                    // - upper: unquoted object names are turned into upper case (most databases)
+                    // - lower: unquoted object names are turned into lower case (e.g. PostgreSQL)
+                    property {
+                        key = "defaultNameCase"
+                        value = "lower"
+                    }
+                }
+            }
+            target {
+                packageName = "com.example.jooq.generated"
+                directory = "build/generated-src/jooq/main"
+            }
+        }
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+sourceSets {
+    main {
+        kotlin {
+            srcDir 'build/generated-src/jooq/main'
+        }
+    }
+}
+
+tasks.named("compileKotlin") {
+    dependsOn(tasks.named("jooqCodegen"))
+}
+
+tasks.named("compileJava") {
+    dependsOn(tasks.named("jooqCodegen"))
+}
+
+tasks.named('runKtlintCheckOverMainSourceSet') {
+    dependsOn tasks.named('jooqCodegen')
+}

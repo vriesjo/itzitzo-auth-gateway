@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Managed by decoratebot  -->
+
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <logger name="org.javamoney.moneta.DefaultMonetaryContextFactory" level="OFF" />
+    <logger name="ch.qos.logback.core.joran" level="WARN" />
+    <logger name="nl.itzitzo" level="DEBUG" />
+
+    <springProfile name="!local">
+        <appender name="jsonAppender" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+                <providers>
+                    <!-- These eight fields are identical to those exported by the standard LogStashEncoder. The
+                         duplicate <pattern> nesting is intentional. Configuration reference:
+                         https://github.com/logstash/logstash-logback-encoder/tree/logstash-logback-encoder-4.11#composite-encoderlayout -->
+                    <timestamp/>
+                    <version/>
+                    <message/>
+                    <loggerName/>
+                    <threadName/>
+                    <logLevel/>
+                    <logLevelValue/>
+                    <pattern>
+                        <pattern>
+                            { "profile": "${APP_PROFILE}" }
+                        </pattern>
+                    </pattern>
+                    <!-- The MDC can be used to carry tracing information on a ThreadLocal (use org.slf4j.MDC) -->
+                    <mdc/>
+                    <!-- Any arguments you put into {}-placeholders of the log message get their own key in the
+                         JSON if you wrap them with `net.logstash.logback.argument.StructuredArguments.keyValue` -->
+                    <arguments/>
+                    <!-- This is the same ThrowableConverter as used by the standard LogStashEncoder. -->
+                    <stackTrace>
+                        <throwableConverter class="ch.qos.logback.classic.pattern.ExtendedThrowableProxyConverter"/>
+                    </stackTrace>
+                </providers>
+            </encoder>
+        </appender>
+        <statusListener class="ch.qos.logback.core.status.NopStatusListener" />
+        <root level="WARN">
+            <appender-ref ref="jsonAppender" />
+        </root>
+    </springProfile>
+
+    <springProfile name="local">
+        <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+        <root level="DEBUG">
+            <appender-ref ref="CONSOLE" />
+        </root>
+    </springProfile>
+
+</configuration>
