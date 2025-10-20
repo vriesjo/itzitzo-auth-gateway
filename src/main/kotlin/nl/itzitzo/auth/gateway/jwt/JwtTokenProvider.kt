@@ -23,7 +23,7 @@ class JwtTokenProvider {
 //      .setHeaderParam("alg", "HMAC")
       .setSubject(userName)
       .setClaims(userRoles)
-      .setExpiration(java.util.Date(System.currentTimeMillis() + validityInMilliseconds))
+//      .setExpiration(java.util.Date(System.currentTimeMillis() + validityInMilliseconds))
       .signWith(SignatureAlgorithm.HS256, secretKey)
       .compact()
 

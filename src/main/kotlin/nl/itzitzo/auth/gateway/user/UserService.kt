@@ -6,7 +6,9 @@ import nl.itzitzo.auth.gateway.user.beans.UserLoginResult
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
+import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
 import org.springframework.stereotype.Service
 
 @Service
@@ -32,9 +34,11 @@ class UserService(
   fun signup(
     email: String,
     password: String,
-  ): UserUnverifiedSignupSuccess {
-    val userId = userRepository.createUser(email, password)
-
-    return UserUnverifiedSignupSuccess(UserAuthentication(userId))
-  }
+  ): UserSignupResult =
+    try {
+      val userId = userRepository.createUser(email, password)
+      UserUnverifiedSignupSuccess(UserAuthentication(userId))
+    } catch (e: Exception) {
+      UserVerifiedSignupFailed()
+    }
 }

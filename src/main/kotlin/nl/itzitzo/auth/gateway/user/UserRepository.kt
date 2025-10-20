@@ -2,16 +2,19 @@ package nl.itzitzo.auth.gateway.user
 
 import com.example.jooq.generated.tables.Users
 import com.example.jooq.generated.tables.records.UsersRecord
-import java.time.LocalDateTime
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
+import java.time.LocalDateTime
 
 @Repository
 class UserRepository(
   private val dsl: DSLContext,
 ) {
-  fun createUser(email: String, password: String): Int {
-    return dsl
+  fun createUser(
+    email: String,
+    password: String,
+  ): Int =
+    dsl
       .insertInto(Users.USERS)
       .set(Users.USERS.USERNAME, email)
       .set(Users.USERS.EMAIL, email)
@@ -19,7 +22,6 @@ class UserRepository(
       .set(Users.USERS.VERIFIED, false)
       .set(Users.USERS.CREATED_AT, LocalDateTime.now())
       .execute()
-  }
 
   fun findUserById(userId: Int): Users? =
     dsl
@@ -37,8 +39,7 @@ class UserRepository(
         Users.USERS.PASSWORD,
         Users.USERS.VERIFIED,
         Users.USERS.CREATED_AT,
-      )
-      .from(Users.USERS)
+      ).from(Users.USERS)
       .where(Users.USERS.EMAIL.eq(email))
       .fetchOneInto(UsersRecord::class.java)
 }

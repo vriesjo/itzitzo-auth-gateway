@@ -10,7 +10,9 @@ sealed class UserSignupResult(
 
 class UserUnverifiedSignupSuccess(
   val authentication: UserAuthentication,
-): UserSignupResult(201)
+) : UserSignupResult(201)
+
+class UserVerifiedSignupFailed : UserSignupResult(400)
 
 class UserLoginSuccess(
   val authentication: UserAuthentication,

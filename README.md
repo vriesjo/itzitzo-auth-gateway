@@ -74,6 +74,8 @@ Future requests include this cookie, allowing the server to identify the session
 CSRF token needs to be send as a separate header in the request. This way, the server can verify that the request is 
 coming from the same session identified by the secure cookie. 
 
+docker compose up postgres
+
 
 
 
