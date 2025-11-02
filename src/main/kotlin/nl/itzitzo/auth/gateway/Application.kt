@@ -18,10 +18,12 @@ import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
+import org.springframework.web.reactive.config.EnableWebFlux
 
 @SpringBootApplication
 @Configuration
 @ConfigurationPropertiesScan
+@EnableWebFlux
 class Application {
   companion object {
     @JvmStatic

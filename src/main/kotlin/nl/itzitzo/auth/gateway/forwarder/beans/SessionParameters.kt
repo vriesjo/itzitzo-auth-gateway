@@ -2,6 +2,10 @@ package nl.itzitzo.auth.gateway.forwarder.beans
 
 import org.springframework.web.server.ServerWebExchange
 import java.time.ZonedDateTime
+import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
+import nl.itzitzo.auth.gateway.user.beans.UserNotFound
+import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
+import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 
 data class SessionParameters(
   val cookieName: String,
@@ -13,12 +17,22 @@ data class SessionParameters(
   val idToken: String? = null,
   val csrfToken: String,
 ) {
-  fun updateAccessToken(token: String?) {
-    accessToken = token
+  fun updateSession(login: UserLoginSuccess) {
+    userId = login.authentication.userId
+    accessToken = login.authentication.accessToken
+    refreshToken = login.authentication.refreshToken
   }
 
-  fun updateUserId(id: Int) {
-    userId = id
+  fun updateSession() {
+    userId = -1
+    accessToken = null
+    refreshToken = null
+  }
+
+  fun updateSession(login: UserUnverifiedSignupSuccess) {
+    userId = login.authentication.userId
+    accessToken = login.authentication.accessToken
+    refreshToken = login.authentication.refreshToken
   }
 
   companion object {

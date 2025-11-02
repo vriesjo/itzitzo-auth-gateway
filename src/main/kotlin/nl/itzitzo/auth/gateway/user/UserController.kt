@@ -5,12 +5,15 @@ import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
 import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
 import nl.itzitzo.auth.gateway.forwarder.beans.setSessionParameters
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
+import nl.itzitzo.auth.gateway.user.beans.UserNotFound
+import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.dto.LoginRequest
 import nl.itzitzo.auth.gateway.user.dto.LoginResponse
 import nl.itzitzo.auth.gateway.user.dto.SessionDetails
 import nl.itzitzo.auth.gateway.user.dto.SignupRequest
+import nl.itzitzo.auth.gateway.utils.decodeBase64
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -27,14 +30,17 @@ class UserController(
     @RequestBody loginRequest: LoginRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<LoginResponse> {
-    val result = userService.login(loginRequest.email, loginRequest.password)
-    val status = if (result is UserLoginSuccess) 200 else 401
     val sessionParameters = exchange.getSessionParameters()
 
-    if (result is UserLoginSuccess) {
-      sessionParameters.updateAccessToken(result.authentication.accessToken)
-      exchange.setSessionParameters(sessionParameters)
+    val result = userService.login(loginRequest.email, decodeBase64(loginRequest.password))
+    val status = if (result is UserLoginSuccess) 200 else 401
+    when (result) {
+      is UserLoginSuccess -> sessionParameters.updateSession(result)
+      is UserNotFound -> sessionParameters.updateSession()
+      UserPasswordInvalid -> sessionParameters.updateSession()
     }
+
+    exchange.setSessionParameters(sessionParameters)
 
     return ResponseEntity
       .status(status)
@@ -48,8 +54,8 @@ class UserController(
 
   private fun createSessionDetails(sessionParameters: SessionParameters) =
     SessionDetails(
-      userId = "",
-      authenticated = true,
+      userId = sessionParameters.userId.toString(),
+      authenticated = sessionParameters.accessToken != null,
       accessToken = sessionParameters.accessToken,
       csrfToken = sessionParameters.csrfToken,
       sessionCookieExpiresAt = sessionParameters.cookieExpiresAt,
@@ -63,7 +69,7 @@ class UserController(
     when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
       is UserUnverifiedSignupSuccess -> {
         val sessionParameters = exchange.getSessionParameters()
-        sessionParameters.updateUserId(result.authentication.userId)
+        sessionParameters.updateSession(result)
         exchange.setSessionParameters(sessionParameters)
         ResponseEntity.ok().body(
           ErrorResponse(

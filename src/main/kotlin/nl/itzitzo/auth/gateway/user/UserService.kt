@@ -9,6 +9,7 @@ import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
+import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.springframework.stereotype.Service
 
 @Service
@@ -22,7 +23,7 @@ class UserService(
   ): UserLoginResult {
     val userByEmail = userRepository.findUserByEmail(email) ?: return UserNotFound
 
-    if (userByEmail.password != password) {
+    if (!checkPassword(password, userByEmail.password)) {
       return UserPasswordInvalid
     }
 
