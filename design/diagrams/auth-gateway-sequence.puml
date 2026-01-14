@@ -1,0 +1,101 @@
+@startuml
+' Sequence diagram for itzitzo-auth-gateway - derived from component diagram
+' Shows sign-up, login, logout, forward request and delete account flows
+
+actor WebClient
+participant "Sessionizer\n<<WebFilter>>" as Sessionizer
+participant "Forwarder\n<<GatewayFilter>>" as ForwarderRouter
+participant "User\n<<Resource>>" as UserResource
+participant "Session\n<<Resource>>" as SessionResource
+participant "JWT Provider" as JWTProvider
+database "User DB" as UserDB
+database "Session Store" as SessionStore
+participant "External Service" as ExternalService
+
+== Sign-up (create an unverified user)==
+WebClient -> Sessionizer: POST /signup {user}
+Sessionizer -> SessionResource: create session
+SessionResource -> JWTProvider: get token
+JWTProvider --> SessionResource: token
+SessionResource -> SessionResource: create session
+SessionResource -> SessionStore: store session
+SessionStore --> SessionResource: ok (sid)
+SessionResource --> Sessionizer: session + without token
+Sessionizer -> UserResource: create user
+UserResource -> UserResource: validate + create
+UserResource -> UserDB: INSERT user
+UserDB --> UserResource: ok (sid)
+UserResource --> Sessionizer: user
+Sessionizer -> SessionResource: update session
+SessionResource -> SessionStore: store updated session
+SessionStore --> SessionResource: ok (sid)
+SessionResource --> Sessionizer: session without token
+Sessionizer --> Sessionizer: add cookie/header
+Sessionizer --> WebClient: 201 + cookie/header
+
+== Login ==
+alt credentials valid
+  WebClient -> Sessionizer: POST /login {credentials}
+  Sessionizer -> SessionResource: create session
+  SessionResource -> JWTProvider: get token
+  JWTProvider --> SessionResource: token
+  SessionResource -> SessionResource: create session
+  SessionResource -> SessionStore: store session
+  SessionStore --> SessionResource: ok (sid)
+  SessionResource --> Sessionizer: session + without token
+  Sessionizer -> UserResource: get user by username
+  UserResource -> UserDB: SELECT user
+  UserDB --> UserResource: user record
+  UserResource -> UserResource: validate password
+  UserResource --> Sessionizer: 200 OK or 401 Unauthorized
+  Sessionizer -> SessionResource: update session
+  SessionResource -> SessionStore: store updated (with or without token) session
+  SessionStore --> SessionResource: ok (sid)
+  SessionResource --> Sessionizer: session with or without toke
+  Sessionizer --> Sessionizer: add cookie/header
+  Sessionizer --> WebClient: 201 or 401 + cookie/header
+else invalid
+  ForwarderRouter --> WebClient: 401 Unauthorized
+end
+
+== Forward request ==
+WebClient -> ForwarderRouter: GET /api/resource
+Sessionizer -> SessionResource: get session
+SessionResource -> SessionStore: fetch session
+SessionStore --> SessionResource: ok (sid)
+SessionResource -->ForwarderRouter: session
+ForwarderRouter -> ForwarderRouter: get/validate token
+alt token valid
+    ForwarderRouter -> GatewayRouter: route request
+    GatewayRouter -> ExternalService: proxied request
+    ExternalService --> GatewayRouter: response
+    GatewayRouter --> ForwarderRouter: response
+    ForwarderRouter --> WebClient: 200 OK
+else no token
+    ForwarderRouter --> WebClient: 401 Unauthorized
+end
+
+== Logout ==
+WebClient -> ForwarderRouter: POST /logout
+ForwarderRouter -> Sessionizer: pass request
+Sessionizer -> SessionResource: invalidate session
+SessionResource -> SessionStore: delete session
+SessionStore --> SessionResource: ok
+SessionResource --> Sessionizer: cleared
+Sessionizer --> ForwarderRouter: 204 No Content
+ForwarderRouter --> WebClient: 204 No Content
+
+== Delete account ==
+WebClient -> ForwarderRouter: DELETE /users/{id}
+ForwarderRouter -> Sessionizer: authorize user
+Sessionizer -> UserResource: delete user
+UserResource -> UserDB: delete user
+UserDB --> UserResource: 200 OK
+UserResource -> SessionResource: remove sessions for user
+SessionResource -> SessionStore: delete sessions
+SessionStore --> SessionResource: ok
+UserResource --> ForwarderRouter: 200 OK
+ForwarderRouter --> WebClient: 200 OK
+
+@enduml
+
