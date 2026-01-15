@@ -11,7 +11,7 @@ import com.vaadin.flow.server.auth.AnonymousAllowed
 @Menu
 @Route("sign-up")
 @AnonymousAllowed
-class MainView : VerticalLayout() {
+class SignupFlow : VerticalLayout() {
   init {
     add(H1("Sign-up to the API Gateway"))
     add("It only takes two minutes to set up your account.")

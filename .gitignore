@@ -5,3 +5,7 @@
 /service/build/
 /service/target/
 /service/node_modules/
+/ui/build/
+/ui/target/
+/ui/node_modules/
+/ui/src/main/frontend/generated/

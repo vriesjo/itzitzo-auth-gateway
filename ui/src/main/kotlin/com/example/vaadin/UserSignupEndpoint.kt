@@ -4,7 +4,6 @@ import com.vaadin.flow.component.notification.Notification
 import com.vaadin.flow.component.notification.Notification.Position
 import com.vaadin.flow.server.auth.AnonymousAllowed
 import com.vaadin.hilla.BrowserCallable
-import com.vaadin.hilla.Endpoint
 
 @BrowserCallable
 @AnonymousAllowed
