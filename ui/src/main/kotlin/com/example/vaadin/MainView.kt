@@ -1,15 +1,32 @@
 package com.example.vaadin
 
+import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.html.H1
 import com.vaadin.flow.component.orderedlayout.VerticalLayout
+import com.vaadin.flow.component.textfield.TextField
+import com.vaadin.flow.router.Menu
 import com.vaadin.flow.router.Route
 import com.vaadin.flow.server.auth.AnonymousAllowed
 
-@Route("flow-page") // Accessible at http://localhost:7070/flow-page
+@Menu
+@Route("sign-up")
 @AnonymousAllowed
 class MainView : VerticalLayout() {
   init {
-    add(H1("This is a Vaadin Flow View!"))
-    add("Built entirely in Kotlin on the server side.")
+    add(H1("Sign-up to the API Gateway"))
+    add("It only takes two minutes to set up your account.")
+    val email = TextField("Email")
+    val password = TextField("Password")
+    val signup = Button("Sign-up")
+    signup.addClickListener {
+      SignupEndpoint.signup(email.value, password.value)
+    }
+    val formLayout =
+      VerticalLayout(
+        email,
+        password,
+        signup,
+      )
+    add(formLayout)
   }
 }

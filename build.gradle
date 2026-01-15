@@ -12,12 +12,6 @@ plugins {
     id "org.springframework.boot" version "${springBootVersion}"
     id "io.spring.dependency-management" version "1.1.7"
     id "com.vaadin" version "24.5.0" apply false
-
-//    id 'java'
-//    id 'org.jetbrains.kotlin.plugin.spring' version '2.2.0'
-//    id "org.springframework.boot" version "3.3.5"
-//    id "io.spring.dependency-management" version "1.1.7"
-//    id "org.jlleitschuh.gradle.ktlint" version "12.1.0"
     id "org.flywaydb.flyway" version "11.11.1"
 //    id 'nu.studer.jooq' version '8.2.1'
     id("org.jooq.jooq-codegen-gradle") version "3.19.18"
@@ -26,11 +20,6 @@ plugins {
 apply from: 'template-setup.gradle'
 
 subprojects {
-//    apply plugin: "org.jetbrains.kotlin.jvm"
-//    apply plugin: "io.spring.dependency-management"
-//    apply plugin: "org.jlleitschuh.gradle.ktlint"
-//    apply plugin: "org.jooq.jooq-codegen-gradle"
-
     ktlint {
         version.set("1.6.0")
     }
@@ -51,16 +40,9 @@ project (":ui") {
         implementation 'org.springframework.boot:spring-boot-starter-web'
         implementation 'org.springframework.boot:spring-boot-starter-security'
         implementation 'com.vaadin:vaadin-spring-boot-starter:24.5.0'
+
         implementation 'org.jetbrains.kotlin:kotlin-reflect'
         implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8'
-
-
-        implementation 'com.vaadin:vaadin-spring-boot-starter:24.5.0'
-
-        // Hilla (Vaadin Fusion) - Kotlin backend endpoints + TypeScript client generation
-//        implementation 'dev.hilla:hilla-spring-boot-starter:2.5.8'
-//        implementation("dev.hilla:hilla-react-spring-boot-starter:2.5.8")
-//        implementation("com.vaadin:vaadin-ordered-layout-flow:")
 
         testImplementation 'org.springframework.boot:spring-boot-starter-test'
         testImplementation 'junit:junit:4.13.2'
@@ -205,10 +187,6 @@ project(":service") {
     test {
         useJUnitPlatform()
     }
-
-//    springBoot {
-//        mainClass.set("nl.itzitzo.auth.gateway.Application")
-//    }
 
     sourceSets {
         main {
