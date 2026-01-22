@@ -1,7 +1,11 @@
 package nl.itzitzo.auth.gateway.user
 
-import nl.itzitzo.auth.gateway.exception.ErrorResponse
-import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
+import nl.itzitzo.auth.gateway.ErrorResponse
+import nl.itzitzo.auth.gateway.LoginRequest
+import nl.itzitzo.auth.gateway.LoginResponse
+import nl.itzitzo.auth.gateway.SignupRequest
+import nl.itzitzo.auth.gateway.UserResponse
+import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
 import nl.itzitzo.auth.gateway.forwarder.beans.setSessionParameters
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
@@ -9,15 +13,14 @@ import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.dto.LoginRequest
-import nl.itzitzo.auth.gateway.user.dto.LoginResponse
-import nl.itzitzo.auth.gateway.user.dto.SessionDetails
-import nl.itzitzo.auth.gateway.user.dto.SignupRequest
+import nl.itzitzo.auth.gateway.user.query.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.decodeBase64
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ServerWebExchange
 
@@ -25,6 +28,17 @@ import org.springframework.web.server.ServerWebExchange
 class UserController(
   val userService: UserService,
 ) {
+  @GetMapping("gateway/users")
+  fun getUsers(
+    @RequestParam isVerified: Boolean,
+  ): List<UserResponse> = userService.findUsersByQuery(VerifiedUserQuery(isVerified))
+
+  @GetMapping("gateway/user/summary")
+  fun getUserSummary(): ResponseEntity<UserSummaryResponse?> =
+    ResponseEntity
+      .status(HttpStatus.OK)
+      .body(userService.getUserSummary())
+
   @PostMapping("gateway/login")
   fun login(
     @RequestBody loginRequest: LoginRequest,
@@ -47,19 +61,10 @@ class UserController(
       .body(
         LoginResponse(
           status,
-          createSessionDetails(exchange.getSessionParameters()),
+          exchange.getSessionParameters().createSessionDetails(),
         ),
       )
   }
-
-  private fun createSessionDetails(sessionParameters: SessionParameters) =
-    SessionDetails(
-      userId = sessionParameters.userId.toString(),
-      authenticated = sessionParameters.accessToken != null,
-      accessToken = sessionParameters.accessToken,
-      csrfToken = sessionParameters.csrfToken,
-      sessionCookieExpiresAt = sessionParameters.cookieExpiresAt,
-    )
 
   @PostMapping("gateway/sign-up")
   fun signUp(

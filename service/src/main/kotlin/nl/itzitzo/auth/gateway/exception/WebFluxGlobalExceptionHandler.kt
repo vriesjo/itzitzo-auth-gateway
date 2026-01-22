@@ -2,6 +2,7 @@ package nl.itzitzo.auth.gateway.exception
 
 import jakarta.validation.ConstraintViolation
 import jakarta.validation.ConstraintViolationException
+import nl.itzitzo.auth.gateway.ErrorResponse
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity

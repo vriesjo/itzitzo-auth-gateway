@@ -1,0 +1,178 @@
+openapi: 3.0.3
+info:
+    title: User Gateway API
+    description: Authentication and user management gateway API
+    version: 1.0.0
+servers:
+    -   url: http://localhost:8080
+        description: Local development server
+
+paths:
+    /gateway/users:
+        get:
+            summary: Get users by verification status
+            description: Retrieve a list of users filtered by their verification status
+            parameters:
+                -   name: isVerified
+                    in: query
+                    required: true
+                    description: Filter users by verification status
+                    schema:
+                        type: boolean
+            responses:
+                '200':
+                    description: List of users
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items:
+                                    $ref: '#/components/schemas/UserResponse'
+
+    /gateway/user/summary:
+        get:
+            summary: Get user summary
+            description: Retrieve summary information for the current user
+            responses:
+                '200':
+                    description: User summary
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UserSummaryResponse'
+
+    /gateway/login:
+        post:
+            summary: User login
+            description: Authenticate user with email and password
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LoginRequest'
+            responses:
+                '200':
+                    description: Login successful
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
+                '401':
+                    description: Login failed
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
+
+    /gateway/sign-up:
+        post:
+            summary: User signup
+            description: Register a new user account
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SignupRequest'
+            responses:
+                '200':
+                    description: Signup successful
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ErrorResponse'
+                '401':
+                    description: Signup failed
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ErrorResponse'
+
+    /gateway/logout:
+        post:
+            summary: User logout
+            description: End the current user session
+            responses:
+                '200':
+                    description: Logout successful
+
+    /gateway/user:
+        post:
+            summary: Delete user
+            description: Delete the current user account
+            responses:
+                '200':
+                    description: User deleted successfully
+
+components:
+    schemas:
+        UserResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                email:
+                    type: string
+                verified:
+                    type: boolean
+                createdAt:
+                    type: string
+                    format: date-time
+
+        UserSummaryResponse:
+            type: object
+            properties:
+                totalUsers:
+                    type: integer
+                verifiedUsers:
+                    type: integer
+                unverifiedUsers:
+                    type: integer
+
+        LoginRequest:
+            type: object
+            required:
+                - email
+                - password
+            properties:
+                email:
+                    type: string
+                    format: email
+                password:
+                    type: string
+                    description: Base64 encoded password
+
+        LoginResponse:
+            type: object
+            properties:
+                status:
+                    type: integer
+                sessionDetails:
+                    type: object
+
+        SignupRequest:
+            type: object
+            required:
+                - email
+                - password
+            properties:
+                email:
+                    type: string
+                    format: email
+                password:
+                    type: string
+
+        ErrorResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+                status:
+                    type: integer
+                error:
+                    type: string
+                path:
+                    type: string
+                code:
+                    type: string

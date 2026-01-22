@@ -1,5 +1,7 @@
 package nl.itzitzo.auth.gateway.user
 
+import nl.itzitzo.auth.gateway.UserResponse
+import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
 import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
@@ -17,6 +19,9 @@ import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
+import nl.itzitzo.auth.gateway.user.query.EmailUserQuery
+import nl.itzitzo.auth.gateway.user.query.UserQuery
+import nl.itzitzo.auth.gateway.user.query.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ServerWebExchange
@@ -31,7 +36,7 @@ class UserService(
     email: String,
     password: String,
   ): UserLoginResult {
-    val userByEmail = userRepository.findUserByEmail(email) ?: return UserNotFound
+    val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return UserNotFound
 
     if (!checkPassword(password, userByEmail.password)) {
       return UserPasswordInvalid
@@ -74,4 +79,45 @@ class UserService(
       }
       ?: UserDeleteSuccess
   }
+
+  fun findUsersByQuery(query: UserQuery): List<UserResponse> =
+    when (query) {
+      is VerifiedUserQuery -> {
+        userRepository.findUsersByQuery(query).map { record ->
+          UserResponse(
+            userId = record.id.toString(),
+            email = record.email,
+            verified = record.verified,
+          )
+        }
+      }
+
+      is EmailUserQuery -> {
+        userRepository.findUsersByQuery(query).map { record ->
+          UserResponse(
+            userId = record.id.toString(),
+            email = record.email,
+            verified = record.verified,
+          )
+        }
+      }
+
+      else -> {
+        userRepository.findUsersByQuery(query).map { record ->
+          UserResponse(
+            userId = record.id.toString(),
+            email = record.email,
+            verified = record.verified,
+          )
+        }
+      }
+    }
+
+  fun count(query: UserQuery): Int = userRepository.count(query)
+
+  fun getUserSummary(): UserSummaryResponse =
+    UserSummaryResponse(
+      activeUsers = userRepository.count(VerifiedUserQuery(true)),
+      expiredSignups = userRepository.count(VerifiedUserQuery(false)),
+    )
 }

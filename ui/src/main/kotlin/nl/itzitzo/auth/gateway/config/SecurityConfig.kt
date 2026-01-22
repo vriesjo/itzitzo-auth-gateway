@@ -1,4 +1,4 @@
-package com.example.vaadin.config
+package nl.itzitzo.auth.gateway.config
 
 import com.vaadin.flow.spring.security.VaadinWebSecurity
 import org.springframework.context.annotation.Configuration

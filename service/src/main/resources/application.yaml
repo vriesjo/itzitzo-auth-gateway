@@ -1,3 +1,4 @@
+
 spring:
     application:
         name: ${SPRING_APPLICATION_NAME:${spring.config.name}-local}
@@ -8,6 +9,14 @@ spring:
         username: authgateway
         password: authgateway
         driver-class-name: org.postgresql.Driver
+        maximum-pool-size: 20
+        minimum-idle: 5
+        connection-timeout: 20000
+        idle-timeout: 30000
+        timeout: 300000
+        max-lifetime: 1200000
+        leak-detection-threshold: 60000
+        pool-name: HikariPool-AuthGateway
     cloud:
         gateway:
             globalcors:
@@ -43,3 +52,5 @@ security:
 logging:
     level:
         org.springframework.cloud.gateway.handler: INFO
+server:
+    port: ${SERVER_PORT:8080}

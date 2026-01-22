@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.forwarder.beans
 
+import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import org.springframework.web.server.ServerWebExchange
@@ -15,6 +16,15 @@ data class SessionParameters(
   val idToken: String? = null,
   val csrfToken: String,
 ) {
+  fun createSessionDetails() =
+    SessionDetails(
+      userId = userId.toString(),
+      authenticated = accessToken != null,
+      accessToken = accessToken,
+      csrfToken = csrfToken,
+      sessionCookieExpiresAt = cookieExpiresAt,
+    )
+
   fun updateSession(login: UserLoginSuccess) {
     userId = login.authentication.userId
     accessToken = login.authentication.accessToken

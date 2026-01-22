@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.user.dto
+package nl.itzitzo.auth.gateway
 
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonInclude

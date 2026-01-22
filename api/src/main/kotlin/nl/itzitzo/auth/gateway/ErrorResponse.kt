@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.exception
+package nl.itzitzo.auth.gateway
 
 import java.time.ZoneId
 import java.time.ZonedDateTime

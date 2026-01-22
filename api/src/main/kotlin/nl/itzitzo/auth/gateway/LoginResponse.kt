@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.user.dto
+package nl.itzitzo.auth.gateway
 
 data class LoginResponse(
   val httpStatus: Int,

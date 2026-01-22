@@ -1,4 +1,4 @@
-package com.example.vaadin
+package nl.itzitzo.auth.gateway
 
 import com.vaadin.flow.component.page.AppShellConfigurator
 import com.vaadin.flow.component.page.Push
@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Bean
  */
 @Push(PushMode.AUTOMATIC, transport = Transport.LONG_POLLING)
 @SpringBootApplication
-@Theme(value = "my-theme") // Points to frontend/themes/my-theme
+@Theme(value = "my-theme")
 class Application : AppShellConfigurator
 
 fun main(args: Array<String>) {
