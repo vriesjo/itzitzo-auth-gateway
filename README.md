@@ -91,6 +91,8 @@ A secure authentication gateway built with Spring Boot, Kotlin, and Vaadin. This
 
 This project uses GitHub Actions for continuous integration and deployment.
 
+> **📖 Setup Guide:** See [CI-CD-SETUP.md](CI-CD-SETUP.md) for detailed instructions on configuring the CI/CD pipeline.
+
 ### Continuous Integration (CI)
 
 The CI pipeline runs on every push and pull request to the main branch:
@@ -174,6 +176,18 @@ Both staging and production workflows include automatic rollback on failure:
 - Failed health checks trigger rollback
 - ECS services are updated to force new deployment with previous task definition
 - Production failures create GitHub issues for tracking
+
+### Getting Started with CI/CD
+
+To set up the CI/CD pipeline for your own deployment:
+
+1. **Configure GitHub Secrets** - Add AWS credentials
+2. **Set up GitHub Environments** - Create staging and production environments with protection rules
+3. **Configure AWS Resources** - Set up ECR, ECS, and related infrastructure
+4. **Update Workflow Variables** - Adjust resource names and regions as needed
+5. **Test the Pipeline** - Start with a test PR to verify CI, then test staging deployment
+
+For detailed step-by-step instructions, see [CI-CD-SETUP.md](CI-CD-SETUP.md).
 
 ## 🚢 Deployment
 
