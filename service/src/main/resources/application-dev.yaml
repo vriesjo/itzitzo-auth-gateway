@@ -1,0 +1,19 @@
+
+spring:
+    datasource:
+        url: jdbc:postgresql://localhost:5434/authgateway
+        username: authgateway
+        password: authgateway
+    cloud:
+        gateway:
+            globalcors:
+                corsConfigurations:
+                    '[/**]':
+                        allowedOrigins: http://localhost:7070
+                        allowedOriginPatterns: http://localhost:*
+security:
+    jwt:
+        token:
+            secret-key: aWtiZW5lZW5pbXBvcnRhbXN0ZXJkYW1tZXJ1aXRncm9uaW5nZW4=
+server:
+    port: 8080
