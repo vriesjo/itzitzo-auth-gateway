@@ -9,3 +9,14 @@
 /ui/target/
 /ui/node_modules/
 /ui/src/main/frontend/generated/
+
+# Environment files
+.env
+application-local.yaml
+application-dev.yaml
+application-prod.yaml
+secrets/
+**/application-local.properties
+**/application-dev.properties
+**/application-prod.properties
+
