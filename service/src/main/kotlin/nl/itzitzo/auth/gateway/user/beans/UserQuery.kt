@@ -1,7 +1,8 @@
-package nl.itzitzo.auth.gateway.user.query
+package nl.itzitzo.auth.gateway.user.beans
 
 import com.example.jooq.generated.tables.Users
 import org.jooq.Condition
+import java.time.LocalDateTime
 
 sealed class UserQuery {
   abstract fun toCondition(): Condition
@@ -26,7 +27,7 @@ data class UserIdQuery(
 }
 
 data class CreatedAfterQuery(
-  val date: java.time.LocalDateTime,
+  val date: LocalDateTime,
 ) : UserQuery() {
   override fun toCondition(): Condition = Users.USERS.CREATED_AT.greaterThan(date)
 }

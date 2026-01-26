@@ -13,19 +13,29 @@ class JwtTokenProvider {
   @Value("\${security.jwt.token.expire-length:3600000}")
   private val validityInMilliseconds: Long = 3600000 // 1h
 
+  /**
+   * Create JWT token for given user name and roles.
+   * @param userName the user name
+   * @param userRoles the user roles
+   * @return the JWT token
+   */
   fun createToken(
     userName: String,
     userRoles: Map<String, String>,
-  ): String =
-    Jwts
+  ): String {
+    require(!secretKey.isNullOrBlank()) { "JWT secret key must not be null or blank" }
+    val now = System.currentTimeMillis()
+    val validity = java.util.Date(now + validityInMilliseconds)
+    val claims = mapOf("roles" to userRoles)
+    return Jwts
       .builder()
-//      .setHeaderParam("typ", "JWT")
-//      .setHeaderParam("alg", "HMAC")
       .setSubject(userName)
-      .setClaims(userRoles)
-//      .setExpiration(java.util.Date(System.currentTimeMillis() + validityInMilliseconds))
+      .setIssuedAt(java.util.Date(now))
+      .setExpiration(validity)
+      .addClaims(claims)
       .signWith(SignatureAlgorithm.HS256, secretKey)
       .compact()
+  }
 
   fun validateToken(token: String): Boolean =
     try {

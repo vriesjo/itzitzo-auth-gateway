@@ -2,8 +2,8 @@ package nl.itzitzo.auth.gateway.user
 
 import com.example.jooq.generated.tables.Users
 import com.example.jooq.generated.tables.records.UsersRecord
-import nl.itzitzo.auth.gateway.user.query.PaginatedResult
-import nl.itzitzo.auth.gateway.user.query.UserQuery
+import nl.itzitzo.auth.gateway.user.beans.PaginatedResult
+import nl.itzitzo.auth.gateway.user.beans.UserQuery
 import nl.itzitzo.auth.gateway.utils.hashPassword
 import org.jooq.Condition
 import org.jooq.DSLContext
@@ -108,17 +108,4 @@ class UserRepository(
   ): PaginatedResult<UsersRecord> = findUsersPaginated(query.toCondition(), page, pageSize)
 
   fun count(query: UserQuery): Int = count(query.toCondition())
-
-  fun findUser(query: UserQuery): UsersRecord? =
-    dsl
-      .select(
-        Users.USERS.ID,
-        Users.USERS.USERNAME,
-        Users.USERS.EMAIL,
-        Users.USERS.PASSWORD,
-        Users.USERS.VERIFIED,
-        Users.USERS.CREATED_AT,
-      ).from(Users.USERS)
-      .where(query.toCondition())
-      .fetchOneInto(UsersRecord::class.java)
 }

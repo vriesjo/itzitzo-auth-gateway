@@ -13,7 +13,7 @@ import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.query.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.user.beans.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.decodeBase64
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity

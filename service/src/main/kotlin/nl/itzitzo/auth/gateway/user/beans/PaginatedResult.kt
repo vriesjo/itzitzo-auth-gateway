@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.user.query
+package nl.itzitzo.auth.gateway.user.beans
 
 data class PaginatedResult<T>(
   val items: List<T>,
