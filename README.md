@@ -1,8 +1,6 @@
 Example here:
 https://github.com/murraco/spring-boot-jwt/tree/master
 
-
-
 # Instruction (inspired by https://jwt.io/):
 
 A JSON Web Token (JWT) is a compact, URL-safe means of representing claims to be transferred between two parties. 

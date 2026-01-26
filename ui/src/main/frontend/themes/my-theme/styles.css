@@ -1,0 +1,118 @@
+/*@import "tailwindcss";*/
+
+@theme {
+    /* Brand Colors */
+    --color-primary: var(--lumo-primary-color);
+    --color-primary-contrast: var(--lumo-primary-contrast-color);
+    --color-error: var(--lumo-error-color);
+    --color-success: var(--lumo-success-color);
+
+    /* Contrast Levels (The "bg-contrast" magic) */
+    --color-contrast-5: var(--lumo-contrast-5pct);
+    --color-contrast-10: var(--lumo-contrast-10pct);
+    --color-contrast-20: var(--lumo-contrast-20pct);
+    --color-contrast-30: var(--lumo-contrast-30pct);
+    --color-contrast-50: var(--lumo-contrast-50pct);
+    --color-contrast-80: var(--lumo-contrast-80pct);
+
+    /* Spacing (Sync Tailwind gaps with Vaadin gaps) */
+    --spacing-v-s: var(--lumo-space-s);
+    --spacing-v-m: var(--lumo-space-m);
+    --spacing-v-l: var(--lumo-space-l);
+}
+/* 1. GLOBAL BRANDING & TOKENS
+  These variables cascade down to every Vaadin component.
+*/
+html {
+    .lumo-border-primary::part(input-field) {
+        border: 2px solid var(--lumo-primary-color);
+        background-color: var(--lumo-primary-color-10pct);
+    }
+
+    /* Colors - Using HSL makes it easy to create shades */
+    --lumo-primary-color: hsl(220, 90%, 50%);
+    --lumo-primary-text-color: var(--lumo-primary-color);
+    --lumo-error-color: hsl(3, 85%, 48%);
+    --lumo-success-color: hsl(145, 75%, 35%);
+
+    /* Backgrounds & Contrast */
+    --lumo-base-color: #ffffff;
+    --lumo-body-text-color: #1a1a1b;
+    /* Adjusting this affects input field and button background lightness */
+    --lumo-contrast-10pct: rgba(0, 0, 0, 0.05);
+
+    /* Shape & Borders */
+    --lumo-border-radius-m: 8px;   /* Standard rounding */
+    --lumo-border-radius-s: 4px;   /* Tighter rounding for checkboxes */
+
+    /* Typography */
+    --lumo-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --lumo-font-size-m: 0.9375rem; /* Standard body text size */
+}
+
+/* 2. TEXT FIELDS & INPUTS
+  Using ::part() allows you to reach inside the Shadow DOM.
+*/
+
+/* Add a subtle border to all input fields (Lumo is borderless by default) */
+vaadin-text-field::part(input-field),
+vaadin-password-field::part(input-field),
+vaadin-email-field::part(input-field),
+vaadin-select::part(input-field) {
+    background-color: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-20pct);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* Style for when the field is focused */
+vaadin-text-field[focus-within]::part(input-field) {
+    border-color: var(--lumo-primary-color);
+    box-shadow: 0 0 0 3px hsla(220, 90%, 50%, 0.15);
+}
+
+/* Style for when the field is invalid (Validation failed) */
+vaadin-text-field[invalid]::part(input-field) {
+    border-color: var(--lumo-error-color);
+    background-color: hsla(3, 100%, 50%, 0.02);
+}
+
+/* Custom error message styling */
+vaadin-text-field::part(error-message) {
+    font-weight: 500;
+    font-size: var(--lumo-font-size-xs);
+}
+
+/* 3. BUTTONS
+*/
+vaadin-button {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+}
+
+/* Primary button "hover" effect */
+vaadin-button[theme~="primary"]:hover {
+    filter: brightness(110%);
+}
+
+/* 4. CUSTOM UTILITY CLASSES
+  Combine these with your React components via className.
+*/
+
+/* A "Glassmorphism" effect for cards or form wrappers */
+.glass-panel {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: var(--lumo-space-l);
+    border-radius: var(--lumo-border-radius-l);
+}
+
+/* A custom class to make a text field look "minimal" */
+.minimal-input::part(input-field) {
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    border-radius: 0;
+    padding-left: 0;
+}
