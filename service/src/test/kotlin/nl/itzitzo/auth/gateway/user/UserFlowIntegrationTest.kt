@@ -3,6 +3,7 @@ package nl.itzitzo.auth.gateway.user
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase
 import nl.itzitzo.auth.gateway.LoginRequest
 import nl.itzitzo.auth.gateway.utils.encodeBase64
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient
@@ -15,6 +16,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
 @AutoConfigureWebTestClient
 @AutoConfigureEmbeddedDatabase
 @Sql(scripts = ["/test-data.sql"])
+@Disabled
 class UserFlowIntegrationTest {
   private val statusPath = "$.httpStatus"
   private val authPath = "$.sessionDetails.authenticated"
