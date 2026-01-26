@@ -1,11 +1,13 @@
 package nl.itzitzo.auth.gateway.user
 
+import com.example.jooq.generated.tables.Users
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
 import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.SessionService
+import nl.itzitzo.auth.gateway.user.beans.EmailUserQuery
 import nl.itzitzo.auth.gateway.user.beans.UserAuthentication
 import nl.itzitzo.auth.gateway.user.beans.UserDeleteFailed
 import nl.itzitzo.auth.gateway.user.beans.UserDeleteSuccess
@@ -16,12 +18,11 @@ import nl.itzitzo.auth.gateway.user.beans.UserLogoutResult
 import nl.itzitzo.auth.gateway.user.beans.UserLogoutSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.beans.UserQuery
 import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.query.EmailUserQuery
-import nl.itzitzo.auth.gateway.user.query.UserQuery
-import nl.itzitzo.auth.gateway.user.query.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.user.beans.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ServerWebExchange
@@ -36,7 +37,7 @@ class UserService(
     email: String,
     password: String,
   ): UserLoginResult {
-    val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return UserNotFound
+    val userByEmail = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserNotFound
 
     if (!checkPassword(password, userByEmail.password)) {
       return UserPasswordInvalid

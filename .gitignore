@@ -1,10 +1,16 @@
 /.gradle/
 /.idea/
+/.kotlin/
 /build/
+/api/build/
+/api/target/
+/api/node_modules/
 /target/
 /service/build/
 /service/target/
 /service/node_modules/
+/ui/.gradle/
+/ui/.gradle/buildOutput/
 /ui/build/
 /ui/target/
 /ui/node_modules/
