@@ -24,6 +24,9 @@ jobs:
     environment: 
       name: staging
       url: https://staging.itzitzo-auth-gateway.example.com
+    permissions:
+      contents: read
+      id-token: write  # For AWS OIDC (if using)
     
     outputs:
       service-image: ${{ steps.image-tags.outputs.service-image }}
@@ -114,6 +117,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-and-push
     environment: staging
+    permissions:
+      contents: read
+      id-token: write  # For AWS OIDC (if using)
     
     steps:
       - name: Checkout code
@@ -154,6 +160,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build-and-push, deploy-service]
     environment: staging
+    permissions:
+      contents: read
+      id-token: write  # For AWS OIDC (if using)
     
     steps:
       - name: Checkout code
@@ -193,6 +202,8 @@ jobs:
     name: Verify Deployment
     runs-on: ubuntu-latest
     needs: [deploy-service, deploy-ui]
+    permissions:
+      contents: read
     
     steps:
       - name: Health check - Service
@@ -227,6 +238,9 @@ jobs:
     needs: [deploy-service, deploy-ui]
     if: failure()
     environment: staging
+    permissions:
+      contents: read
+      id-token: write  # For AWS OIDC (if using)
     
     steps:
       - name: Configure AWS credentials

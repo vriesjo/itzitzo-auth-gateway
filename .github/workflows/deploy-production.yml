@@ -26,6 +26,8 @@ jobs:
   prepare:
     name: Prepare Deployment
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.get-version.outputs.version }}
       
@@ -48,6 +50,10 @@ jobs:
     environment: 
       name: production
       url: https://itzitzo-auth-gateway.example.com
+    permissions:
+      contents: read
+      security-events: write  # For uploading SARIF results
+      id-token: write  # For AWS OIDC (if using)
     
     outputs:
       service-image: ${{ steps.image-tags.outputs.service-image }}
@@ -172,6 +178,9 @@ jobs:
     environment: 
       name: production
       url: https://service.itzitzo-auth-gateway.example.com
+    permissions:
+      contents: read
+      id-token: write  # For AWS OIDC (if using)
     
     steps:
       - name: Checkout code
@@ -214,6 +223,9 @@ jobs:
     environment: 
       name: production
       url: https://itzitzo-auth-gateway.example.com
+    permissions:
+      contents: read
+      id-token: write  # For AWS OIDC (if using)
     
     steps:
       - name: Checkout code
@@ -253,6 +265,8 @@ jobs:
     name: Verify Production Deployment
     runs-on: ubuntu-latest
     needs: [prepare, deploy-service, deploy-ui]
+    permissions:
+      contents: read
     
     steps:
       - name: Health check - Service
@@ -297,6 +311,10 @@ jobs:
     needs: [prepare, deploy-service, deploy-ui, verify-deployment]
     if: failure()
     environment: production
+    permissions:
+      contents: read
+      issues: write  # For creating rollback issue
+      id-token: write  # For AWS OIDC (if using)
     
     steps:
       - name: Configure AWS credentials
