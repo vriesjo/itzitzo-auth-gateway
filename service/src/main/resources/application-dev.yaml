@@ -1,4 +1,3 @@
-
 spring:
     datasource:
         url: jdbc:postgresql://localhost:5434/authgateway
@@ -15,5 +14,14 @@ security:
     jwt:
         token:
             secret-key: aWtiZW5lZW5pbXBvcnRhbXN0ZXJkYW1tZXJ1aXRncm9uaW5nZW4=
+
+gateway:
+    services:
+        -   id: itzitzo
+            baseDomains:
+                - services.dev.itzitzo.nl
+                - services.dev.itzitzo.nl:8080
+            targetUri: https://services.dev.itzitzo.nl
+
 server:
     port: 8080
