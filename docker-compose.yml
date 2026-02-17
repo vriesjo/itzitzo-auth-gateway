@@ -43,9 +43,27 @@ services:
     networks:
       - appnet
 
+  redis:
+    image: redis:7.4-alpine
+    container_name: itzitzo_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - appnet
+
 volumes:
   mysql_data:
   postgres_data:
+  redis_data:
 
 networks:
   appnet:
