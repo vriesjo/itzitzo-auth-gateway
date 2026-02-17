@@ -26,7 +26,7 @@ class SessionCookieFactory(
 
 @ConfigurationProperties("session-cookie-settings")
 data class CookieSettings(
-  var name: String = "session",
+  var name: String = "cookie-session",
   var domain: String = "itzitzo.nl",
   var httpOnly: Boolean = false,
   var secure: Boolean = false,

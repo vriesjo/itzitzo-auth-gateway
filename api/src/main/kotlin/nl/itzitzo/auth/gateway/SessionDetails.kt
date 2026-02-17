@@ -6,6 +6,7 @@ import java.time.ZonedDateTime
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class SessionDetails(
+  val sessionKey: String,
   val userId: String? = null,
   val authenticated: Boolean,
   val accessToken: String? = null,

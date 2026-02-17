@@ -6,8 +6,7 @@ import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupRequest
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
-import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
-import nl.itzitzo.auth.gateway.forwarder.beans.setSessionParameters
+import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
@@ -44,7 +43,7 @@ class UserController(
     @RequestBody loginRequest: LoginRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<LoginResponse> {
-    val sessionParameters = exchange.getSessionParameters()
+    val sessionParameters = getSessionParameters(exchange)
 
     val result = userService.login(loginRequest.email, decodeBase64(loginRequest.password))
     val status = if (result is UserLoginSuccess) 200 else 401
@@ -54,14 +53,14 @@ class UserController(
       UserPasswordInvalid -> sessionParameters.updateSession()
     }
 
-    exchange.setSessionParameters(sessionParameters)
+    sessionParameters.setSessionParametersAttribute(exchange)
 
     return ResponseEntity
       .status(status)
       .body(
         LoginResponse(
           status,
-          exchange.getSessionParameters().createSessionDetails(),
+          getSessionParameters(exchange).createSessionDetails(),
         ),
       )
   }
@@ -73,9 +72,9 @@ class UserController(
   ): ResponseEntity<ErrorResponse> =
     when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
       is UserUnverifiedSignupSuccess -> {
-        val sessionParameters = exchange.getSessionParameters()
+        val sessionParameters = getSessionParameters(exchange)
         sessionParameters.updateSession(result)
-        exchange.setSessionParameters(sessionParameters)
+        sessionParameters.setSessionParametersAttribute(exchange)
         ResponseEntity.ok().body(
           ErrorResponse(
             message = "Unverified signup success for user with id: ${result.authentication.userId}",
@@ -107,6 +106,6 @@ class UserController(
 
   @PostMapping("gateway/user")
   fun delete(exchange: ServerWebExchange) {
-    userService.delete(exchange.getSessionParameters())
+    userService.delete(getSessionParameters(exchange))
   }
 }

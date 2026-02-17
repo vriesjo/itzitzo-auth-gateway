@@ -18,6 +18,7 @@ data class SessionParameters(
 ) {
   fun createSessionDetails() =
     SessionDetails(
+      sessionKey =  "$cookieName:$cookieValue",
       userId = userId.toString(),
       authenticated = accessToken != null,
       accessToken = accessToken,
@@ -43,17 +44,17 @@ data class SessionParameters(
     refreshToken = login.authentication.refreshToken
   }
 
-  companion object {
-    const val KEY: String = "ITZITZO_SESSION_KEY"
+  fun setSessionParametersAttribute(exchange: ServerWebExchange) {
+    exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY] = this
   }
-}
 
-fun ServerWebExchange.getSessionParameters(): SessionParameters =
-  attributes[SessionParameters.KEY]
-    ?.takeIf { it is SessionParameters }
-    ?.let { it as SessionParameters }
-    ?: throw IllegalStateException("No session found")
+  companion object {
+    private const val AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY: String = "auth-gateway-session-attribute-key-"
 
-fun ServerWebExchange.setSessionParameters(sessionParameters: SessionParameters) {
-  attributes[SessionParameters.KEY] = sessionParameters
+    fun getSessionParameters(exchange: ServerWebExchange): SessionParameters =
+      exchange.attributes[SessionParameters.AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY]
+        ?.takeIf { it is SessionParameters }
+        ?.let { it as SessionParameters }
+        ?: throw IllegalStateException("No session found")
+  }
 }

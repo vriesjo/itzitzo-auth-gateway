@@ -5,7 +5,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
-import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
+import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.SessionService
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
@@ -93,7 +93,7 @@ class UserServiceTest {
     val sessionParams = mockk<nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters>()
     every { sessionParams.accessToken } returns null
     mockkStatic("nl.itzitzo.auth.gateway.forwarder.beans.SessionParametersKt")
-    every { exchange.getSessionParameters() } returns sessionParams
+    every { getSessionParameters(exchange) } returns sessionParams
     val result = userService.logout(exchange)
     assertTrue(result is UserLogoutFailed)
   }
@@ -104,7 +104,7 @@ class UserServiceTest {
     val sessionParams = mockk<nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters>()
     every { sessionParams.accessToken } returns "valid-token"
     mockkStatic("nl.itzitzo.auth.gateway.forwarder.beans.SessionParametersKt")
-    every { exchange.getSessionParameters() } returns sessionParams
+    every { getSessionParameters(exchange) } returns sessionParams
     every { jwtTokenProvider.validateToken("valid-token") } returns true
     val result = userService.logout(exchange)
     assertTrue(result is UserLogoutFailed)
@@ -116,7 +116,7 @@ class UserServiceTest {
     val sessionParams = mockk<nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters>()
     every { sessionParams.accessToken } returns "invalid-token"
     mockkStatic("nl.itzitzo.auth.gateway.forwarder.beans.SessionParametersKt")
-    every { exchange.getSessionParameters() } returns sessionParams
+    every { getSessionParameters(exchange) } returns sessionParams
     every { jwtTokenProvider.validateToken("invalid-token") } returns false
     every { sessionService.deleteSessionCookie(exchange) } returns Unit
     val result = userService.logout(exchange)

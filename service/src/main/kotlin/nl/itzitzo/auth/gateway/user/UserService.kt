@@ -4,7 +4,7 @@ import com.example.jooq.generated.tables.Users
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
-import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
+import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.SessionService
 import nl.itzitzo.auth.gateway.user.beans.EmailUserQuery
@@ -60,7 +60,7 @@ class UserService(
     }
 
   fun logout(exchange: ServerWebExchange): UserLogoutResult =
-    exchange.getSessionParameters().accessToken?.let { token ->
+    getSessionParameters(exchange).accessToken?.let { token ->
       if (jwtTokenProvider.validateToken(token)) {
         UserLogoutFailed
       } else {

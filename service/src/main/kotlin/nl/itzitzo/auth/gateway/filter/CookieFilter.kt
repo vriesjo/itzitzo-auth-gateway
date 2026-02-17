@@ -1,7 +1,6 @@
 package nl.itzitzo.auth.gateway.filter
 
 import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
-import nl.itzitzo.auth.gateway.forwarder.beans.setSessionParameters
 import nl.itzitzo.auth.gateway.session.SessionService
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
@@ -29,7 +28,10 @@ class CookieFilter(
         cookieExpiresAt = ZonedDateTime.now().plus(cookie.maxAge),
         csrfToken = UUID.randomUUID().toString(),
       )
-    exchange.setSessionParameters(sessionParameters)
-    return chain.filter(exchange)
+    sessionParameters.setSessionParametersAttribute(exchange)
+
+    return sessionService
+      .storeSession(sessionParameters.createSessionDetails())
+      .then(chain.filter(exchange))
   }
 }

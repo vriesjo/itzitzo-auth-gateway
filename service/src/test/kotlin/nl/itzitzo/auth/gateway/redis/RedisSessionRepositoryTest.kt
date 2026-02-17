@@ -11,6 +11,7 @@ import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
 import java.time.Duration
+import nl.itzitzo.auth.gateway.session.RedisSessionRepository
 
 class RedisSessionRepositoryTest {
   private lateinit var redisTemplate: ReactiveRedisTemplate<String, String>

@@ -1,6 +1,6 @@
 package nl.itzitzo.auth.gateway.forwarder
 
-import nl.itzitzo.auth.gateway.forwarder.beans.getSessionParameters
+import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
 import org.springframework.cloud.gateway.filter.GatewayFilter
 import org.springframework.cloud.gateway.filter.GatewayFilterChain
 import org.springframework.web.server.ServerWebExchange
@@ -11,7 +11,7 @@ class GatewayForwardFilter : GatewayFilter {
     exchange: ServerWebExchange,
     chain: GatewayFilterChain,
   ): Mono<Void?> {
-    val sessionParameters = exchange.getSessionParameters()
+    val sessionParameters = getSessionParameters(exchange)
     if (!sessionParameters.accessToken.isNullOrBlank()) {
       val newExchange =
         exchange.mutate().request { request ->
