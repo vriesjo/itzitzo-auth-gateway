@@ -72,7 +72,22 @@ Future requests include this cookie, allowing the server to identify the session
 CSRF token needs to be send as a separate header in the request. This way, the server can verify that the request is 
 coming from the same session identified by the secure cookie. 
 
+## Local Development Setup
+
+Start the required services using Docker Compose:
+
+```bash
+# Start PostgreSQL database
 docker compose up postgres
+
+# Start Redis for session persistence (optional)
+docker compose up redis
+
+# Start both PostgreSQL and Redis
+docker compose up postgres redis
+```
+
+Redis is used for reactive session data persistence and is integrated using Spring Data Redis with the Lettuce driver.
 
 
 

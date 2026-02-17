@@ -4,6 +4,10 @@ spring:
         url: jdbc:postgresql://localhost:5434/authgateway
         username: authgateway
         password: authgateway
+    data:
+        redis:
+            host: localhost
+            port: 6379
     cloud:
         gateway:
             globalcors:
