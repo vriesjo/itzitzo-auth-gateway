@@ -129,11 +129,19 @@ project(":service") {
         implementation "org.springdoc:springdoc-openapi-kotlin:1.6.14"
         implementation "org.springdoc:springdoc-openapi-webflux-ui:1.6.14"
 
+
         jooqCodegen "org.jooq:jooq-meta-extensions:3.19.18"
+
+        dependencies {
+            developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
+        }
+
+        developmentOnly('org.springframework.boot:spring-boot-devtools')
+
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
 
         testImplementation 'junit:junit:4.13.2'
         testImplementation("io.kotest:kotest-assertions-core:5.9.1")
-        testImplementation 'org.springframework.boot:spring-boot-starter-test'
         testImplementation 'com.squareup.okhttp3:mockwebserver:4.11.0'
         testImplementation "com.ninja-squad:springmockk:4.0.2"
 
