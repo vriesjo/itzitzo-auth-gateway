@@ -1,6 +1,5 @@
 package nl.itzitzo.auth.gateway.redis
 
-import nl.itzitzo.auth.gateway.SessionDetails
 import org.springframework.data.redis.core.ReactiveRedisTemplate
 import org.springframework.stereotype.Repository
 import reactor.core.publisher.Flux
