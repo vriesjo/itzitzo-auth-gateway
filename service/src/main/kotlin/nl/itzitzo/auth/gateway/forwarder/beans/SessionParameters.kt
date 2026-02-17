@@ -18,7 +18,7 @@ data class SessionParameters(
 ) {
   fun createSessionDetails() =
     SessionDetails(
-      sessionKey =  "$cookieName:$cookieValue",
+      sessionKey = "$cookieName:$cookieValue",
       userId = userId.toString(),
       authenticated = accessToken != null,
       accessToken = accessToken,
@@ -49,10 +49,11 @@ data class SessionParameters(
   }
 
   companion object {
+
     private const val AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY: String = "auth-gateway-session-attribute-key-"
 
     fun getSessionParameters(exchange: ServerWebExchange): SessionParameters =
-      exchange.attributes[SessionParameters.AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY]
+      exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY]
         ?.takeIf { it is SessionParameters }
         ?.let { it as SessionParameters }
         ?: throw IllegalStateException("No session found")

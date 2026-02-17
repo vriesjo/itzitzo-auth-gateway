@@ -5,6 +5,9 @@ import java.util.Base64
 
 fun hashPassword(plainTextPassword: String): String = BCrypt.hashpw(plainTextPassword, BCrypt.gensalt())
 
+/**
+ * Checks if the provided plain text password matches the hashed password.
+ */
 fun checkPassword(
   plainTextPassword: String,
   hashedPassword: String,
