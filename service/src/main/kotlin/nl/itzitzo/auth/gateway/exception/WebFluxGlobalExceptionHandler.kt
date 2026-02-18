@@ -48,11 +48,19 @@ class WebFluxGlobalExceptionHandler {
           errors.joinToString("; ") { it.defaultMessage ?: "" }
         }
 
+    // Build a concise message: if there's only one field error return that message, otherwise join them.
+    val conciseMessage =
+      when (fieldErrors.size) {
+        0 -> "Validation failed"
+        1 -> fieldErrors.values.first()
+        else -> fieldErrors.entries.joinToString("; ") { "${it.key}: ${it.value}" }
+      }
+
     val body =
       ErrorResponse(
         status = HttpStatus.BAD_REQUEST.value(),
         error = HttpStatus.BAD_REQUEST.reasonPhrase,
-        message = "Validation failed",
+        message = conciseMessage,
         path = exchange.request.uri.path,
         details = mapOf("fieldErrors" to fieldErrors),
       )
@@ -71,11 +79,18 @@ class WebFluxGlobalExceptionHandler {
         key to v.message
       }
 
+    val conciseMessage =
+      when (violations.size) {
+        0 -> "Constraint violations"
+        1 -> violations.values.first()
+        else -> violations.entries.joinToString("; ") { "${it.key}: ${it.value}" }
+      }
+
     val body =
       ErrorResponse(
         status = HttpStatus.BAD_REQUEST.value(),
         error = HttpStatus.BAD_REQUEST.reasonPhrase,
-        message = "Constraint violations",
+        message = conciseMessage,
         path = exchange.request.uri.path,
         details = mapOf("violations" to violations),
       )

@@ -26,9 +26,10 @@ export function DashboardView() {
     }, []);
 
     return (
-        <div className="flex flex-col gap-m p-m">
+        // Add top spacing and responsive left padding to avoid overlapping the drawer
+        <div className="flex flex-col gap-4">
             <header>
-                <p className="text-l text-contrast-50">Below is an overview of your application's user metrics.</p>
+                <p className="text-base text-gray-700 mt-2">Below is an overview of your application's user metrics.</p>
             </header>
 
             {/* Stats Grid */}

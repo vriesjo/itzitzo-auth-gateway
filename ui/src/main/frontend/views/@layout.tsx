@@ -42,7 +42,8 @@ export default function MainLayout() {
             </h2>
 
             <Suspense fallback={<ProgressBar indeterminate className="m-0" />}>
-                <section className="view">
+                {/* Add top padding so content is not covered by AppLayout navbar/drawer */}
+                <section className="view pt-16 px-4 md:pl-64">
                     <Outlet />
                 </section>
             </Suspense>

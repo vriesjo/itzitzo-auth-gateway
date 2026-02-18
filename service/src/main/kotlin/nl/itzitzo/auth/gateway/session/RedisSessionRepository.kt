@@ -1,14 +1,14 @@
 package nl.itzitzo.auth.gateway.session
 
-import java.time.Duration
 import org.springframework.data.redis.core.ReactiveRedisTemplate
 import org.springframework.stereotype.Repository
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import java.time.Duration
 
 @Repository
 class RedisSessionRepository(
-    private val redisTemplate: ReactiveRedisTemplate<String, String>,
+  private val redisTemplate: ReactiveRedisTemplate<String, String>,
 ) {
   companion object {
     private const val KEY_PREFIX = "session:"
@@ -19,9 +19,9 @@ class RedisSessionRepository(
    * Create or update a session in Redis
    */
   fun save(
-      sessionKey: String,
-      sessionData: String,
-      ttl: Duration = Duration.ofSeconds(DEFAULT_TTL_SECONDS),
+    sessionKey: String,
+    sessionData: String,
+    ttl: Duration = Duration.ofSeconds(DEFAULT_TTL_SECONDS),
   ): Mono<Boolean> = redisTemplate.opsForValue().set(getKey(sessionKey), sessionData, ttl)
 
   /**
@@ -43,8 +43,8 @@ class RedisSessionRepository(
    * Update TTL for a session
    */
   fun updateExpiration(
-      sessionKey: String,
-      ttl: Duration,
+    sessionKey: String,
+    ttl: Duration,
   ): Mono<Boolean> = redisTemplate.expire(getKey(sessionKey), ttl)
 
   /**

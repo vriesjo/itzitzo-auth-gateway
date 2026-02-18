@@ -49,7 +49,6 @@ data class SessionParameters(
   }
 
   companion object {
-
     private const val AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY: String = "auth-gateway-session-attribute-key-"
 
     fun getSessionParameters(exchange: ServerWebExchange): SessionParameters =

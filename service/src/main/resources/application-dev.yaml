@@ -23,6 +23,7 @@ security:
         token:
             secret-key: aWtiZW5lZW5pbXBvcnRhbXN0ZXJkYW1tZXJ1aXRncm9uaW5nZW4=
 
+
 gateway:
     services:
         -   id: itzitzo

@@ -106,6 +106,7 @@ class UserAdapterTest {
       {
         "httpStatus": 200,
         "sessionDetails": {
+          "sessionKey": "just-a-key",
           "userId": "1",
           "authenticated": true,
           "accessToken": "jwt-token",

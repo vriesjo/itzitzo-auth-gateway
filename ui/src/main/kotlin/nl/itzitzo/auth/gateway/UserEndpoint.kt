@@ -18,10 +18,20 @@ class UserEndpoint(
   fun signup(userSignupRecord: UserSignupRecord): String {
     userAdapter.signup(
       SignupRequest(
-        email = userSignupRecord.email,
-        password = userSignupRecord.password,
+        email = userSignupRecord.email ?: error("Email cannot be null"),
+        password = userSignupRecord.password ?: error("Password cannot be null"),
       ),
     )
     return "Success"
+  }
+
+  fun login(userSignupRecord: UserSignupRecord): LoginResponse? {
+    val response = userAdapter.login(
+      LoginRequest(
+        email = userSignupRecord.email ?: error("Email cannot be null"),
+        password = userSignupRecord.password ?: error("Password cannot be null"),
+      ),
+    )
+    return response ?: error("Login failed")
   }
 }

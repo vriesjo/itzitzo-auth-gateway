@@ -13,13 +13,14 @@ class SessionCookieFactory(
     cookieValue: String,
     duration: Duration,
   ): ResponseCookie {
-    val builder = ResponseCookie
-      .from(cookieSettings.name, cookieValue)
-      .httpOnly(cookieSettings.httpOnly)
-      .secure(cookieSettings.secure)
-      .sameSite(cookieSettings.sameSite)
-      .path(cookieSettings.path)
-      .maxAge(duration)
+    val builder =
+      ResponseCookie
+        .from(cookieSettings.name, cookieValue)
+        .httpOnly(cookieSettings.httpOnly)
+        .secure(cookieSettings.secure)
+        .sameSite(cookieSettings.sameSite)
+        .path(cookieSettings.path)
+        .maxAge(duration)
 
     // only set domain when explicitly configured (avoid sending a Domain attribute
     // that doesn't match the request host — test clients/browsers may ignore such cookies)
