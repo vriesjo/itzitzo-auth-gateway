@@ -20,7 +20,7 @@ class UserUnverifiedSignupSuccess(
   val authentication: UserAuthentication,
 ) : UserSignupResult(201)
 
-object UserVerifiedSignupFailed : UserSignupResult(400)
+object UserUnVerifiedSignupFailed : UserSignupResult(400)
 
 object UserLogoutFailed : UserLogoutResult(400)
 
@@ -40,6 +40,7 @@ object UserPasswordInvalid : UserLoginResult(401)
 
 data class UserAuthentication(
   val userId: Int,
+  val email: String,
   val accessToken: String? = null,
   val refreshToken: String? = null,
 )

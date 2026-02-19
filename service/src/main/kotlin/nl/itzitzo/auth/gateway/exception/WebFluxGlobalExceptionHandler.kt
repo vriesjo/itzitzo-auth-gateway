@@ -26,7 +26,7 @@ class WebFluxGlobalExceptionHandler {
     log.info("Handle CustomException: {}", ex.message, ex)
     val body =
       ErrorResponse(
-        status = ex.status.value(),
+        httpStatus = ex.status.value(),
         error = ex.status.reasonPhrase,
         message = ex.message,
         path = exchange.request.uri.path,
@@ -58,10 +58,10 @@ class WebFluxGlobalExceptionHandler {
 
     val body =
       ErrorResponse(
-        status = HttpStatus.BAD_REQUEST.value(),
+        httpStatus = HttpStatus.BAD_REQUEST.value(),
+        path = exchange.request.uri.path,
         error = HttpStatus.BAD_REQUEST.reasonPhrase,
         message = conciseMessage,
-        path = exchange.request.uri.path,
         details = mapOf("fieldErrors" to fieldErrors),
       )
     return Mono.just(ResponseEntity.badRequest().body(body))
@@ -88,7 +88,7 @@ class WebFluxGlobalExceptionHandler {
 
     val body =
       ErrorResponse(
-        status = HttpStatus.BAD_REQUEST.value(),
+        httpStatus = HttpStatus.BAD_REQUEST.value(),
         error = HttpStatus.BAD_REQUEST.reasonPhrase,
         message = conciseMessage,
         path = exchange.request.uri.path,
@@ -105,7 +105,7 @@ class WebFluxGlobalExceptionHandler {
     log.warn("Malformed request: {}", ex.message)
     val body =
       ErrorResponse(
-        status = HttpStatus.BAD_REQUEST.value(),
+        httpStatus = HttpStatus.BAD_REQUEST.value(),
         error = HttpStatus.BAD_REQUEST.reasonPhrase,
         message = "Malformed request body",
         path = exchange.request.uri.path,
@@ -121,7 +121,7 @@ class WebFluxGlobalExceptionHandler {
     log.error("Unhandled exception: {}", ex.message, ex)
     val body =
       ErrorResponse(
-        status = HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        httpStatus = HttpStatus.INTERNAL_SERVER_ERROR.value(),
         error = HttpStatus.INTERNAL_SERVER_ERROR.reasonPhrase,
         message = "An unexpected error occurred",
         path = exchange.request.uri.path,

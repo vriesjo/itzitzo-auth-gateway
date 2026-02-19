@@ -1,25 +1,51 @@
 package nl.itzitzo.auth.gateway.forwarder
 
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase
+import nl.itzitzo.auth.gateway.AbstractIntegrationTest
 import nl.itzitzo.auth.gateway.config.TestConfiguration
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.web.reactive.server.WebTestClient
+import org.testcontainers.junit.jupiter.Testcontainers
+import reactor.test.StepVerifier
 
 @ActiveProfiles("test")
 @SpringBootTest(classes = [TestConfiguration::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
 @AutoConfigureEmbeddedDatabase
-class GatewayForwardFilterIntegrationTest {
-  @LocalServerPort
-  private var port: Int = 0
+@Testcontainers
+class GatewayForwardFilterIntegrationTest : AbstractIntegrationTest() {
+  @Test
+  fun `test if zonky embedded postgres db is running`() {
+    dataSource.connection.use { conn ->
+      conn.createStatement().use { stmt ->
+        stmt.executeQuery("SELECT 1").use { rs ->
+          rs.next()
+          val value = rs.getInt(1)
+          assertEquals(1, value, "SELECT 1 should return 1 - embedded Postgres not available")
+        }
+      }
+    }
+  }
 
-  @Autowired
-  private lateinit var webTestClient: WebTestClient
+  @Test
+  fun `test if redis container is running`() {
+    val setter = reactiveRedisTemplate.opsForValue().set("user:123", "John Doe", java.time.Duration.ofMinutes(5))
+
+    StepVerifier
+      .create(setter)
+      .expectNext(true)
+      .verifyComplete()
+
+    val result = reactiveRedisTemplate.opsForValue().get("user:123")
+
+    StepVerifier
+      .create(result)
+      .expectNext("John Doe")
+      .verifyComplete()
+  }
 
   @Test
   fun `should forward request to the backend service and get the mocked response`() {
@@ -29,7 +55,7 @@ class GatewayForwardFilterIntegrationTest {
       // The path must match the rewrite path setup in the testRoutes override
       .get()
       .uri("/api/test/routed-path")
-      .header("Host", "http://test-domain.com") // Host header is required for the .host("*") predicate
+      .header("Host", "services.dev.itzitzo.nl") // Host header is required for the .host("*") predicate
       .exchange()
       .expectStatus()
       .isOk

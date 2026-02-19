@@ -20,8 +20,8 @@ import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserQuery
 import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
+import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.springframework.stereotype.Service
@@ -45,7 +45,14 @@ class UserService(
 
     val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))
 
-    return UserLoginSuccess(UserAuthentication(userByEmail.id, accessToken, "refreshToken"))
+    return UserLoginSuccess(
+      UserAuthentication(
+        userId = userByEmail.id,
+        accessToken = accessToken,
+        email = email,
+        refreshToken = "refreshToken", // TODO: implement refresh token logic
+      ),
+    )
   }
 
   fun signup(
@@ -54,9 +61,9 @@ class UserService(
   ): UserSignupResult =
     try {
       val userId = userRepository.createUser(email, password)
-      UserUnverifiedSignupSuccess(UserAuthentication(userId))
+      UserUnverifiedSignupSuccess(UserAuthentication(userId = userId, email = email))
     } catch (_: Exception) {
-      UserVerifiedSignupFailed
+      UserUnVerifiedSignupFailed
     }
 
   fun logout(exchange: ServerWebExchange): UserLogoutResult =
@@ -86,7 +93,7 @@ class UserService(
       is VerifiedUserQuery -> {
         userRepository.findUsersByQuery(query).map { record ->
           UserResponse(
-            userId = record.id.toString(),
+            userId = record.id,
             email = record.email,
             verified = record.verified,
           )
@@ -96,7 +103,7 @@ class UserService(
       is EmailUserQuery -> {
         userRepository.findUsersByQuery(query).map { record ->
           UserResponse(
-            userId = record.id.toString(),
+            userId = record.id,
             email = record.email,
             verified = record.verified,
           )
@@ -106,7 +113,7 @@ class UserService(
       else -> {
         userRepository.findUsersByQuery(query).map { record ->
           UserResponse(
-            userId = record.id.toString(),
+            userId = record.id,
             email = record.email,
             verified = record.verified,
           )

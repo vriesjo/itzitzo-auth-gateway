@@ -1,7 +1,6 @@
 package nl.itzitzo.auth.gateway.adapter
 
-import nl.itzitzo.auth.gateway.LoginRequest
-import nl.itzitzo.auth.gateway.SignupRequest
+import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.config.UserClientProperties
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -66,7 +65,7 @@ class UserAdapterTest {
 
     // Then
     assertEquals(2, result.size)
-    assertEquals("1", result[0].userId)
+    assertEquals(1, result[0].userId)
     assertEquals("user1@example.com", result[0].email)
     assertEquals(true, result[0].verified)
   }
@@ -123,8 +122,8 @@ class UserAdapterTest {
     )
 
     // When
-    val loginRequest = LoginRequest("test@example.com", "password")
-    val result = userAdapter.login(loginRequest)
+    val authRequest = AuthRequest("test@example.com", "password")
+    val result = userAdapter.login(authRequest)
 
     // Then
     assertNotNull(result)
@@ -155,7 +154,7 @@ class UserAdapterTest {
     )
 
     // When
-    val signupRequest = SignupRequest("test@example.com", "password")
+    val signupRequest = AuthRequest("test@example.com", "password")
     val result = userAdapter.signup(signupRequest)
 
     // Then

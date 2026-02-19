@@ -1,17 +1,16 @@
 package nl.itzitzo.auth.gateway.user
 
-import nl.itzitzo.auth.gateway.ErrorResponse
-import nl.itzitzo.auth.gateway.LoginRequest
+import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.LoginResponse
-import nl.itzitzo.auth.gateway.SignupRequest
+import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.decodeBase64
 import org.springframework.http.HttpStatus
@@ -40,12 +39,12 @@ class UserController(
 
   @PostMapping("gateway/login")
   fun login(
-    @RequestBody loginRequest: LoginRequest,
+    @RequestBody authRequest: AuthRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<LoginResponse> {
     val sessionParameters = getSessionParameters(exchange)
 
-    val result = userService.login(loginRequest.email, decodeBase64(loginRequest.password))
+    val result = userService.login(authRequest.email, decodeBase64(authRequest.password))
     val status = if (result is UserLoginSuccess) 200 else 401
     when (result) {
       is UserLoginSuccess -> sessionParameters.updateSession(result)
@@ -67,34 +66,29 @@ class UserController(
 
   @PostMapping("gateway/sign-up")
   fun signUp(
-    @RequestBody signupRequest: SignupRequest,
+    @RequestBody signupRequest: AuthRequest,
     exchange: ServerWebExchange,
-  ): ResponseEntity<ErrorResponse> =
+  ): ResponseEntity<SignupResponse> =
     when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
       is UserUnverifiedSignupSuccess -> {
         val sessionParameters = getSessionParameters(exchange)
         sessionParameters.updateSession(result)
         sessionParameters.setSessionParametersAttribute(exchange)
         ResponseEntity.ok().body(
-          ErrorResponse(
-            message = "Unverified signup success for user with id: ${result.authentication.userId}",
-            status = HttpStatus.OK.value(),
-            error = "Unverified signup success",
-            path = "sign-up",
-            code = "SignupSuccess",
+          SignupResponse(
+            httpStatus = HttpStatus.OK.value(),
+            user =
+              UserResponse(
+                userId = result.authentication.userId,
+                email = result.authentication.email,
+              ),
           ),
         )
       }
 
-      is UserVerifiedSignupFailed -> {
+      is UserUnVerifiedSignupFailed -> {
         ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-          ErrorResponse(
-            message = "Unverified signup failed for email: ${signupRequest.email}",
-            status = HttpStatus.OK.value(),
-            error = "Unverified signup failed",
-            path = "sign-up",
-            code = "SignupFailed",
-          ),
+          SignupResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()),
         )
       }
     }

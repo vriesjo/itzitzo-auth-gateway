@@ -17,7 +17,7 @@ export default function UserLogin() {
             UserEndpoint.login(values)
                 .then( value => setLoginResponse(value ?? null))
                 .catch( error => {
-                Notification.show("Login failed: " + error.message, { theme: "error" });
+                Notification.show("Login faileddd: " + error.message, { theme: "error" });
             });
         },
     });

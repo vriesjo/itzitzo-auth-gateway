@@ -2,11 +2,21 @@ package nl.itzitzo.auth.gateway.utils
 
 import org.springframework.security.crypto.bcrypt.BCrypt
 import java.util.Base64
+import nl.itzitzo.auth.gateway.exception.CustomException
+import org.springframework.http.HttpStatus
 
+/**
+ * Hashes the provided plain text password using BCrypt.
+ * The generated hash includes a salt, so the same password will produce different hashes each time.
+ * This makes it more secure against rainbow table attacks.
+ */
 fun hashPassword(plainTextPassword: String): String = BCrypt.hashpw(plainTextPassword, BCrypt.gensalt())
 
 /**
  * Checks if the provided plain text password matches the hashed password.
+ * The BCrypt.checkpw function takes care of extracting the salt from the hashed password
+ * and using it to hash the plain text password for comparison.
+ *
  */
 fun checkPassword(
   plainTextPassword: String,
@@ -15,4 +25,10 @@ fun checkPassword(
 
 fun encodeBase64(input: String): String = Base64.getEncoder().encodeToString(input.toByteArray())
 
-fun decodeBase64(input: String): String = String(Base64.getDecoder().decode(input))
+fun decodeBase64(input: String): String {
+  try {
+    return String(Base64.getDecoder().decode(input))
+  } catch (_: Exception) {
+    throw CustomException("decode Base64 issue, most likely invalid input", HttpStatus.BAD_REQUEST)
+  }
+}

@@ -14,8 +14,8 @@ import nl.itzitzo.auth.gateway.user.beans.UserLogoutFailed
 import nl.itzitzo.auth.gateway.user.beans.UserLogoutSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -89,7 +89,7 @@ class UserServiceTest {
   fun `signup returns UserVerifiedSignupFailed when exception is thrown`() {
     every { userRepository.createUser(any(), any()) } throws RuntimeException("DB error")
     val result = userService.signup("failuser@example.com", "password")
-    assertTrue(result === UserVerifiedSignupFailed)
+    assertTrue(result === UserUnVerifiedSignupFailed)
   }
 
   @Test
