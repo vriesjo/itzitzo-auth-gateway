@@ -13,11 +13,11 @@ import io.swagger.v3.oas.models.info.Contact
 import io.swagger.v3.oas.models.info.Info
 import io.swagger.v3.oas.models.servers.Server
 import org.springframework.boot.Banner
+import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan
-import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
@@ -34,9 +34,32 @@ class Application {
   companion object {
     @JvmStatic
     fun main(args: Array<String>) {
-      runApplication<Application>(*args) {
-        setBannerMode(Banner.Mode.OFF)
+      println("DEBUG: Args received in main: " + args.joinToString())
+
+      val app = SpringApplication(Application::class.java)
+      app.setBannerMode(Banner.Mode.OFF)
+
+      // 1. Check command-line argument
+      val argProfile =
+        args
+          .find { it.startsWith("--spring.profiles.active=") }
+          ?.substringAfter("=")
+      // 2. Check JVM property
+      val jvmProfile = System.getProperty("spring.profiles.active")
+      // 3. Check environment variable
+      val envProfile = System.getenv("SPRING_PROFILES_ACTIVE")
+
+      val profile = argProfile ?: jvmProfile ?: envProfile
+
+      if (profile != null) {
+        println("Setting active Spring profile: $profile")
+        app.setAdditionalProfiles(profile)
+        System.setProperty("spring.profiles.active", profile)
+      } else {
+        println("No active profile found in args, JVM property, or environment variable.")
       }
+
+      app.run(*args)
     }
   }
 

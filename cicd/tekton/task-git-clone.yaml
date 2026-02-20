@@ -57,7 +57,10 @@ spec:
               fi
 
               echo "Cloning repository $GIT_URL into $WORKDIR/itzitzo-auth-gateway"
-              rm -rf "$WORKDIR/itzitzo-auth-gateway"
+              if [ -d "$WORKDIR/itzitzo-auth-gateway" ] && [ "$(ls -A $WORKDIR/itzitzo-auth-gateway)" ]; then
+                echo "Directory $WORKDIR/itzitzo-auth-gateway exists and is not empty. Removing it before cloning."
+                rm -rf "$WORKDIR/itzitzo-auth-gateway"
+              fi
 
               # Ensure git uses our private key and known_hosts
               export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_rsa -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes -F /dev/null"

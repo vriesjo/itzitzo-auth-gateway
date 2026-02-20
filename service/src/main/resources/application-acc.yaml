@@ -1,8 +1,8 @@
 spring:
-    docker:
-      compose:
-        profiles:
-            active: dev
+#    docker:
+#      compose:
+#        profiles:
+#            active: dev
     datasource:
         url: jdbc:postgresql://10.1.102.135:5432/authgateway
         username: authgateway

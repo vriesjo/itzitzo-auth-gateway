@@ -14,7 +14,7 @@ spec:
     - name: git-revision
       value: main
     - name: image
-      value: ghcr.io/vriesjo/itzitzo-auth-gateway:1.0.2
+      value: ghcr.io/vriesjo/itzitzo-auth-gateway:0.0.1
     - name: release-name
       value: itzitzo-auth-gateway
     - name: chart-dir

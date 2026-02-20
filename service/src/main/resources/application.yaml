@@ -1,5 +1,7 @@
-
 spring:
+    docker:
+        compose:
+            enabled: false
     application:
         name: ${SPRING_APPLICATION_NAME:${spring.config.name}-local}
     config:

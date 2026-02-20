@@ -125,8 +125,8 @@ kc apply -f cicd/tekton/workspace-pvc.yaml
 kc apply -f cicd/tekton/trigger-template.yaml
 kc apply -f cicd/tekton/task-git-clone.yaml
 kc apply -f cicd/tekton/task-gradle-build.yaml
-kc apply -f cicd/tekton/task-buildah.yaml
-kc apply -f cicd/tekton/task-helm-deploy.yaml
+#kc apply -f cicd/tekton/task-buildah.yaml
+#kc apply -f cicd/tekton/task-helm-deploy.yaml
 kc apply -f cicd/tekton/pipeline.yaml
 kc apply -f cicd/tekton/pipelinerun.yaml
 ```
@@ -159,8 +159,8 @@ kc logs itzitzo-auth-gateway-ci-cd-run-build-image-pod -n microservices -c step-
 
 Testes the jar locally:
 ```bash
-java -jar build/libs/itzitzo-auth-gateway-all.jar
-jar tf build/libs/itzitzo-auth-gateway-all.jar | grep Application.class
+java -jar service/build/libs/service-all.jar
+jar tf service/build/libs/service-all.jar | grep Application.class
 ```
 
 To test the app from my laptop/Ubuntu host, I needed to tunnel into the cluster:

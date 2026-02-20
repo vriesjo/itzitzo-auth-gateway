@@ -7,8 +7,6 @@ services:
     restart: unless-stopped
     ports:
       - "3306:3306"
-    profiles:
-        - notused
     environment:
       MYSQL_ALLOW_EMPTY_PASSWORD: "true"
       MYSQL_USER: "authgateway"
@@ -31,9 +29,6 @@ services:
     restart: unless-stopped
     ports:
       - "5434:5432"
-    profiles:
-      - local
-      - dev
     environment:
       POSTGRES_PASSWORD: "authgateway"
       POSTGRES_USER: "authgateway"
@@ -54,9 +49,6 @@ services:
     restart: unless-stopped
     ports:
       - "6379:6379"
-    profiles:
-      - local
-      - dev
     command: redis-server --appendonly yes
     volumes:
       - redis_data:/data

@@ -15,7 +15,7 @@ plugins {
     id "org.flywaydb.flyway" version "11.11.1"
 //    id 'nu.studer.jooq' version '8.2.1'
     id("org.jooq.jooq-codegen-gradle") version "3.19.18"
-    id "com.github.johnrengelman.shadow" version "8.1.1"
+//    id "com.github.johnrengelman.shadow" version "8.1.1"
 }
 
 apply from: 'template-setup.gradle'
@@ -34,7 +34,7 @@ project(":api") {
     }
 }
 
-project (":ui") {
+project(":ui") {
     dependencyManagement {
         imports {
             mavenBom "com.amazonaws:aws-java-sdk-bom:1.12.690"
@@ -83,7 +83,7 @@ project (":ui") {
 }
 
 project(":service") {
-    apply plugin: 'com.github.johnrengelman.shadow'
+//    apply plugin: 'com.github.johnrengelman.shadow'
 
     configurations {
         flywayMigration
@@ -126,7 +126,7 @@ project(":service") {
 
         jooqCodegen "org.jooq:jooq-meta-extensions:3.19.18"
 
-        developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
+//        developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
 
         developmentOnly('org.springframework.boot:spring-boot-devtools')
 
@@ -147,16 +147,6 @@ project(":service") {
 
         testImplementation 'org.springframework.boot:spring-boot-starter-test'
         testImplementation("org.springframework.boot:spring-boot-testcontainers")
-    }
-
-    application {
-        mainClass = 'nl.itzitzo.auth.gateway.ApplicationKt'
-    }
-
-    shadowJar {
-        manifest {
-            attributes 'Main-Class': 'nl.itzitzo.auth.gateway.ApplicationKt'
-        }
     }
 
     jooq {
@@ -241,6 +231,31 @@ project(":service") {
             }
         }
     }
+
+    application {
+        mainClass = 'nl.itzitzo.auth.gateway.Application'
+    }
+
+//    shadowJar {
+//        mergeServiceFiles() // Merges META-INF/services
+//        // This is the critical part for Spring properties!
+//        append 'META-INF/spring.handlers'
+//        append 'META-INF/spring.schemas'
+//        append 'META-INF/spring.tooling'
+//        append 'META-INF/spring-autoconfigure-metadata.properties'
+//
+//        manifest {
+//            attributes 'Main-Class': 'nl.itzitzo.auth.gateway.Application'
+//        }
+//
+////        from('src/main/resources') {
+////            include '**/*.yml', '**/*.yaml', '**/*.properties'
+////        }
+//    }
+
+//    tasks.withType(com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+//        mergeServiceFiles()
+//    }
 
     tasks.named("compileKotlin") {
         dependsOn(tasks.named("jooqCodegen"))

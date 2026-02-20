@@ -43,16 +43,16 @@ spec:
             workspaces:
                 -   name: output
                     workspace: shared-data
-#        -   name: build-image
-#            runAfter: [ build ]
-#            taskRef:
-#                name: buildah-build-itzitzo-auth-gateway
-#            params:
-#                -   name: IMAGE
-#                    value: $(params.image)
-#            workspaces:
-#                -   name: output
-#                    workspace: shared-data
+        -   name: build-image
+            runAfter: [ build ]
+            taskRef:
+                name: buildah-build-itzitzo-auth-gateway
+            params:
+                -   name: IMAGE
+                    value: $(params.image)
+            workspaces:
+                -   name: output
+                    workspace: shared-data
 #        - name: helm-deploy
 #          runAfter: [build-image]
 #          taskRef:
