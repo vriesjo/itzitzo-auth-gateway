@@ -1,0 +1,78 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:9.1
+    container_name: itzitzo_mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    profiles:
+        - notused
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "true"
+      MYSQL_USER: "authgateway"
+      MYSQL_PASSWORD: "authgateway"
+      MYSQL_DATABASE: "authgateway"
+    volumes:
+      - ./conf.d:/etc/mysql/conf.d:ro
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -P 3306"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - appnet
+
+  postgres:
+    image: postgres:17.0
+    container_name: itzitzo_postgres
+    restart: unless-stopped
+    ports:
+      - "5434:5432"
+    profiles:
+      - local
+      - dev
+    environment:
+      POSTGRES_PASSWORD: "authgateway"
+      POSTGRES_USER: "authgateway"
+      POSTGRES_DB: "authgateway"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - appnet
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: itzitzo_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    profiles:
+      - local
+      - dev
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - appnet
+
+volumes:
+  mysql_data:
+  postgres_data:
+  redis_data:
+
+networks:
+  appnet:
+    driver: bridge

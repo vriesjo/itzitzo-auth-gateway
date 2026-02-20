@@ -1,0 +1,89 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+    name: git-clone-itzitzo-auth-gateway
+    namespace: microservices
+spec:
+    params:
+        - name: url
+          type: string
+          description: Repository URL to clone from
+        - name: revision
+          type: string
+          default: main
+          description: Revision to checkout (branch, tag, sha, ref, etc...)
+    workspaces:
+        - name: output
+          description: The workspace where the git repository will be cloned
+    steps:
+        - name: clone
+          image: alpine/git
+          script: |
+              #!/bin/sh
+              set -euo pipefail
+
+              # install ssh client (alpine)
+              apk add --no-cache openssh-client ca-certificates
+
+              echo "Preparing SSH configuration..."
+              mkdir -p ~/.ssh
+
+              # Write private key and known_hosts from secret
+              if [ -n "${SSH_PRIVATE_KEY:-}" ]; then
+                echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+                chmod 600 ~/.ssh/id_rsa
+              else
+                echo "WARNING: SSH_PRIVATE_KEY is empty"
+              fi
+
+              if [ -n "${SSH_KNOWN_HOSTS:-}" ]; then
+                echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+                chmod 644 ~/.ssh/known_hosts
+              else
+                echo "WARNING: SSH_KNOWN_HOSTS is empty"
+              fi
+
+              WORKDIR="$(workspaces.output.path)"
+              mkdir -p "$WORKDIR"
+
+              GIT_URL="$(params.url)"
+              REV="$(params.revision)"
+
+              # If a GitHub HTTPS URL was provided, convert it to SSH form so the injected private key is used
+              if printf '%s' "$GIT_URL" | grep -qE '^https://github.com/'; then
+                repo_path=$(printf '%s' "$GIT_URL" | sed -E 's#https://github.com/##; s#\.git$##; s#/$##')
+                GIT_URL="git@github.com:${repo_path}.git"
+                echo "Converted HTTPS GitHub URL to SSH: $GIT_URL"
+              fi
+
+              echo "Cloning repository $GIT_URL into $WORKDIR/itzitzo-auth-gateway"
+              rm -rf "$WORKDIR/itzitzo-auth-gateway"
+
+              # Ensure git uses our private key and known_hosts
+              export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_rsa -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes -F /dev/null"
+
+              # Attempt clone and provide clear failure messages
+              if ! git clone --progress --verbose "$GIT_URL" "$WORKDIR/itzitzo-auth-gateway"; then
+                echo "ERROR: git clone failed for $GIT_URL"
+                exit 1
+              fi
+
+              cd "$WORKDIR/itzitzo-auth-gateway" || { echo "ERROR: cannot cd to $WORKDIR/itzitzo-auth-gateway"; exit 1; }
+
+              if ! git checkout "$REV"; then
+                echo "WARNING: could not checkout revision '$REV' - continuing on current HEAD"
+              fi
+
+              echo "Successfully cloned repository"
+          env:
+              - name: SSH_PRIVATE_KEY
+                valueFrom:
+                    secretKeyRef:
+                        name: ssh-key-secret
+                        key: ssh-privatekey
+              - name: SSH_KNOWN_HOSTS
+                valueFrom:
+                    secretKeyRef:
+                        name: ssh-key-secret
+                        key: known_hosts
+

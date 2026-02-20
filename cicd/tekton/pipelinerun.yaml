@@ -1,0 +1,29 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: itzitzo-auth-gateway-ci-cd-run
+  namespace: microservices
+spec:
+  pipelineRef:
+    name: itzitzo-auth-gateway-ci-cd
+  params:
+    - name: deleteExisting
+      value: true
+    - name: git-url
+      value: https://github.com/vriesjo/itzitzo-auth-gateway.git
+    - name: git-revision
+      value: main
+    - name: image
+      value: ghcr.io/vriesjo/itzitzo-auth-gateway:1.0.2
+    - name: release-name
+      value: itzitzo-auth-gateway
+    - name: chart-dir
+      value: helm/itzitzo-auth-gateway
+    - name: namespace
+      value: itzitzo-auth-gateway
+  workspaces:
+    - name: shared-data
+      persistentVolumeClaim:
+        claimName: itzitzo-auth-gateway-source-pvc
+
+

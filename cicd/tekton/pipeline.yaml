@@ -1,0 +1,70 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+    name: itzitzo-auth-gateway-ci-cd
+    namespace: microservices
+spec:
+    params:
+        -   name: git-url
+            type: string
+        -   name: git-revision
+            type: string
+            default: main
+        -   name: image
+            type: string
+        -   name: release-name
+            type: string
+            default: itzitzo-auth-gateway
+        -   name: chart-dir
+            type: string
+            default: helm/itzitzo-auth-gateway
+        -   name: namespace
+            type: string
+            default: itzitzo-auth-gateway
+    workspaces:
+        -   name: shared-data
+            description: Shared workspace for tasks
+    tasks:
+        -   name: clone
+            taskRef:
+                name: git-clone-itzitzo-auth-gateway
+            params:
+                -   name: url
+                    value: $(params.git-url)
+                -   name: revision
+                    value: $(params.git-revision)
+            workspaces:
+                -   name: output
+                    workspace: shared-data
+        -   name: build
+            runAfter: [ clone ]
+            taskRef:
+                name: gradle-build-itzitzo-auth-gateway
+            workspaces:
+                -   name: output
+                    workspace: shared-data
+#        -   name: build-image
+#            runAfter: [ build ]
+#            taskRef:
+#                name: buildah-build-itzitzo-auth-gateway
+#            params:
+#                -   name: IMAGE
+#                    value: $(params.image)
+#            workspaces:
+#                -   name: output
+#                    workspace: shared-data
+#        - name: helm-deploy
+#          runAfter: [build-image]
+#          taskRef:
+#            name: helm-deploy-itzitzo-auth-gateway
+#          params:
+#            - name: release-name
+#              value: $(params.release-name)
+#            - name: chart-dir
+#              value: $(params.chart-dir)
+#            - name: namespace
+#              value: $(params.namespace)
+#          workspaces:
+#            - name: output
+#              workspace: shared-data
+

@@ -1,0 +1,89 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: helm-deploy-itzitzo-auth-gateway
+  namespace: microservices
+spec:
+  params:
+    - name: release-name
+      type: string
+    - name: chart-dir
+      type: string
+      default: cicd/helm/itzitzo-auth-gateway
+    - name: namespace
+      type: string
+      default: itzitzo-auth-gateway
+  workspaces:
+    - name: output
+  steps:
+    - name: deploy
+      image: alpine/helm:3.14.4
+      workingDir: $(workspaces.output.path)
+      script: |
+        #!/bin/sh
+        set -eu
+
+        echo "[helm-deploy] checking values.yaml content: "
+            cat $(workspaces.output.path)/proaktive-db/$(params.chart-dir)/values.yaml
+
+        echo "[helm-deploy] workingDir=$(workspaces.output.path)"
+        echo "[helm-deploy] release=$(params.release-name) chart=$(params.chart-dir) namespace=$(params.namespace)"
+
+        # Check helm available
+        echo "[helm-deploy] helm version:" && helm version --short || true
+
+        # Prefer chart at workspace root
+        CHART_PATH="$(workspaces.output.path)/$(params.chart-dir)"
+        echo "[helm-deploy] checking for chart at $CHART_PATH"
+        if [ ! -d "$CHART_PATH" ]; then
+          # fallback: git clone creates a subdirectory named 'proaktive-db'
+          ALT_CHART_PATH="$(workspaces.output.path)/proaktive-db/$(params.chart-dir)"
+          echo "[helm-deploy] not found at workspace root, checking $ALT_CHART_PATH"
+          if [ -d "$ALT_CHART_PATH" ]; then
+            CHART_PATH="$ALT_CHART_PATH"
+          else
+            echo "[helm-deploy] WARNING: chart directory not found in either location; skipping helm deploy"
+            echo "Searched:"
+            echo "  - $(workspaces.output.path)/$(params.chart-dir)"
+            echo "  - $(workspaces.output.path)/proaktive-db/$(params.chart-dir)"
+            echo "Contents of $(workspaces.output.path):"
+            ls -la "$(workspaces.output.path)" || true
+            echo "If you intended to deploy a chart, ensure it exists at one of the above paths or set the 'chart-dir' Pipeline param accordingly."
+            # Do not fail the pipeline just because chart is absent; treat it as optional
+            exit 0
+          fi
+        fi
+
+        echo "[helm-deploy] Chart directory resolved to: $CHART_PATH"
+        echo "[helm-deploy] Chart directory contents:"
+        ls -la "$CHART_PATH" || true
+
+        # Move into chart directory for linting and dependency handling
+        cd "$CHART_PATH"
+
+        echo "[helm-deploy] running helm lint"
+        if ! helm lint . 2>&1 | tee /tmp/helm_lint.log; then
+          echo "ERROR: helm lint failed"
+          sed -n '1,200p' /tmp/helm_lint.log || true
+          exit 1
+        fi
+
+        # If Chart.yaml declares dependencies, update them
+        if [ -f Chart.yaml ] || [ -f Chart.yml ]; then
+          echo "[helm-deploy] updating dependencies (if any)"
+          helm dependency update . 2>&1 | tee /tmp/helm_dep.log || true
+          sed -n '1,200p' /tmp/helm_dep.log || true
+        fi
+
+        helm rollback itzitzo-auth-gateway 0 -n itzitzo-auth-gateway || helm uninstall itzitzo-auth-gateway -n itzitzo-auth-gateway
+
+        echo "[helm-deploy] performing helm upgrade --install (atomic)"
+        if ! helm upgrade --install "$(params.release-name)" . \
+          --namespace "$(params.namespace)" --create-namespace --atomic 2>&1 | tee /tmp/helm_deploy.log; then
+          echo "ERROR: helm upgrade --install failed"
+          sed -n '1,500p' /tmp/helm_deploy.log || true
+          exit 1
+        fi
+
+        echo "[helm-deploy] deployment succeeded"
+        sed -n '1,200p' /tmp/helm_deploy.log || true

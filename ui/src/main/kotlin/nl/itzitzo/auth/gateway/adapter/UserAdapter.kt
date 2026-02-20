@@ -61,8 +61,7 @@ class UserAdapter(
           } else {
             response.bodyToMono(ErrorResponse::class.java)
           }
-        }
-        .block()
+        }.block()
 
     return when (response) {
       is LoginResponse -> response

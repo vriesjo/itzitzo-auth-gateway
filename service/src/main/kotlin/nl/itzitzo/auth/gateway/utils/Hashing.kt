@@ -1,9 +1,9 @@
 package nl.itzitzo.auth.gateway.utils
 
-import org.springframework.security.crypto.bcrypt.BCrypt
-import java.util.Base64
 import nl.itzitzo.auth.gateway.exception.CustomException
 import org.springframework.http.HttpStatus
+import org.springframework.security.crypto.bcrypt.BCrypt
+import java.util.Base64
 
 /**
  * Hashes the provided plain text password using BCrypt.

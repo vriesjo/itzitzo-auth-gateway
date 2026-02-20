@@ -1,0 +1,36 @@
+spring:
+    docker:
+      compose:
+        profiles:
+            active: dev
+    datasource:
+        url: jdbc:postgresql://10.1.102.135:5432/authgateway
+        username: authgateway
+        password: authgateway
+    data:
+        redis:
+            host: localhost
+            port: 6379
+    cloud:
+        gateway:
+            globalcors:
+                corsConfigurations:
+                    '[/**]':
+                        allowedOrigins: http://localhost:7070
+                        allowedOriginPatterns: http://localhost:*
+security:
+    jwt:
+        token:
+            secret-key: aWtiZW5lZW5pbXBvcnRhbXN0ZXJkYW1tZXJ1aXRncm9uaW5nZW4=
+
+
+gateway:
+    services:
+        -   id: itzitzo
+            baseDomains:
+                - services.dev.itzitzo.nl
+                - services.dev.itzitzo.nl:8080
+            targetUri: https://services.dev.itzitzo.nl
+
+server:
+    port: 8080
