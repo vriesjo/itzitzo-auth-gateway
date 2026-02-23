@@ -55,8 +55,8 @@ spec:
           echo "Attempting to use project Gradle wrapper"
 
           # Run wrapper, capture output to file, and check exit code (POSIX-safe, avoids pipefail)
-          echo "Running ./gradlew clean shadowJar --no-daemon (output -> /tmp/gradle_wrapper.log)"
-          ./gradlew clean shadowJar --no-daemon > /tmp/gradle_wrapper.log 2>&1 || true
+          echo "Running ./gradlew clean bootJar --no-daemon (output -> /tmp/gradle_wrapper.log)"
+          ./gradlew clean bootJar --no-daemon > /tmp/gradle_wrapper.log 2>&1 || true
           rc=$?
           echo "--- Begin gradle_wrapper.log ---"
           sed -n '1,200p' /tmp/gradle_wrapper.log || true
@@ -71,7 +71,7 @@ spec:
             if grep -q "GradleWrapperMain" /tmp/gradle_wrapper.log || grep -q "Could not find or load main class org.gradle.wrapper.GradleWrapperMain" /tmp/gradle_wrapper.log; then
               echo "Detected GradleWrapperMain issue; attempting explicit java -cp gradle-wrapper.jar invocation"
 
-              java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain clean shadowJar --no-daemon > /tmp/gradle_wrapper_java.log 2>&1 || true
+              java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain clean bootJar --no-daemon > /tmp/gradle_wrapper_java.log 2>&1 || true
               rc2=$?
               echo "--- Begin gradle_wrapper_java.log ---"
               sed -n '1,200p' /tmp/gradle_wrapper_java.log || true
@@ -84,7 +84,7 @@ spec:
                 echo "Explicit java -cp invocation failed with exit code $rc2"
                 echo "Falling back to image-provided Gradle CLI"
                 gradle --version || true
-                gradle clean shadowJar --no-daemon
+                gradle clean bootJar --no-daemon
               fi
             else
               echo "Gradle wrapper failed for another reason. Failing the task and printing the wrapper log"
@@ -94,5 +94,5 @@ spec:
         else
           echo "Gradle wrapper not usable; falling back to image-provided Gradle CLI"
           gradle --version || true
-          gradle clean shadowJar --no-daemon
+          gradle clean bootJar --no-daemon
         fi

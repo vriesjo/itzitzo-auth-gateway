@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Proaktive DB - Tekton Pipeline Creation Script
-# This script creates all necessary Tekton resources for the proaktive-db CI/CD pipeline
+# This script creates all necessary Tekton resources for the  CI/CD pipeline
 
 set -e
 shopt -s expand_aliases
@@ -101,14 +101,14 @@ main() {
     echo -e "\n${BLUE}🔍 Verifying resources...${NC}"
 
     # Verify PVC
-    if kc get pvc proaktive-db-source-pvc -n "$NAMESPACE" &> /dev/null; then
+    if kc get pvc itzitzo-auth-gateway-source-pvc -n "$NAMESPACE" &> /dev/null; then
         echo -e "${GREEN}✅ PVC created successfully${NC}"
     else
         echo -e "${RED}❌ PVC creation failed${NC}"
     fi
 
     # Verify Tasks
-    TASKS=("git-clone-proaktive-db" "gradle-build-proaktive-db" "buildah-build-proaktive-db")
+    TASKS=("git-clone-itzitzo-auth-gateway" "gradle-build-itzitzo-auth-gateway" "buildah-build-itzitzo-auth-gateway")
     for task in "${TASKS[@]}"; do
         if kc get task "$task" -n "$NAMESPACE" &> /dev/null; then
             echo -e "${GREEN}✅ Task '$task' created${NC}"
@@ -118,14 +118,14 @@ main() {
     done
 
     # Verify Pipeline
-    if kc get pipeline proaktive-db-ci-cd -n "$NAMESPACE" &> /dev/null; then
-        echo -e "${GREEN}✅ Pipeline 'proaktive-db-ci-cd' created${NC}"
+    if kc get pipeline itzitzo-auth-gateway-db-ci-cd -n "$NAMESPACE" &> /dev/null; then
+        echo -e "${GREEN}✅ Pipeline 'itzitzo-auth-gateway-ci-cd' created${NC}"
     else
         echo -e "${RED}❌ Pipeline creation failed${NC}"
     fi
 
     # Verify Trigger Template
-    if kc get triggertemplate proaktive-db-template -n "$NAMESPACE" &> /dev/null; then
+    if kc get triggertemplate itzitzo-auth-gateway-template -n "$NAMESPACE" &> /dev/null; then
         echo -e "${GREEN}✅ Trigger Template created${NC}"
     else
         echo -e "${RED}❌ Trigger Template creation failed${NC}"
@@ -150,7 +150,7 @@ main() {
     echo "     -n $NAMESPACE"
     echo ""
     echo "3. Run the pipeline:"
-    echo "   kc apply -f $TEKTON_DIR/pipelinerun-proaktive.yaml"
+    echo "   kc apply -f $TEKTON_DIR/pipelinerun.yaml"
     echo ""
     echo "4. Check pipeline status:"
     echo "   kc get pipelinerun -n $NAMESPACE"
@@ -158,7 +158,7 @@ main() {
     echo "5. View logs:"
     echo "   tkn pipelinerun logs -f -n $NAMESPACE"
     echo "   # or without tkn CLI:"
-    echo "   kc logs -f -l tekton.dev/pipelineRun=proaktive-db-ci-cd-run -n $NAMESPACE"
+    echo "   kc logs -f -l tekton.dev/pipelineRun=itzitzo-auth-gateway-ci-cd-run -n $NAMESPACE"
 }
 
 # Run main function

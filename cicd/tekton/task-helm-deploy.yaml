@@ -24,7 +24,7 @@ spec:
         set -eu
 
         echo "[helm-deploy] checking values.yaml content: "
-            cat $(workspaces.output.path)/proaktive-db/$(params.chart-dir)/values.yaml
+            cat $(workspaces.output.path)/itzitzo-auth-gateway/$(params.chart-dir)/values.yaml
 
         echo "[helm-deploy] workingDir=$(workspaces.output.path)"
         echo "[helm-deploy] release=$(params.release-name) chart=$(params.chart-dir) namespace=$(params.namespace)"
@@ -36,8 +36,8 @@ spec:
         CHART_PATH="$(workspaces.output.path)/$(params.chart-dir)"
         echo "[helm-deploy] checking for chart at $CHART_PATH"
         if [ ! -d "$CHART_PATH" ]; then
-          # fallback: git clone creates a subdirectory named 'proaktive-db'
-          ALT_CHART_PATH="$(workspaces.output.path)/proaktive-db/$(params.chart-dir)"
+          # fallback: git clone creates a subdirectory named 'itzitzo-auth-gateway'
+          ALT_CHART_PATH="$(workspaces.output.path)/itzitzo-auth-gateway/$(params.chart-dir)"
           echo "[helm-deploy] not found at workspace root, checking $ALT_CHART_PATH"
           if [ -d "$ALT_CHART_PATH" ]; then
             CHART_PATH="$ALT_CHART_PATH"
@@ -45,7 +45,7 @@ spec:
             echo "[helm-deploy] WARNING: chart directory not found in either location; skipping helm deploy"
             echo "Searched:"
             echo "  - $(workspaces.output.path)/$(params.chart-dir)"
-            echo "  - $(workspaces.output.path)/proaktive-db/$(params.chart-dir)"
+            echo "  - $(workspaces.output.path)/itzitzo-auth-gateway/$(params.chart-dir)"
             echo "Contents of $(workspaces.output.path):"
             ls -la "$(workspaces.output.path)" || true
             echo "If you intended to deploy a chart, ensure it exists at one of the above paths or set the 'chart-dir' Pipeline param accordingly."

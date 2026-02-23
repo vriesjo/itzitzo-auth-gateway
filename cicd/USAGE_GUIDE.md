@@ -125,7 +125,7 @@ kc apply -f cicd/tekton/workspace-pvc.yaml
 kc apply -f cicd/tekton/trigger-template.yaml
 kc apply -f cicd/tekton/task-git-clone.yaml
 kc apply -f cicd/tekton/task-gradle-build.yaml
-#kc apply -f cicd/tekton/task-buildah.yaml
+kc apply -f cicd/tekton/task-buildah.yaml
 #kc apply -f cicd/tekton/task-helm-deploy.yaml
 kc apply -f cicd/tekton/pipeline.yaml
 kc apply -f cicd/tekton/pipelinerun.yaml
