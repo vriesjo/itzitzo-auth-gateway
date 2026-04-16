@@ -1,5 +1,5 @@
 allprojects {
-    group "auth-gateway"
+    group = "auth-gateway"
 
     repositories {
         mavenLocal()

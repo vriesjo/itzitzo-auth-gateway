@@ -236,27 +236,6 @@ project(":service") {
         mainClass = 'nl.itzitzo.auth.gateway.Application'
     }
 
-//    shadowJar {
-//        mergeServiceFiles() // Merges META-INF/services
-//        // This is the critical part for Spring properties!
-//        append 'META-INF/spring.handlers'
-//        append 'META-INF/spring.schemas'
-//        append 'META-INF/spring.tooling'
-//        append 'META-INF/spring-autoconfigure-metadata.properties'
-//
-//        manifest {
-//            attributes 'Main-Class': 'nl.itzitzo.auth.gateway.Application'
-//        }
-//
-////        from('src/main/resources') {
-////            include '**/*.yml', '**/*.yaml', '**/*.properties'
-////        }
-//    }
-
-//    tasks.withType(com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
-//        mergeServiceFiles()
-//    }
-
     tasks.named("compileKotlin") {
         dependsOn(tasks.named("jooqCodegen"))
     }

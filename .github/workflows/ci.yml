@@ -1,0 +1,183 @@
+name: CI Pipeline
+
+# Trigger the workflow on pull requests and pushes to the main branch
+# This ensures all contributed code is validated before merging
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+# Define environment variables used across jobs
+env:
+  JAVA_VERSION: '21'
+  GRADLE_VERSION: 'wrapper'
+
+jobs:
+  # Build and Test Job
+  # This job builds the project, runs tests, and performs code quality checks
+  build-and-test:
+    name: Build and Test
+    runs-on: ubuntu-latest
+    
+    # Limit permissions for GITHUB_TOKEN to minimum required
+    permissions:
+      contents: read  # Read repository contents
+      actions: read   # Read workflow artifacts
+    
+    # Set up PostgreSQL service for JOOQ code generation
+    # The project requires a PostgreSQL database to generate JOOQ classes
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: ordoo
+          POSTGRES_USER: ordoo
+          POSTGRES_PASSWORD: ordoo
+        ports:
+          - 5432:5432
+        # Health check to ensure PostgreSQL is ready before running the build
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      # Checkout the repository code
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Set up Java 21 as required by the project
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          
+      # Cache Gradle dependencies to speed up subsequent builds
+      # This reduces build time by reusing downloaded dependencies
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      # Grant execute permission to gradlew
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # Run database migrations manually using psql
+      # Execute all Flyway migration scripts in order to set up the database schema
+      # This is required before JOOQ code generation
+      - name: Run database migrations
+        run: |
+          for migration in src/main/resources/db/migration/V*.sql; do
+            echo "Running migration: $migration"
+            PGPASSWORD=ordoo psql -h localhost -U ordoo -d ordoo -f "$migration"
+          done
+        
+      # Generate JOOQ classes
+      # Skip docker compose tasks since we're using GitHub Actions services
+      - name: Generate JOOQ classes
+        run: ./gradlew jooqCodegen -x composeUp -x waitForPostgres -x composeDown
+        
+      # Build the project (compile and package)
+      # Skip tests in this step as they will run separately
+      - name: Build with Gradle
+        run: ./gradlew build -x test -x jooqCodegen
+
+      # Run tests with JUnit
+      # Tests are run separately to generate test reports
+      # Skip docker compose tasks since we're using GitHub Actions services
+      - name: Run tests
+        run: ./gradlew test -x composeUp -x waitForPostgres -x composeDown
+        continue-on-error: false
+        env:
+          # Database connection for tests (if needed)
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ordoo
+          SPRING_DATASOURCE_USERNAME: ordoo
+          SPRING_DATASOURCE_PASSWORD: ordoo
+
+      # Upload test results as artifacts for review
+      # This allows maintainers to review test results even if the job fails
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: build/test-results/test/*.xml
+          retention-days: 30
+
+      # Upload test reports (HTML format) as artifacts
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: build/reports/tests/test/
+          retention-days: 30
+
+      # Upload the built JAR file as an artifact
+      # This is the final output of the build process (no deployment)
+      - name: Upload build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-jar
+          path: build/libs/*.jar
+          retention-days: 30
+
+  # Code Quality Check Job
+  # This job runs linting and code quality checks
+  lint:
+    name: Code Quality Checks
+    runs-on: ubuntu-latest
+    
+    # Limit permissions for GITHUB_TOKEN to minimum required
+    permissions:
+      contents: read  # Read repository contents
+
+    steps:
+      # Checkout the repository code
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Set up Java 21 as required by the project
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      # Cache Gradle dependencies
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      # Grant execute permission to gradlew
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # Run Gradle check task (includes compilation checks and test compilation)
+      # This ensures code compiles correctly without running full tests
+      - name: Run Gradle check (without tests)
+        run: ./gradlew check -x test -x jooqCodegen
+
+      # Note: Additional linting tools can be added here in the future
+      # Examples: ktlint, detekt for Kotlin, checkstyle for Java
+      # Maintainers can add these by:
+      # 1. Adding the plugin to build.gradle
+      # 2. Adding a step here to run: ./gradlew ktlintCheck or ./gradlew detekt

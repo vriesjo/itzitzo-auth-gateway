@@ -1,0 +1,12 @@
+apiVersion:  triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+    name: itzitzo-auth-gateway-binding
+    namespace: microservices
+spec:
+    params:
+        - name: git-url
+          value: https://github.com/vriesjo/itzitzo-auth-gateway.git
+        - name: git-revision
+          value: main
+
