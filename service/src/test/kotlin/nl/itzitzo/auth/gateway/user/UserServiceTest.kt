@@ -121,7 +121,7 @@ class UserServiceTest {
     every { userRepository.findUser(any()) } returns user
     mockkStatic("nl.itzitzo.auth.gateway.utils.HashingKt")
     every { checkPassword(any(), any()) } returns true
-    every { userRepository.verifyUser("user@example.com") } returns 1
+    every { userRepository.verifyUser("user@example.com") } returns true
 
     val result = userService.verify("user@example.com", "correct-password")
 
@@ -135,7 +135,7 @@ class UserServiceTest {
     every { userRepository.findUser(any()) } returns user
     mockkStatic("nl.itzitzo.auth.gateway.utils.HashingKt")
     every { checkPassword(any(), any()) } returns true
-    every { userRepository.verifyUser("user@example.com") } returns 0
+    every { userRepository.verifyUser("user@example.com") } returns false
 
     val result = userService.verify("user@example.com", "correct-password")
 

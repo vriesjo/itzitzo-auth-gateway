@@ -21,7 +21,7 @@ class UserRepository(
       .where(Users.USERS.ID.eq(userId))
       .execute()
 
-  fun verifyUser(email: String): Int {
+  fun verifyUser(email: String): Boolean {
     val condition =
       Users.USERS.EMAIL
         .eq(email)
@@ -31,7 +31,7 @@ class UserRepository(
       .update(Users.USERS)
       .set(Users.USERS.VERIFIED, true)
       .where(condition)
-      .execute()
+      .execute() > 0
   }
 
   @Transactional

@@ -73,14 +73,14 @@ class UserService(
     email: String,
     password: String,
   ): UserVerifyResult {
-    val userByEmail = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserVerifyFailed
+    val user = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserVerifyFailed
 
-    if (!checkPassword(password, userByEmail.password)) {
+    if (!checkPassword(password, user.password)) {
       return UserVerifyFailed
     }
 
     return try {
-      if (userRepository.verifyUser(email) > 0) {
+      if (userRepository.verifyUser(email)) {
         UserVerifySuccess
       } else {
         UserVerifyFailed
