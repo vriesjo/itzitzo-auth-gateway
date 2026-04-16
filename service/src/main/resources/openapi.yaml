@@ -98,7 +98,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/SignupRequest'
+                            $ref: '#/components/schemas/VerifyRequest'
             responses:
                 '200':
                     description: Verification successful
@@ -168,6 +168,18 @@ components:
                     type: object
 
         SignupRequest:
+            type: object
+            required:
+                - email
+                - password
+            properties:
+                email:
+                    type: string
+                    format: email
+                password:
+                    type: string
+
+        VerifyRequest:
             type: object
             required:
                 - email
