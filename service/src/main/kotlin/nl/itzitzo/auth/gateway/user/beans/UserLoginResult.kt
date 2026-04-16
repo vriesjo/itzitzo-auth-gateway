@@ -16,6 +16,10 @@ sealed class UserDeleteResult(
   val status: Int,
 )
 
+sealed class UserVerifyResult(
+  val status: Int,
+)
+
 class UserUnverifiedSignupSuccess(
   val authentication: UserAuthentication,
 ) : UserSignupResult(201)
@@ -29,6 +33,10 @@ object UserLogoutSuccess : UserLogoutResult(200)
 object UserDeleteFailed : UserDeleteResult(400)
 
 object UserDeleteSuccess : UserDeleteResult(200)
+
+object UserVerifySuccess : UserVerifyResult(200)
+
+object UserVerifyFailed : UserVerifyResult(401)
 
 class UserLoginSuccess(
   val authentication: UserAuthentication,

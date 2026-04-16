@@ -11,6 +11,7 @@ import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
+import nl.itzitzo.auth.gateway.user.beans.UserVerifySuccess
 import nl.itzitzo.auth.gateway.user.beans.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.decodeBase64
 import org.springframework.http.HttpStatus
@@ -91,6 +92,15 @@ class UserController(
           SignupResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()),
         )
       }
+    }
+
+  @PostMapping("gateway/verify")
+  fun verify(
+    @RequestBody verifyRequest: AuthRequest,
+  ): ResponseEntity<Void> =
+    when (userService.verify(verifyRequest.email, verifyRequest.password)) {
+      UserVerifySuccess -> ResponseEntity.ok().build()
+      else -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
     }
 
   @PostMapping("gateway/logout")
