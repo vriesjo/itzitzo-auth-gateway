@@ -8,6 +8,7 @@ import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
 import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserNotFound
+import nl.itzitzo.auth.gateway.user.beans.UserNotVerified
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
@@ -50,7 +51,8 @@ class UserController(
     when (result) {
       is UserLoginSuccess -> sessionParameters.updateSession(result)
       is UserNotFound -> sessionParameters.updateSession()
-      UserPasswordInvalid -> sessionParameters.updateSession()
+      is UserPasswordInvalid -> sessionParameters.updateSession()
+      is UserNotVerified -> sessionParameters.updateSession()
     }
 
     sessionParameters.setSessionParametersAttribute(exchange)
@@ -98,7 +100,7 @@ class UserController(
   fun verify(
     @RequestBody verifyRequest: AuthRequest,
   ): ResponseEntity<Void> =
-    when (userService.verify(verifyRequest.email, verifyRequest.password)) {
+    when (userService.verify(verifyRequest.email, decodeBase64(verifyRequest.password))) {
       UserVerifySuccess -> ResponseEntity.ok().build()
       else -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
     }

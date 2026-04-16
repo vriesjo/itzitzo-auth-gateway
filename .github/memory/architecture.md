@@ -72,6 +72,20 @@ sequenceDiagram
 	GW-->>UI: LoginResponse (200 OK)
 ```
 
+#### Verify Flow
+```mermaid
+sequenceDiagram
+	participant U as User
+	participant UI as Web UI
+	participant GW as Gateway
+	participant DB as PostgreSQL
+	U->>UI: Enter email/password
+	UI->>GW: POST /gateway/verify
+	GW->>DB: Find user, check password
+	GW->>DB: Set verified=true
+	GW-->>UI: 200 OK (or 401 Unauthorized)
+```
+
 ## API Endpoints
 
 | Method | Path | Description | Response |
@@ -82,6 +96,7 @@ sequenceDiagram
 | POST   | /gateway/sign-up           | User signup                     | SignupResponse (200/401) |
 | POST   | /gateway/logout            | User logout                     | 200 OK |
 | POST   | /gateway/user              | Delete user                     | 200 OK |
+| POST   | /gateway/verify            | Verify user account                | 200 OK / 401 Unauthorized |
 
 ### Error handling
 
@@ -131,6 +146,12 @@ sequenceDiagram
 3. Session/token is invalidated.
 4. Response 200 OK.
 
+### 5. Verify flow
+1. User submits email and password to /gateway/verify.
+2. Gateway finds user in PostgreSQL and checks password.
+3. If valid, sets verified=true for the user.
+4. Responds 200 OK for success, 401 Unauthorized for failure.
+
 ### Database 
 
 ***PostgreSQL with jOOQ repositories***
@@ -141,4 +162,3 @@ sequenceDiagram
 ***Redis for caching and session management***
 - Redis is used to store session data and cache tokens.
 - SessionService manages session lifecycle (create, delete, validate).
-

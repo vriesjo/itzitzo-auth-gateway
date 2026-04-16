@@ -42,9 +42,11 @@ class UserLoginSuccess(
   val authentication: UserAuthentication,
 ) : UserLoginResult(200)
 
-object UserNotFound : UserLoginResult(404)
+object  UserNotFound : UserLoginResult(404)
 
 object UserPasswordInvalid : UserLoginResult(401)
+
+object UserNotVerified : UserLoginResult(403)
 
 data class UserAuthentication(
   val userId: Int,

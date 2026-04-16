@@ -1,7 +1,4 @@
-Example here:
-https://github.com/murraco/spring-boot-jwt/tree/master
-
-# Instruction (inspired by https://jwt.io/):
+# Background (inspired by https://jwt.io/):
 
 A JSON Web Token (JWT) is a compact, URL-safe means of representing claims to be transferred between two parties. 
 JWTs are often used for authentication and authorization in web applications.
@@ -74,7 +71,11 @@ coming from the same session identified by the secure cookie.
 
 ## Local Development Setup
 
-Start the required services using Docker Compose:
+## Running Locally
+
+The application is configured with sensible defaults that allow it to run locally without any environment variables:
+
+First the required services using Docker Compose:
 
 ```bash
 # Start PostgreSQL database
@@ -87,7 +88,81 @@ docker compose up redis
 docker compose up postgres redis
 ```
 
-Redis is used for reactive session data persistence and is integrated using Spring Data Redis with the Lettuce driver.
+### Using Environment Variables
+
+For local development with custom configuration:
+
+1. **Copy the `.local.env.auth.gateway` environment file:**
+   ```bash
+   cp .local.env.auth.gateway .env
+   ```
+
+2. **Edit `.env` with your local values:**
+   ```bash
+   # Edit with your preferred editor
+   vi .env
+   ```
+
+3. **Export environment variables:**
+   ```bash
+   # On Linux/Mac
+   export $(cat .env | xargs)
+   ```
+
+4. **Run the application:**
+   ```bash
+   ./gradlew :service:bootRun
+   ./gradlew :ui:bootRun
+   ```
+
+### Using Spring Profiles
+
+You can create profile-specific configuration files:
+
+```bash
+# service/src/main/resources/application-dev.yaml
+# ui/src/main/resources/application-dev.properties
+```
+
+Run with profile:
+```bash
+SPRING_PROFILES_ACTIVE=dev ./gradlew :service:bootRun
+```
+
+**Note:** Profile-specific files are gitignored to prevent committing sensitive data.
+
+---
+
+## Environment Variables
+
+### Required Environment Variables
+
+| Variable | Description | Default Value | Service |
+|----------|-------------|---------------|---------|
+| `DB_URL` | PostgreSQL database JDBC URL | `jdbc:postgresql://localhost:5434/authgateway` | Service |
+| `DB_USERNAME` | Database username | `authgateway` | Service |
+| `DB_PASSWORD` | Database password | `authgateway` | Service |
+| `JWT_SECRET_KEY` | Base64-encoded JWT signing key | See `.env.example` | Service |
+| `ADMIN_USERNAME` | UI admin username | `admin` | UI |
+| `ADMIN_PASSWORD` | UI admin password | `password123` | UI |
+| `USER_SERVICE_URL` | Backend service URL | `http://localhost:8081` | UI |
+
+### Optional Environment Variables
+
+| Variable | Description | Default Value | Service |
+|----------|-------------|---------------|---------|
+| `CORS_ALLOWED_ORIGINS` | Comma-separated list of allowed CORS origins | `http://localhost:7070` | Service |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | Comma-separated list of allowed CORS origin patterns | `http://localhost:*` | Service |
+| `SERVER_PORT` | Server port | `8080` (Service), `7070` (UI) | Both |
+| `SPRING_PROFILES_ACTIVE` | Active Spring profiles | `local` | Both |
+
+```bash
+# Service (Gateway)
+./gradlew :service:bootRun
+
+# UI (Frontend)
+./gradlew :ui:bootRun
+```
 
 
 

@@ -30,7 +30,7 @@ gateway:
             baseDomains:
                 - services.dev.itzitzo.nl
                 - services.dev.itzitzo.nl:8080
-            targetUri: https://services.dev.itzitzo.nl
+            targetUri: http://10.1.102.157:8081/feeds
 
 server:
     port: 8080

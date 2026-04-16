@@ -17,6 +17,7 @@ import nl.itzitzo.auth.gateway.user.beans.UserLogoutFailed
 import nl.itzitzo.auth.gateway.user.beans.UserLogoutResult
 import nl.itzitzo.auth.gateway.user.beans.UserLogoutSuccess
 import nl.itzitzo.auth.gateway.user.beans.UserNotFound
+import nl.itzitzo.auth.gateway.user.beans.UserNotVerified
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserQuery
 import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
@@ -44,6 +45,10 @@ class UserService(
 
     if (!checkPassword(password, userByEmail.password)) {
       return UserPasswordInvalid
+    }
+
+    if (userByEmail.verified == false) {
+      return UserNotVerified // Might consider for security reasons, we don't want to reveal that the user exists but is not verified
     }
 
     val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))
