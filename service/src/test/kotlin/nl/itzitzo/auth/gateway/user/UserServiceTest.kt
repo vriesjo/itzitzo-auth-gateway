@@ -6,19 +6,23 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.verify
-import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
+import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
-import nl.itzitzo.auth.gateway.session.SessionService
-import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserLogoutFailed
-import nl.itzitzo.auth.gateway.user.beans.UserLogoutSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserNotFound
-import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
-import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserVerifyFailed
-import nl.itzitzo.auth.gateway.user.beans.UserVerifySuccess
+import nl.itzitzo.auth.gateway.session.service.SessionService
+import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserLogoutFailed
+import nl.itzitzo.auth.gateway.user.domain.UserLogoutSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserNotFound
+import nl.itzitzo.auth.gateway.user.domain.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.domain.service.UserService
+import nl.itzitzo.auth.gateway.user.domain.UserUnVerifiedSignupFailed
+import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserVerifyFailed
+import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
+import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.utils.checkPassword
+import nl.itzitzo.auth.gateway.utils.decodeBase64
+import nl.itzitzo.auth.gateway.utils.encodeBase64
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -66,13 +70,14 @@ class UserServiceTest {
     every { user.password } returns "hashed-password"
     every { user.username } returns "user"
     every { user.id } returns 42
+    every { user.verified } returns true
     every { userRepository.findUser(any()) } returns user
     mockkObject(SessionParameters.Companion)
     every { SessionParameters.getSessionParameters(any()) } returns mockk()
     mockkStatic("nl.itzitzo.auth.gateway.utils.HashingKt")
     every { checkPassword(any(), any()) } returns true
     every { jwtTokenProvider.createToken("user", any()) } returns "jwt-token"
-    val result = userService.login("user@example.com", "correct-password")
+    val result = userService.login("user@example.com", encodeBase64("correct-password"))
     assertTrue(result is UserLoginSuccess)
     val auth = (result as UserLoginSuccess).authentication
     assertEquals(42, auth.userId)
@@ -145,7 +150,7 @@ class UserServiceTest {
   @Test
   fun `logout returns UserLogoutFailed if no access token is present`() {
     val exchange = mockk<org.springframework.web.server.ServerWebExchange>()
-    val sessionParams = mockk<nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters>()
+    val sessionParams = mockk<SessionParameters>()
     every { sessionParams.accessToken } returns null
     mockkObject(SessionParameters.Companion)
     every { SessionParameters.getSessionParameters(exchange) } returns sessionParams
@@ -156,7 +161,7 @@ class UserServiceTest {
   @Test
   fun `logout returns UserLogoutFailed if token is valid`() {
     val exchange = mockk<org.springframework.web.server.ServerWebExchange>()
-    val sessionParams = mockk<nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters>()
+    val sessionParams = mockk<SessionParameters>()
     every { sessionParams.accessToken } returns "valid-token"
     mockkObject(SessionParameters.Companion)
     every { SessionParameters.getSessionParameters(exchange) } returns sessionParams
@@ -168,7 +173,7 @@ class UserServiceTest {
   @Test
   fun `logout returns UserLogoutSuccess if token is invalid and session is deleted`() {
     val exchange = mockk<org.springframework.web.server.ServerWebExchange>(relaxed = true)
-    val sessionParams = mockk<nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters>()
+    val sessionParams = mockk<SessionParameters>()
     every { sessionParams.accessToken } returns "invalid-token"
     mockkObject(SessionParameters.Companion)
     every { SessionParameters.getSessionParameters(exchange) } returns sessionParams
@@ -181,7 +186,7 @@ class UserServiceTest {
   @Test
   fun `delete returns id if sessionParameters is valid`() {
     val sessionParameters =
-      mockk<nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters> {
+      mockk<SessionParameters> {
         every { userId } returns 1
       }
     every { userRepository.deleteUser(1) } returns 1
@@ -192,7 +197,7 @@ class UserServiceTest {
   @Test
   fun `delete does nothing if sessionParamater userId is null`() {
     val sessionParameters =
-      mockk<nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters> {
+      mockk<SessionParameters> {
         every { userId } returns null
       }
     userService.delete(sessionParameters)

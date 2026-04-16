@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.session
+package nl.itzitzo.auth.gateway.session.factory
 
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.http.ResponseCookie

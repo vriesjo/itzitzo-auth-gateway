@@ -1,9 +1,10 @@
-package nl.itzitzo.auth.gateway.user
+package nl.itzitzo.auth.gateway.user.infra
 
 import com.example.jooq.generated.tables.Users
 import com.example.jooq.generated.tables.records.UsersRecord
-import nl.itzitzo.auth.gateway.user.beans.PaginatedResult
-import nl.itzitzo.auth.gateway.user.beans.UserQuery
+import nl.itzitzo.auth.gateway.user.api.model.PaginatedResult
+import nl.itzitzo.auth.gateway.user.api.model.UserQuery
+import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.utils.hashPassword
 import org.jooq.Condition
 import org.jooq.DSLContext
@@ -12,16 +13,16 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
 @Repository
-class UserRepository(
+class UserJooqRepository(
   private val dsl: DSLContext,
-) {
-  fun deleteUser(userId: Int): Int =
+) : UserRepository {
+  override fun deleteUser(userId: Int): Int =
     dsl
       .deleteFrom(Users.USERS)
       .where(Users.USERS.ID.eq(userId))
       .execute()
 
-  fun verifyUser(email: String): Boolean {
+  override fun verifyUser(email: String): Boolean {
     val condition =
       Users.USERS.EMAIL
         .eq(email)
@@ -35,7 +36,7 @@ class UserRepository(
   }
 
   @Transactional
-  fun createUser(
+  override fun createUser(
     email: String,
     password: String,
   ): Int =
@@ -48,7 +49,7 @@ class UserRepository(
       .set(Users.USERS.CREATED_AT, LocalDateTime.now())
       .execute()
 
-  fun findUser(condition: Condition): UsersRecord? =
+  override fun findUser(condition: Condition): UsersRecord? =
     dsl
       .select(
         Users.USERS.ID,
@@ -61,10 +62,10 @@ class UserRepository(
       .where(condition)
       .fetchOneInto(UsersRecord::class.java)
 
-  fun findUsersByQuery(
+  override fun findUsersByQuery(
     condition: Condition,
-    limit: Int = 20,
-    offset: Int = 0,
+    limit: Int,
+    offset: Int ,
   ): List<UsersRecord> =
     dsl
       .select(
@@ -80,10 +81,10 @@ class UserRepository(
       .offset(offset)
       .fetchInto(UsersRecord::class.java)
 
-  fun findUsersPaginated(
+  override fun findUsersPaginated(
     condition: Condition,
-    page: Int = 1,
-    pageSize: Int = 20,
+    page: Int,
+    pageSize: Int,
   ): PaginatedResult<UsersRecord> {
     val offset = (page - 1) * pageSize
     val totalCount = count(condition)
@@ -100,7 +101,7 @@ class UserRepository(
     )
   }
 
-  fun count(condition: Condition): Int =
+  override fun count(condition: Condition): Int =
     dsl
       .selectCount()
       .from(Users.USERS)
@@ -108,17 +109,17 @@ class UserRepository(
       .fetchOneInto(Int::class.java) ?: 0
 
   // Query-based methods using UserQuery objects
-  fun findUsersByQuery(
+  override fun findUsersByQuery(
     query: UserQuery,
-    limit: Int = 20,
-    offset: Int = 0,
+    limit: Int,
+    offset: Int,
   ): List<UsersRecord> = findUsersByQuery(query.toCondition(), limit, offset)
 
-  fun findUsersPaginated(
+  override fun findUsersPaginated(
     query: UserQuery,
-    page: Int = 1,
-    pageSize: Int = 20,
+    page: Int,
+    pageSize: Int,
   ): PaginatedResult<UsersRecord> = findUsersPaginated(query.toCondition(), page, pageSize)
 
-  fun count(query: UserQuery): Int = count(query.toCondition())
+  override fun count(query: UserQuery): Int = count(query.toCondition())
 }

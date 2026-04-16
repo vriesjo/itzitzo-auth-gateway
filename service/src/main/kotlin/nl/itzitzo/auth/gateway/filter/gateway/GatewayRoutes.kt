@@ -1,6 +1,6 @@
-package nl.itzitzo.auth.gateway.forwarder
+package nl.itzitzo.auth.gateway.filter.gateway
 
-import nl.itzitzo.auth.gateway.config.GatewayConfig.GatewayServices
+import nl.itzitzo.auth.gateway.config.GatewayConfig
 import org.springframework.cloud.gateway.route.RouteLocator
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder
 import org.springframework.context.annotation.Bean
@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration
 
 @Configuration
 class GatewayRoutes(
-  val gatewayServices: GatewayServices,
+  val gatewayServices: GatewayConfig.GatewayServices,
 ) {
   @Bean
   fun routes(builder: RouteLocatorBuilder): RouteLocator {

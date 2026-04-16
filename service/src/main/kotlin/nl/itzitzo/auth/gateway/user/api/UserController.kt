@@ -1,19 +1,20 @@
-package nl.itzitzo.auth.gateway.user
+package nl.itzitzo.auth.gateway.user.api
 
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
-import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
-import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserNotFound
-import nl.itzitzo.auth.gateway.user.beans.UserNotVerified
-import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
-import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserVerifySuccess
-import nl.itzitzo.auth.gateway.user.beans.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
+import nl.itzitzo.auth.gateway.user.domain.service.UserService
+import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserNotFound
+import nl.itzitzo.auth.gateway.user.domain.UserNotVerified
+import nl.itzitzo.auth.gateway.user.domain.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.domain.UserUnVerifiedSignupFailed
+import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
+import nl.itzitzo.auth.gateway.user.api.model.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.decodeBase64
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -44,7 +45,7 @@ class UserController(
     @RequestBody authRequest: AuthRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<LoginResponse> {
-    val sessionParameters = getSessionParameters(exchange)
+    val sessionParameters = SessionParameters.Companion.getSessionParameters(exchange)
 
     val result = userService.login(authRequest.email, decodeBase64(authRequest.password))
     val status = if (result is UserLoginSuccess) 200 else 401
@@ -62,7 +63,7 @@ class UserController(
       .body(
         LoginResponse(
           status,
-          getSessionParameters(exchange).createSessionDetails(),
+          SessionParameters.Companion.getSessionParameters(exchange).createSessionDetails(),
         ),
       )
   }
@@ -74,7 +75,7 @@ class UserController(
   ): ResponseEntity<SignupResponse> =
     when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
       is UserUnverifiedSignupSuccess -> {
-        val sessionParameters = getSessionParameters(exchange)
+        val sessionParameters = SessionParameters.Companion.getSessionParameters(exchange)
         sessionParameters.updateSession(result)
         sessionParameters.setSessionParametersAttribute(exchange)
         ResponseEntity.ok().body(
@@ -112,6 +113,6 @@ class UserController(
 
   @PostMapping("gateway/user")
   fun delete(exchange: ServerWebExchange) {
-    userService.delete(getSessionParameters(exchange))
+    userService.delete(SessionParameters.Companion.getSessionParameters(exchange))
   }
 }

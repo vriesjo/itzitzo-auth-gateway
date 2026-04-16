@@ -1,6 +1,6 @@
-package nl.itzitzo.auth.gateway.filter
+package nl.itzitzo.auth.gateway.filter.web
 
-import net.logstash.logback.argument.StructuredArguments.kv
+import net.logstash.logback.argument.StructuredArguments
 import nl.itzitzo.auth.gateway.utils.Logging
 import org.springframework.core.annotation.Order
 import org.springframework.http.server.reactive.ServerHttpRequest
@@ -31,15 +31,15 @@ class RequestLogFilter :
           "status=${res.statusCode?.value()} " +
           "duration=${durationMillis}ms " +
           "remoteAddresses=$remoteAddresses",
-        kv("method", req.method.name()),
-        kv("path", req.path.toString()),
-        kv("query", req.uri.rawQuery),
-        kv("status", res.statusCode?.value()),
-        kv("durationMillis", durationMillis),
-        kv("remoteAddresses", remoteAddresses),
-        kv("cookies", cookies),
-        kv("request_headers", req.headers),
-        kv("response_headers", res.headers),
+        StructuredArguments.kv("method", req.method.name()),
+        StructuredArguments.kv("path", req.path.toString()),
+        StructuredArguments.kv("query", req.uri.rawQuery),
+        StructuredArguments.kv("status", res.statusCode?.value()),
+        StructuredArguments.kv("durationMillis", durationMillis),
+        StructuredArguments.kv("remoteAddresses", remoteAddresses),
+        StructuredArguments.kv("cookies", cookies),
+        StructuredArguments.kv("request_headers", req.headers),
+        StructuredArguments.kv("response_headers", res.headers),
       )
     }
   }

@@ -3,7 +3,7 @@ package nl.itzitzo.auth.gateway.redis
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import nl.itzitzo.auth.gateway.session.RedisSessionRepository
+import nl.itzitzo.auth.gateway.session.infra.SessionRedisRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.data.redis.core.ReactiveRedisTemplate
@@ -16,14 +16,14 @@ import java.time.Duration
 class RedisSessionRepositoryTest {
   private lateinit var redisTemplate: ReactiveRedisTemplate<String, String>
   private lateinit var valueOps: ReactiveValueOperations<String, String>
-  private lateinit var repository: RedisSessionRepository
+  private lateinit var repository: SessionRedisRepository
 
   @BeforeEach
   fun setUp() {
     redisTemplate = mockk()
     valueOps = mockk()
     every { redisTemplate.opsForValue() } returns valueOps
-    repository = RedisSessionRepository(redisTemplate)
+    repository = SessionRedisRepository(redisTemplate)
   }
 
   @Test

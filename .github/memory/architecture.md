@@ -1,5 +1,10 @@
-# Architecture
+# Software Architecture
 
+The service can be used as gateway to forward requests to downstream services.
+It also provides authentication and user management functionality, exposing REST endpoints for user operations 
+and finally being able to forwarding requests to downstream services including a JWT token in the header for authentication.
+
+## Stack
 - **Backend:** Spring Boot (Kotlin)
 - **Frontend:** Vaadin (Hilla, React)
 - **Database:** PostgreSQL (with jOOQ)
@@ -7,12 +12,42 @@
 - **API Spec:** OpenAPI 3.0
 - **Testing:** JUnit, Testcontainers, Mockk
 - **Build:** Gradle
-## Introduction
-
-The system is a gateway for authentication and user management, exposing REST endpoints for user operations and forwarding requests to downstream services. It uses JWT for authentication, Redis for session management, and PostgreSQL for persistent storage.
-## Stack
 
 ## Architecture
+
+### Overview
+
+### Filters
+
+This application uses two types of filters:
+
+- **WebFilter**: Standard Spring WebFlux filters (implementing `org.springframework.web.server.WebFilter`). 
+These filters are applied to all incoming HTTP requests and always run before any GatewayFilter.
+- **GatewayFilter**: Spring Cloud Gateway-specific filters (implementing `org.springframework.cloud.gateway.filter.GatewayFilter`). 
+These filters are applied within the gateway routing context, after WebFilters have run. They are used for gateway-specific concerns such as header manipulation, request forwarding, or custom routing logic. Example: `GatewayForwardFilter` adds an Authorization header to forwarded requests if an access token is present in the session.
+
+```mermaid
+flowchart TD
+    subgraph WebFlux Layer
+        A[RequestLogFilter] <--> B[SessionCookieFilter] 
+    end
+    subgraph Gateway Layer
+        D[GatewayForwardFilter] <--> E[GatewayRouter]
+        D[GatewayForwardFilter] <--> C[Controllers] <--> G[Services] <--> H[Repositories]
+    end
+    
+    B <--> D
+    E --> F[Downstream Services]
+```
+
+In preserved order, the following WebFilters are executed:
+- `RequestLogFilter` - Logs request and response details for observability and debugging.
+- `SessionCookieFilter` - Validates JWT tokens and sets authentication context for downstream processing.
+- `GatewayForwardFilter` - Adds an Authorization header to forwarded requests if an access token is present in the session.
+
+**Filter Execution Order:**
+- All WebFilters are executed before any GatewayFilters for a given request.
+- This ensures that global concerns (e.g., logging, security) are handled before gateway-specific routing and forwarding logic.
 
 ### Design Patterns
 
@@ -24,6 +59,7 @@ The system is a gateway for authentication and user management, exposing REST en
 - **Adapter:** UserAdapter integrates with external user services, abstracting implementation details.
 - **Filter:** GatewayForwardFilter implements request filtering and header manipulation in the gateway.
 - **Configuration/Properties:** Externalized configuration using YAML and @ConfigurationProperties for environment flexibility.
+
 ### Component diagrams
 
 ```mermaid
@@ -42,7 +78,7 @@ flowchart TD
 
 ### Sequence diagrams
 
-#### Signup Flow
+##### Signup Flow
 ```mermaid
 sequenceDiagram
 	participant U as User
@@ -57,7 +93,7 @@ sequenceDiagram
 	GW-->>UI: SignupResponse (200 OK)
 ```
 
-#### Login Flow
+##### Login Flow
 ```mermaid
 sequenceDiagram
 	participant U as User
@@ -72,7 +108,7 @@ sequenceDiagram
 	GW-->>UI: LoginResponse (200 OK)
 ```
 
-#### Verify Flow
+##### Verify Flow
 ```mermaid
 sequenceDiagram
 	participant U as User
@@ -86,7 +122,7 @@ sequenceDiagram
 	GW-->>UI: 200 OK (or 401 Unauthorized)
 ```
 
-## API Endpoints
+### API Endpoints
 
 | Method | Path | Description | Response |
 |--------|------|-------------|----------|
@@ -103,6 +139,7 @@ sequenceDiagram
 - Standardized error responses using ErrorResponse schema (message, status, error, path, code).
 - 401 Unauthorized for failed login/signup.
 - 200 OK for successful operations.
+- 
 ### Web UI (Vaadin)
 
 | Route         | View            |

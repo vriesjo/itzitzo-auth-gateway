@@ -1,7 +1,7 @@
-package nl.itzitzo.auth.gateway.filter
+package nl.itzitzo.auth.gateway.filter.web
 
-import nl.itzitzo.auth.gateway.session.CookieSettings
-import nl.itzitzo.auth.gateway.session.SessionService
+import nl.itzitzo.auth.gateway.session.factory.CookieSettings
+import nl.itzitzo.auth.gateway.session.service.SessionService
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange
@@ -11,7 +11,7 @@ import reactor.core.publisher.Mono
 
 @Component
 @Order(2)
-class CookieFilter(
+class SessionCookieFilter(
   val sessionService: SessionService,
   val cookieSettings: CookieSettings,
 ) : WebFilter {

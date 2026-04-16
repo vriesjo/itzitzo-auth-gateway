@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.user.beans
+package nl.itzitzo.auth.gateway.user.domain
 
 sealed class UserLoginResult(
   val status: Int,

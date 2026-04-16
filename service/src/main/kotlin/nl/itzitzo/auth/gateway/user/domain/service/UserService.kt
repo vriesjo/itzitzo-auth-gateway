@@ -1,32 +1,32 @@
-package nl.itzitzo.auth.gateway.user
+package nl.itzitzo.auth.gateway.user.domain.service
 
 import com.example.jooq.generated.tables.Users
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
-import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
-import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
+import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
-import nl.itzitzo.auth.gateway.session.SessionService
-import nl.itzitzo.auth.gateway.user.beans.EmailUserQuery
-import nl.itzitzo.auth.gateway.user.beans.UserAuthentication
-import nl.itzitzo.auth.gateway.user.beans.UserDeleteFailed
-import nl.itzitzo.auth.gateway.user.beans.UserDeleteSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserLoginResult
-import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserLogoutFailed
-import nl.itzitzo.auth.gateway.user.beans.UserLogoutResult
-import nl.itzitzo.auth.gateway.user.beans.UserLogoutSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserNotFound
-import nl.itzitzo.auth.gateway.user.beans.UserNotVerified
-import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
-import nl.itzitzo.auth.gateway.user.beans.UserQuery
-import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
-import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserVerifyFailed
-import nl.itzitzo.auth.gateway.user.beans.UserVerifyResult
-import nl.itzitzo.auth.gateway.user.beans.UserVerifySuccess
-import nl.itzitzo.auth.gateway.user.beans.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.session.service.SessionService
+import nl.itzitzo.auth.gateway.user.api.model.EmailUserQuery
+import nl.itzitzo.auth.gateway.user.api.model.UserQuery
+import nl.itzitzo.auth.gateway.user.api.model.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.user.domain.UserAuthentication
+import nl.itzitzo.auth.gateway.user.domain.UserDeleteFailed
+import nl.itzitzo.auth.gateway.user.domain.UserDeleteSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserLoginResult
+import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserLogoutFailed
+import nl.itzitzo.auth.gateway.user.domain.UserLogoutResult
+import nl.itzitzo.auth.gateway.user.domain.UserLogoutSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserNotFound
+import nl.itzitzo.auth.gateway.user.domain.UserNotVerified
+import nl.itzitzo.auth.gateway.user.domain.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
+import nl.itzitzo.auth.gateway.user.domain.UserUnVerifiedSignupFailed
+import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserVerifyFailed
+import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
+import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
+import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ServerWebExchange
@@ -96,7 +96,7 @@ class UserService(
   }
 
   fun logout(exchange: ServerWebExchange): UserLogoutResult =
-    getSessionParameters(exchange).accessToken?.let { token ->
+    SessionParameters.Companion.getSessionParameters(exchange).accessToken?.let { token ->
       if (jwtTokenProvider.validateToken(token)) {
         UserLogoutFailed
       } else {

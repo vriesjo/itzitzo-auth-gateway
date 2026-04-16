@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.user.beans
+package nl.itzitzo.auth.gateway.user.api.model
 
 import com.example.jooq.generated.tables.Users
 import org.jooq.Condition

@@ -1,8 +1,9 @@
-package nl.itzitzo.auth.gateway.session
+package nl.itzitzo.auth.gateway.session.service
 
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
-import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters
-import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
+import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
+import nl.itzitzo.auth.gateway.session.factory.SessionCookieFactory
+import nl.itzitzo.auth.gateway.session.infra.SessionRedisRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Component
@@ -15,7 +16,7 @@ import java.util.UUID
 @Component
 class SessionService(
   private val sessionCookieFactory: SessionCookieFactory,
-  private val redisSessionRepository: RedisSessionRepository,
+  private val redisSessionRepository: SessionRedisRepository,
 ) {
   @Value("\${security.jwt.token.secret-key:secret-key}")
   private val secretKey: String? = null
@@ -35,7 +36,7 @@ class SessionService(
   }
 
   fun extendSessionCookieExpiration(exchange: ServerWebExchange): Mono<ResponseCookie> {
-    val sessionParameters = getSessionParameters(exchange)
+    val sessionParameters = SessionParameters.Companion.getSessionParameters(exchange)
     val sessionDuration = Duration.ofDays(10)
     val extendedSessionCookie = sessionCookieFactory.createSessionCookie(sessionParameters.cookieValue, sessionDuration)
 
@@ -46,7 +47,7 @@ class SessionService(
   }
 
   fun deleteSessionCookie(exchange: ServerWebExchange) {
-    val cookieValue = getSessionParameters(exchange).cookieValue
+    val cookieValue = SessionParameters.Companion.getSessionParameters(exchange).cookieValue
     val sessionCookie = sessionCookieFactory.createSessionCookie(cookieValue, Duration.ZERO)
     exchange.response.addCookie(sessionCookie)
   }

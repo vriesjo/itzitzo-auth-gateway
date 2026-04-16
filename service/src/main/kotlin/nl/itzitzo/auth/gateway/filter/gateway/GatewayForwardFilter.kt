@@ -1,6 +1,6 @@
-package nl.itzitzo.auth.gateway.forwarder
+package nl.itzitzo.auth.gateway.filter.gateway
 
-import nl.itzitzo.auth.gateway.forwarder.beans.SessionParameters.Companion.getSessionParameters
+import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters.Companion.getSessionParameters
 import org.springframework.cloud.gateway.filter.GatewayFilter
 import org.springframework.cloud.gateway.filter.GatewayFilterChain
 import org.springframework.web.server.ServerWebExchange

@@ -1,8 +1,8 @@
-package nl.itzitzo.auth.gateway.forwarder.beans
+package nl.itzitzo.auth.gateway.filter.gateway
 
 import nl.itzitzo.auth.gateway.SessionDetails
-import nl.itzitzo.auth.gateway.user.beans.UserLoginSuccess
-import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
 import org.springframework.web.server.ServerWebExchange
 import java.time.ZonedDateTime
 

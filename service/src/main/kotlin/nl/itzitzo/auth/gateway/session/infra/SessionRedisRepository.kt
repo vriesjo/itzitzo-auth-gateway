@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.session
+package nl.itzitzo.auth.gateway.session.infra
 
 import org.springframework.data.redis.core.ReactiveRedisTemplate
 import org.springframework.stereotype.Repository
@@ -7,7 +7,7 @@ import reactor.core.publisher.Mono
 import java.time.Duration
 
 @Repository
-class RedisSessionRepository(
+class SessionRedisRepository(
   private val redisTemplate: ReactiveRedisTemplate<String, String>,
 ) {
   companion object {
