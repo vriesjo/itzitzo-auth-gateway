@@ -8,10 +8,15 @@ import org.springframework.test.util.ReflectionTestUtils
 class SessionServiceTest {
   @Test
   fun `getPublicKey should return PEM formatted public key`() {
-    val sessionService = SessionService(mockk(), mockk())
-    val publicKeyBase64 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtestpublickeybody"
-    ReflectionTestUtils.setField(sessionService, "publicKeyBase64", publicKeyBase64)
+    val sessionService =
+      SessionService(
+        sessionCookieFactory = mockk(relaxed = true),
+        redisSessionRepository = mockk(relaxed = true),
+      )
+    val mockPublicKeyBase64 = "A".repeat(140)
+    ReflectionTestUtils.setField(sessionService, "publicKeyBase64", mockPublicKeyBase64)
+    val wrappedKey = mockPublicKeyBase64.chunked(64).joinToString("\n")
 
-    sessionService.getPublicKey() shouldBe "-----BEGIN PUBLIC KEY-----\n$publicKeyBase64\n-----END PUBLIC KEY-----"
+    sessionService.getPublicKey() shouldBe "-----BEGIN PUBLIC KEY-----\n$wrappedKey\n-----END PUBLIC KEY-----"
   }
 }
