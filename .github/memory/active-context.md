@@ -5,13 +5,13 @@ Tell us what is the current active context for the agent. This should include:
 - Steps worked on, including brief summary of the AGENTS.md `Workflow orchestration` routine in the `### Steps worked on` section.
 - If you have any suggestions for next steps, add them in the `### Next possible steps (suggestions)` section.
 
-## Feature: Verify endpoint
-- Reference: .github/memory/requirements-specification.md##Feature: Verify endpoint
+## Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair
+- Reference: .github/memory/requirements-specification.md##Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair
 
 ### Steps worked on
-- Created issue for Feature: Verify endpoint, including FR, NFR, scenario, technical implementation, and acceptance criteria.
+- Created issue for Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair, including FR, NFR, plan, and architectural context.
 - Updated status to In-progress in requirements-specification.md.
 
 ### Next possible steps (suggestions)
-- Begin implementation of /gateway/verify endpoint as described in scenario and technical implementation.
-- Update architecture.md and scenarios.md if implementation deviates from plan.
+- Begin implementation of asymmetric JWT signing as described in the plan.
+- Update architecture.md and scenarios.md if implementation deviates from plan or introduces new flows.
