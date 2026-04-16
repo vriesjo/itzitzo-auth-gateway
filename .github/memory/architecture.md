@@ -59,6 +59,7 @@ In preserved order, the following WebFilters are executed:
 - **Adapter:** UserAdapter integrates with external user services, abstracting implementation details.
 - **Filter:** GatewayForwardFilter implements request filtering and header manipulation in the gateway.
 - **Configuration/Properties:** Externalized configuration using YAML and @ConfigurationProperties for environment flexibility.
+- **Asymmetric JWT signing:** Access tokens are signed with an RSA private key (RS256) and validated with the paired RSA public key; only the public key is exposed through `/gateway/session/public-key`.
 
 ### Component diagrams
 

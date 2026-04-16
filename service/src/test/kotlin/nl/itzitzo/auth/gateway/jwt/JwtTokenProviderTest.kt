@@ -6,13 +6,16 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.springframework.test.util.ReflectionTestUtils
+import java.security.KeyPairGenerator
+import java.util.Base64
 
 class JwtTokenProviderTest {
   @Test
   fun `createToken should generate a valid JWT with expected claims`() {
     val provider = JwtTokenProvider()
-    // Set secretKey and validityInMilliseconds via reflection since they are private
-    ReflectionTestUtils.setField(provider, "secretKey", "test-secret-key")
+    val keyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+    ReflectionTestUtils.setField(provider, "privateKeyBase64", Base64.getEncoder().encodeToString(keyPair.private.encoded))
+    ReflectionTestUtils.setField(provider, "publicKeyBase64", Base64.getEncoder().encodeToString(keyPair.public.encoded))
     ReflectionTestUtils.setField(provider, "validityInMilliseconds", 3600000L)
 
     val userName = "testuser"
@@ -25,7 +28,7 @@ class JwtTokenProviderTest {
     val claims =
       Jwts
         .parser()
-        .setSigningKey("test-secret-key")
+        .setSigningKey(keyPair.public)
         .parseClaimsJws(token)
         .body
 
@@ -36,5 +39,18 @@ class JwtTokenProviderTest {
     claims.issuedAt.shouldNotBeNull()
     claims.expiration.shouldNotBeNull()
     claims.expiration.after(claims.issuedAt) shouldBe true
+  }
+
+  @Test
+  fun `validateToken should validate RS256 token with configured public key`() {
+    val provider = JwtTokenProvider()
+    val keyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+    ReflectionTestUtils.setField(provider, "privateKeyBase64", Base64.getEncoder().encodeToString(keyPair.private.encoded))
+    ReflectionTestUtils.setField(provider, "publicKeyBase64", Base64.getEncoder().encodeToString(keyPair.public.encoded))
+    ReflectionTestUtils.setField(provider, "validityInMilliseconds", 3600000L)
+
+    val token = provider.createToken("testuser", mapOf("auth" to "ROLE_USER"))
+
+    provider.validateToken(token) shouldBe true
   }
 }
