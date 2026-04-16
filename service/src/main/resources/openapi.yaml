@@ -74,7 +74,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/SignupRequest'
+                            $ref: '#/components/schemas/AuthRequest'
             responses:
                 '200':
                     description: Signup successful
@@ -98,7 +98,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/VerifyRequest'
+                            $ref: '#/components/schemas/AuthRequest'
             responses:
                 '200':
                     description: Verification successful
@@ -167,19 +167,7 @@ components:
                 sessionDetails:
                     type: object
 
-        SignupRequest:
-            type: object
-            required:
-                - email
-                - password
-            properties:
-                email:
-                    type: string
-                    format: email
-                password:
-                    type: string
-
-        VerifyRequest:
+        AuthRequest:
             type: object
             required:
                 - email
