@@ -21,6 +21,19 @@ class UserRepository(
       .where(Users.USERS.ID.eq(userId))
       .execute()
 
+  fun verifyUser(email: String): Boolean {
+    val condition =
+      Users.USERS.EMAIL
+        .eq(email)
+        .and(Users.USERS.VERIFIED.eq(false))
+
+    return dsl
+      .update(Users.USERS)
+      .set(Users.USERS.VERIFIED, true)
+      .where(condition)
+      .execute() > 0
+  }
+
   @Transactional
   fun createUser(
     email: String,

@@ -16,6 +16,8 @@ import nl.itzitzo.auth.gateway.user.beans.UserNotFound
 import nl.itzitzo.auth.gateway.user.beans.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
+import nl.itzitzo.auth.gateway.user.beans.UserVerifyFailed
+import nl.itzitzo.auth.gateway.user.beans.UserVerifySuccess
 import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -90,6 +92,54 @@ class UserServiceTest {
     every { userRepository.createUser(any(), any()) } throws RuntimeException("DB error")
     val result = userService.signup("failuser@example.com", "password")
     assertTrue(result === UserUnVerifiedSignupFailed)
+  }
+
+  @Test
+  fun `verify returns UserVerifyFailed if user does not exist`() {
+    every { userRepository.findUser(any()) } returns null
+    val result = userService.verify("notfound@example.com", "password")
+    assertTrue(result is UserVerifyFailed)
+  }
+
+  @Test
+  fun `verify returns UserVerifyFailed if password is incorrect`() {
+    val user = mockk<UsersRecord>()
+    every { user.password } returns "hashed-password"
+    every { userRepository.findUser(any()) } returns user
+    mockkStatic("nl.itzitzo.auth.gateway.utils.HashingKt")
+    every { checkPassword(any(), any()) } returns false
+
+    val result = userService.verify("user@example.com", "wrong-password")
+
+    assertTrue(result is UserVerifyFailed)
+  }
+
+  @Test
+  fun `verify returns UserVerifySuccess if credentials are valid and user is unverified`() {
+    val user = mockk<UsersRecord>()
+    every { user.password } returns "hashed-password"
+    every { userRepository.findUser(any()) } returns user
+    mockkStatic("nl.itzitzo.auth.gateway.utils.HashingKt")
+    every { checkPassword(any(), any()) } returns true
+    every { userRepository.verifyUser("user@example.com") } returns true
+
+    val result = userService.verify("user@example.com", "correct-password")
+
+    assertTrue(result is UserVerifySuccess)
+  }
+
+  @Test
+  fun `verify returns UserVerifyFailed if no user row is updated`() {
+    val user = mockk<UsersRecord>()
+    every { user.password } returns "hashed-password"
+    every { userRepository.findUser(any()) } returns user
+    mockkStatic("nl.itzitzo.auth.gateway.utils.HashingKt")
+    every { checkPassword(any(), any()) } returns true
+    every { userRepository.verifyUser("user@example.com") } returns false
+
+    val result = userService.verify("user@example.com", "correct-password")
+
+    assertTrue(result is UserVerifyFailed)
   }
 
   @Test

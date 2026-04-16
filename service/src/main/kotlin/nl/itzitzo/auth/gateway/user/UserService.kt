@@ -22,6 +22,9 @@ import nl.itzitzo.auth.gateway.user.beans.UserQuery
 import nl.itzitzo.auth.gateway.user.beans.UserSignupResult
 import nl.itzitzo.auth.gateway.user.beans.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.beans.UserUnverifiedSignupSuccess
+import nl.itzitzo.auth.gateway.user.beans.UserVerifyFailed
+import nl.itzitzo.auth.gateway.user.beans.UserVerifyResult
+import nl.itzitzo.auth.gateway.user.beans.UserVerifySuccess
 import nl.itzitzo.auth.gateway.user.beans.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.springframework.stereotype.Service
@@ -65,6 +68,27 @@ class UserService(
     } catch (_: Exception) {
       UserUnVerifiedSignupFailed
     }
+
+  fun verify(
+    email: String,
+    password: String,
+  ): UserVerifyResult {
+    val user = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserVerifyFailed
+
+    if (!checkPassword(password, user.password)) {
+      return UserVerifyFailed
+    }
+
+    return try {
+      if (userRepository.verifyUser(email)) {
+        UserVerifySuccess
+      } else {
+        UserVerifyFailed
+      }
+    } catch (_: Exception) {
+      UserVerifyFailed
+    }
+  }
 
   fun logout(exchange: ServerWebExchange): UserLogoutResult =
     getSessionParameters(exchange).accessToken?.let { token ->

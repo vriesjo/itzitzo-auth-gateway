@@ -74,7 +74,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/SignupRequest'
+                            $ref: '#/components/schemas/AuthRequest'
             responses:
                 '200':
                     description: Signup successful
@@ -88,6 +88,22 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ErrorResponse'
+
+    /gateway/verify:
+        post:
+            summary: Verify user account
+            description: Verify an unverified user account
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AuthRequest'
+            responses:
+                '200':
+                    description: Verification successful
+                '401':
+                    description: Verification failed
 
     /gateway/logout:
         post:
@@ -151,7 +167,7 @@ components:
                 sessionDetails:
                     type: object
 
-        SignupRequest:
+        AuthRequest:
             type: object
             required:
                 - email
