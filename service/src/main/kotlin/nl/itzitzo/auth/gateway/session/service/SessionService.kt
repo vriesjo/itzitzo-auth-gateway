@@ -18,8 +18,8 @@ class SessionService(
   private val sessionCookieFactory: SessionCookieFactory,
   private val redisSessionRepository: SessionRedisRepository,
 ) {
-  @Value("\${security.jwt.token.secret-key:secret-key}")
-  private val secretKey: String? = null
+  @Value("\${security.jwt.token.public-key-base64:}")
+  private val publicKeyBase64: String? = null
 
   fun createSessionCookie(exchange: ServerWebExchange): Mono<ResponseCookie> {
     val sessionDuration = Duration.ofDays(10) // TODO: Make this configurable
@@ -68,5 +68,9 @@ class SessionService(
       csrfToken = UUID.randomUUID().toString(),
     )
 
-  fun getPublicKey(): String = secretKey!!
+  fun getPublicKey(): String {
+    require(!publicKeyBase64.isNullOrBlank()) { "JWT public key must not be null or blank" }
+    val wrappedBody = publicKeyBase64.chunked(64).joinToString("\n")
+    return "-----BEGIN PUBLIC KEY-----\n$wrappedBody\n-----END PUBLIC KEY-----"
+  }
 }

@@ -45,3 +45,22 @@ Steps:
 
 *This issue was generated based on requirements-specification.md, architecture.md, and scenarios.md. Please update this issue with technical implementation details and acceptance criteria as the work progresses.*
 
+## Technical Implementation (progress)
+- Replaced symmetric JWT configuration with asymmetric RSA key configuration:
+  - `security.jwt.token.private-key-base64`
+  - `security.jwt.token.public-key-base64`
+- Updated `JwtTokenProvider`:
+  - Sign tokens with RSA private key using `RS256`.
+  - Validate tokens with RSA public key.
+- Updated `SessionService.getPublicKey()`:
+  - Returns only the public key in PEM format.
+  - Never returns private key material.
+- Added focused tests:
+  - `JwtTokenProviderTest` now validates RS256 creation/parsing/validation.
+  - `SessionServiceTest` verifies PEM public-key response format.
+
+## Acceptance Criteria (progress)
+- [x] JWT signing switched from HS256 to RS256.
+- [x] JWT verification uses public key only.
+- [x] `/gateway/session/public-key` returns only public key.
+- [x] Focused tests cover asymmetric token behavior and key exposure endpoint.

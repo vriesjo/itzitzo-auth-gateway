@@ -123,3 +123,22 @@ All scenarios are written in the Gherkin format and contain the following inform
 
 ### Acceptance Criteria
 - 200 OK with UserSummaryResponse
+
+## Scenario 7: Retrieve JWT Public Key
+
+### Gherkin description
+**Given** a client that needs to verify gateway-issued JWTs \
+**When** a GET request is made to /gateway/session/public-key \
+**Then** the system returns only the RSA public key in PEM format \
+**And** the private key is never exposed by the endpoint
+
+### Technical Implementation
+- Endpoint: GET /gateway/session/public-key
+- Controller: SessionController.getPublicKey
+- Service: SessionService.getPublicKey
+- JWT signer/verifier: JwtTokenProvider signs with RSA private key (RS256) and validates with RSA public key
+
+### Acceptance Criteria
+- 200 OK with a PEM-formatted public key
+- JWTs signed by the gateway are verifiable with the returned public key
+- No private key material is returned by the endpoint

@@ -59,7 +59,8 @@ session-cookie-settings:
 security:
     jwt:
         token:
-            secret-key: ${JWT_SECRET_KEY:aWtiZW5lZW5pbXBvcnRhbXN0ZXJkYW1tZXJ1aXRncm9uaW5nZW4=}
+            private-key-base64: ${JWT_PRIVATE_KEY_BASE64:}
+            public-key-base64: ${JWT_PUBLIC_KEY_BASE64:}
 
 logging:
     level:

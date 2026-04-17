@@ -13,4 +13,3 @@ gateway:
                 - services.dev.itzitzo.nl
                 - services.dev.itzitzo.nl:8080
             targetUri: https://services.dev.itzitzo.nl
-
