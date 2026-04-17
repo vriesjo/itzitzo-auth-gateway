@@ -6,7 +6,7 @@ import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
-import nl.itzitzo.auth.gateway.user.domain.service.UserService
+import nl.itzitzo.auth.gateway.user.api.model.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
 import nl.itzitzo.auth.gateway.user.domain.UserNotFound
 import nl.itzitzo.auth.gateway.user.domain.UserNotVerified
@@ -14,7 +14,7 @@ import nl.itzitzo.auth.gateway.user.domain.UserPasswordInvalid
 import nl.itzitzo.auth.gateway.user.domain.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
-import nl.itzitzo.auth.gateway.user.api.model.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import nl.itzitzo.auth.gateway.utils.decodeBase64
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -45,7 +45,7 @@ class UserController(
     @RequestBody authRequest: AuthRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<LoginResponse> {
-    val sessionParameters = SessionParameters.Companion.getSessionParameters(exchange)
+    val sessionParameters = SessionParameters.getSessionParameters(exchange)
 
     val result = userService.login(authRequest.email, decodeBase64(authRequest.password))
     val status = if (result is UserLoginSuccess) 200 else 401
@@ -63,7 +63,7 @@ class UserController(
       .body(
         LoginResponse(
           status,
-          SessionParameters.Companion.getSessionParameters(exchange).createSessionDetails(),
+          SessionParameters.getSessionParameters(exchange).createSessionDetails(),
         ),
       )
   }

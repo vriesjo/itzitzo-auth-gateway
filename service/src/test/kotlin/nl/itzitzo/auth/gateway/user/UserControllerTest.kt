@@ -4,9 +4,9 @@ import io.mockk.every
 import io.mockk.mockk
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.user.api.UserController
-import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyFailed
 import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
+import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus

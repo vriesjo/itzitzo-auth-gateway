@@ -22,6 +22,7 @@
 
 ### 4. Verification and Testing
 - Ask yourself: "Would I merge this code to main if I were a human developer?"
+- Run ktlintCheck to ensure code style is correct.
 - Run tests check logs demonstrate correctness.
 - Add different behavioral tests for different types of code changes:
 

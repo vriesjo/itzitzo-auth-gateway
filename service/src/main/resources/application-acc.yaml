@@ -18,11 +18,6 @@ spring:
                     '[/**]':
                         allowedOrigins: http://localhost:7070
                         allowedOriginPatterns: http://localhost:*
-security:
-    jwt:
-        token:
-            secret-key: aWtiZW5lZW5pbXBvcnRhbXN0ZXJkYW1tZXJ1aXRncm9uaW5nZW4=
-
 
 gateway:
     services:

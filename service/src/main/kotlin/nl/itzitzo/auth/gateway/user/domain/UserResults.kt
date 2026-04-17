@@ -42,7 +42,7 @@ class UserLoginSuccess(
   val authentication: UserAuthentication,
 ) : UserLoginResult(200)
 
-object  UserNotFound : UserLoginResult(404)
+object UserNotFound : UserLoginResult(404)
 
 object UserPasswordInvalid : UserLoginResult(401)
 

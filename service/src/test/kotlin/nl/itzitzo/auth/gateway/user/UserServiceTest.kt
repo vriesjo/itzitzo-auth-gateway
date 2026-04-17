@@ -14,14 +14,13 @@ import nl.itzitzo.auth.gateway.user.domain.UserLogoutFailed
 import nl.itzitzo.auth.gateway.user.domain.UserLogoutSuccess
 import nl.itzitzo.auth.gateway.user.domain.UserNotFound
 import nl.itzitzo.auth.gateway.user.domain.UserPasswordInvalid
-import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import nl.itzitzo.auth.gateway.user.domain.UserUnVerifiedSignupFailed
 import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyFailed
 import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
+import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import nl.itzitzo.auth.gateway.utils.checkPassword
-import nl.itzitzo.auth.gateway.utils.decodeBase64
 import nl.itzitzo.auth.gateway.utils.encodeBase64
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

@@ -22,6 +22,7 @@ class UserJooqRepository(
       .where(Users.USERS.ID.eq(userId))
       .execute()
 
+  @Transactional
   override fun verifyUser(email: String): Boolean {
     val condition =
       Users.USERS.EMAIL
@@ -65,7 +66,7 @@ class UserJooqRepository(
   override fun findUsersByQuery(
     condition: Condition,
     limit: Int,
-    offset: Int ,
+    offset: Int,
   ): List<UsersRecord> =
     dsl
       .select(

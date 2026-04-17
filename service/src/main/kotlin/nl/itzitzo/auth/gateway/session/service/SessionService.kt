@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.session.service
 
+import io.jsonwebtoken.Jwts
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.session.factory.SessionCookieFactory
@@ -9,9 +10,12 @@ import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange
 import reactor.core.publisher.Mono
+import java.security.KeyFactory
+import java.security.spec.X509EncodedKeySpec
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.UUID
+import kotlin.io.encoding.Base64
 
 @Component
 class SessionService(
@@ -72,5 +76,20 @@ class SessionService(
     require(!publicKeyBase64.isNullOrBlank()) { "JWT public key must not be null or blank" }
     val wrappedBody = publicKeyBase64.chunked(64).joinToString("\n")
     return "-----BEGIN PUBLIC KEY-----\n$wrappedBody\n-----END PUBLIC KEY-----"
+  }
+
+  fun verifyToken(token: String) {
+    val keyBytes =
+      java.util.Base64
+        .getDecoder()
+        .decode(publicKeyBase64)
+    val keySpec = X509EncodedKeySpec(keyBytes)
+    val keyFactory = KeyFactory.getInstance("RSA")
+    val publicKey = keyFactory.generatePublic(keySpec)
+
+    Jwts
+      .parser()
+      .setSigningKey(publicKey)
+      .parseClaimsJws(token) // throws if invalid
   }
 }
