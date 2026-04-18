@@ -1,7 +1,6 @@
 package nl.itzitzo.auth.gateway.filter.web
 
 import net.logstash.logback.argument.StructuredArguments
-import nl.itzitzo.auth.gateway.Application
 import nl.itzitzo.auth.gateway.Application.Logging
 import nl.itzitzo.auth.gateway.config.GatewayConstant.FIRST
 import org.springframework.core.annotation.Order

@@ -8,7 +8,6 @@ package nl.itzitzo.auth.gateway.user.domain
  * and any relevant data.
  */
 
-
 sealed class UserLoginResult(
   val status: Int,
 ) {

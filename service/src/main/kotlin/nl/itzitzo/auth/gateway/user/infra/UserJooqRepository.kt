@@ -2,10 +2,10 @@ package nl.itzitzo.auth.gateway.user.infra
 
 import com.example.jooq.generated.tables.Users
 import com.example.jooq.generated.tables.records.UsersRecord
+import nl.itzitzo.auth.gateway.jwt.hashPassword
 import nl.itzitzo.auth.gateway.user.api.model.PaginatedResult
 import nl.itzitzo.auth.gateway.user.api.model.UserQuery
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
-import nl.itzitzo.auth.gateway.jwt.hashPassword
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository

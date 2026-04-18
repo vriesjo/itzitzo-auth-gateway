@@ -6,6 +6,7 @@ import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
+import nl.itzitzo.auth.gateway.jwt.checkPassword
 import nl.itzitzo.auth.gateway.session.service.SessionService
 import nl.itzitzo.auth.gateway.user.api.model.EmailUserQuery
 import nl.itzitzo.auth.gateway.user.api.model.UserQuery
@@ -18,7 +19,6 @@ import nl.itzitzo.auth.gateway.user.domain.UserLogoutResult.UserLogoutFailed
 import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
-import nl.itzitzo.auth.gateway.jwt.checkPassword
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ServerWebExchange
 
@@ -44,7 +44,8 @@ class UserService(
     }
 
     if (userByEmail.verified == false) {
-      return UserLoginResult.UserNotVerified // Might consider for security reasons, we don't want to reveal that the user exists but is not verified
+      // Might consider for security reasons, we don't want to reveal that the user exists but is not verified
+      return UserLoginResult.UserNotVerified
     }
 
     val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))

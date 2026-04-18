@@ -2,6 +2,8 @@ package nl.itzitzo.auth.gateway.session.service
 
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
+import nl.itzitzo.auth.gateway.helper.createSessionDetails
+import nl.itzitzo.auth.gateway.helper.createSessionParameters
 import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.helper.storeSessionParametersAsAttribute
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
@@ -14,8 +16,6 @@ import org.springframework.web.server.ServerWebExchange
 import reactor.core.publisher.Mono
 import java.time.Duration
 import java.util.UUID
-import nl.itzitzo.auth.gateway.helper.createSessionDetails
-import nl.itzitzo.auth.gateway.helper.createSessionParameters
 
 @Component
 class SessionService(

@@ -8,6 +8,8 @@ import com.fasterxml.jackson.module.kotlin.KotlinModule
 import com.fasterxml.jackson.module.paramnames.ParameterNamesModule
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory.getLogger
 import org.springframework.boot.Banner
 import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -21,8 +23,6 @@ import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
 import org.springframework.web.reactive.config.EnableWebFlux
 import java.sql.Connection
 import javax.sql.DataSource
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory.getLogger
 
 /**
  * The main application class for the Auth Gateway service.
@@ -46,7 +46,6 @@ class Application {
       app.setBannerMode(Banner.Mode.OFF)
       val profile = loadVariables(args)
 
-
       if (profile != null) {
         app.setAdditionalProfiles(profile)
       }
@@ -54,12 +53,12 @@ class Application {
       app.run(*args)
     }
 
-
     private fun loadVariables(args: Array<String>): String? {
       // 1. Check command-line argument
-      val argProfile = args
-        .find { it.startsWith("--spring.profiles.active=") }
-        ?.substringAfter("=")
+      val argProfile =
+        args
+          .find { it.startsWith("--spring.profiles.active=") }
+          ?.substringAfter("=")
       // 2. Check JVM property
       val jvmProfile = System.getProperty("spring.profiles.active")
       // 3. Check environment variable

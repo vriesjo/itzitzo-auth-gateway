@@ -4,6 +4,7 @@ import com.example.jooq.generated.tables.records.UsersRecord
 import nl.itzitzo.auth.gateway.user.api.model.PaginatedResult
 import nl.itzitzo.auth.gateway.user.api.model.UserQuery
 import org.jooq.Condition
+
 /** * UserRepository is an interface that defines the contract for user-related database operations.
  * It includes methods for creating, deleting, verifying, and querying users based on various conditions and queries.
  */

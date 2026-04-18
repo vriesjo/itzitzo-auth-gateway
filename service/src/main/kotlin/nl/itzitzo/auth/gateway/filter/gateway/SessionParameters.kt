@@ -1,6 +1,5 @@
 package nl.itzitzo.auth.gateway.filter.gateway
 
-import nl.itzitzo.auth.gateway.SessionDetails
 import java.time.ZonedDateTime
 
 /**

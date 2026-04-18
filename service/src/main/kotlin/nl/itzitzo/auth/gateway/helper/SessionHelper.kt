@@ -1,10 +1,10 @@
 package nl.itzitzo.auth.gateway.helper
 
-import java.time.ZonedDateTime
-import java.util.UUID
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import org.springframework.http.ResponseCookie
+import java.time.ZonedDateTime
+import java.util.UUID
 
 // Helper functions to convert between SessionParameters and SessionDetails
 fun SessionParameters.createSessionDetails() =

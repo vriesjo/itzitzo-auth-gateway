@@ -8,4 +8,3 @@ class CustomException(
   val status: HttpStatus = HttpStatus.INTERNAL_SERVER_ERROR,
   val code: String? = null,
 ) : RuntimeException(message)
-

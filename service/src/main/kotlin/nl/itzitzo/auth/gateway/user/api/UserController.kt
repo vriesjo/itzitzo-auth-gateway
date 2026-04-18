@@ -8,12 +8,12 @@ import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.helper.createSessionDetails
 import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.helper.storeSessionParametersAsAttribute
+import nl.itzitzo.auth.gateway.jwt.decodeBase64
 import nl.itzitzo.auth.gateway.user.api.model.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.user.domain.UserLoginResult
 import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
 import nl.itzitzo.auth.gateway.user.domain.service.UserService
-import nl.itzitzo.auth.gateway.jwt.decodeBase64
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
