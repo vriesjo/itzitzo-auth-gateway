@@ -9,15 +9,10 @@ import io.mockk.verify
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.service.SessionService
-import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserLogoutFailed
-import nl.itzitzo.auth.gateway.user.domain.UserLogoutSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserNotFound
-import nl.itzitzo.auth.gateway.user.domain.UserPasswordInvalid
-import nl.itzitzo.auth.gateway.user.domain.UserUnVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserVerifyFailed
-import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
+import nl.itzitzo.auth.gateway.user.domain.UserLoginResult
+import nl.itzitzo.auth.gateway.user.domain.UserLogoutResult
+import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
+import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import nl.itzitzo.auth.gateway.utils.checkPassword
@@ -45,7 +40,7 @@ class UserServiceTest {
   fun `login returns UserNotFound if user does not exist`() {
     every { userRepository.findUser(any()) } returns null
     val result = userService.login("notfound@example.com", "password")
-    assertTrue(result is UserNotFound)
+    assertTrue(result is UserLoginResult.UserNotFound)
   }
 
   @Test
@@ -60,7 +55,7 @@ class UserServiceTest {
 //    mockkStatic("nl.itzitzo.auth.gateway.utils.HashingKt")
     every { checkPassword(any(), any()) } returns false
     val result = userService.login("user@example.com", "wrong-password")
-    assertTrue(result is UserPasswordInvalid)
+    assertTrue(result is UserLoginResult.UserPasswordInvalid)
   }
 
   @Test
@@ -77,8 +72,8 @@ class UserServiceTest {
     every { checkPassword(any(), any()) } returns true
     every { jwtTokenProvider.createToken("user", any()) } returns "jwt-token"
     val result = userService.login("user@example.com", encodeBase64("correct-password"))
-    assertTrue(result is UserLoginSuccess)
-    val auth = (result as UserLoginSuccess).authentication
+    assertTrue(result is UserLoginResult.UserLoginSuccess)
+    val auth = (result as UserLoginResult.UserLoginSuccess).authentication
     assertEquals(42, auth.userId)
     assertEquals("jwt-token", auth.accessToken)
   }
@@ -87,22 +82,22 @@ class UserServiceTest {
   fun `signup returns UserUnverifiedSignupSuccess when user is created successfully`() {
     every { userRepository.createUser(any(), any()) } returns 123
     val result = userService.signup("newuser@example.com", "password")
-    assertTrue(result is UserUnverifiedSignupSuccess)
-    assertEquals(123, (result as UserUnverifiedSignupSuccess).authentication.userId)
+    assertTrue(result is UserSignupResult.UserUnverifiedSignupSuccess)
+    assertEquals(123, (result as UserSignupResult.UserUnverifiedSignupSuccess).authentication.userId)
   }
 
   @Test
   fun `signup returns UserVerifiedSignupFailed when exception is thrown`() {
     every { userRepository.createUser(any(), any()) } throws RuntimeException("DB error")
     val result = userService.signup("failuser@example.com", "password")
-    assertTrue(result === UserUnVerifiedSignupFailed)
+    assertTrue(result === UserSignupResult.UserUnVerifiedSignupFailed)
   }
 
   @Test
   fun `verify returns UserVerifyFailed if user does not exist`() {
     every { userRepository.findUser(any()) } returns null
     val result = userService.verify("notfound@example.com", "password")
-    assertTrue(result is UserVerifyFailed)
+    assertTrue(result is UserVerifyResult.UserVerifyFailed)
   }
 
   @Test
@@ -115,7 +110,7 @@ class UserServiceTest {
 
     val result = userService.verify("user@example.com", "wrong-password")
 
-    assertTrue(result is UserVerifyFailed)
+    assertTrue(result is UserVerifyResult.UserVerifyFailed)
   }
 
   @Test
@@ -129,7 +124,7 @@ class UserServiceTest {
 
     val result = userService.verify("user@example.com", "correct-password")
 
-    assertTrue(result is UserVerifySuccess)
+    assertTrue(result is UserVerifyResult.UserVerifySuccess)
   }
 
   @Test
@@ -143,7 +138,7 @@ class UserServiceTest {
 
     val result = userService.verify("user@example.com", "correct-password")
 
-    assertTrue(result is UserVerifyFailed)
+    assertTrue(result is UserVerifyResult.UserVerifyFailed)
   }
 
   @Test
@@ -154,7 +149,7 @@ class UserServiceTest {
     mockkObject(SessionParameters.Companion)
     every { SessionParameters.getSessionParameters(exchange) } returns sessionParams
     val result = userService.logout(exchange)
-    assertTrue(result is UserLogoutFailed)
+    assertTrue(result is UserLogoutResult.UserLogoutFailed)
   }
 
   @Test
@@ -166,7 +161,7 @@ class UserServiceTest {
     every { SessionParameters.getSessionParameters(exchange) } returns sessionParams
     every { jwtTokenProvider.validateToken("valid-token") } returns true
     val result = userService.logout(exchange)
-    assertTrue(result is UserLogoutFailed)
+    assertTrue(result is UserLogoutResult.UserLogoutFailed)
   }
 
   @Test
@@ -179,7 +174,7 @@ class UserServiceTest {
     every { jwtTokenProvider.validateToken("invalid-token") } returns false
     every { sessionService.deleteSessionCookie(exchange) } returns Unit
     val result = userService.logout(exchange)
-    assertTrue(result is UserLogoutSuccess)
+    assertTrue(result is UserLogoutResult.UserLogoutSuccess)
   }
 
   @Test

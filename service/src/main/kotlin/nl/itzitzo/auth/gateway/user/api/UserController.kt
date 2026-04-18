@@ -7,13 +7,9 @@ import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.user.api.model.VerifiedUserQuery
-import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserNotFound
-import nl.itzitzo.auth.gateway.user.domain.UserNotVerified
-import nl.itzitzo.auth.gateway.user.domain.UserPasswordInvalid
-import nl.itzitzo.auth.gateway.user.domain.UserUnVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
+import nl.itzitzo.auth.gateway.user.domain.UserLoginResult
+import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
+import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
 import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import nl.itzitzo.auth.gateway.utils.decodeBase64
 import org.springframework.http.HttpStatus
@@ -48,12 +44,18 @@ class UserController(
     val sessionParameters = SessionParameters.getSessionParameters(exchange)
 
     val result = userService.login(authRequest.email, decodeBase64(authRequest.password))
-    val status = if (result is UserLoginSuccess) 200 else 401
+    val status = if (result is UserLoginResult.UserLoginSuccess) 200 else 401
     when (result) {
-      is UserLoginSuccess -> sessionParameters.updateSession(result)
-      is UserNotFound -> sessionParameters.updateSession()
-      is UserPasswordInvalid -> sessionParameters.updateSession()
-      is UserNotVerified -> sessionParameters.updateSession()
+      is UserLoginResult.UserLoginSuccess ->
+        sessionParameters.updateSession(
+          result.authentication.userId,
+          result.authentication.accessToken,
+          result.authentication.refreshToken,
+        )
+
+      is UserLoginResult.UserNotFound -> sessionParameters.invalidateSession()
+      is UserLoginResult.UserPasswordInvalid -> sessionParameters.invalidateSession()
+      is UserLoginResult.UserNotVerified -> sessionParameters.invalidateSession()
     }
 
     sessionParameters.setSessionParametersAttribute(exchange)
@@ -74,9 +76,9 @@ class UserController(
     exchange: ServerWebExchange,
   ): ResponseEntity<SignupResponse> =
     when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
-      is UserUnverifiedSignupSuccess -> {
+      is UserSignupResult.UserUnverifiedSignupSuccess -> {
         val sessionParameters = SessionParameters.Companion.getSessionParameters(exchange)
-        sessionParameters.updateSession(result)
+        sessionParameters.invalidateSession(result)
         sessionParameters.setSessionParametersAttribute(exchange)
         ResponseEntity.ok().body(
           SignupResponse(
@@ -90,7 +92,7 @@ class UserController(
         )
       }
 
-      is UserUnVerifiedSignupFailed -> {
+      is UserSignupResult.UserUnVerifiedSignupFailed -> {
         ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
           SignupResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()),
         )
@@ -102,7 +104,7 @@ class UserController(
     @RequestBody verifyRequest: AuthRequest,
   ): ResponseEntity<Void> =
     when (userService.verify(verifyRequest.email, decodeBase64(verifyRequest.password))) {
-      UserVerifySuccess -> ResponseEntity.ok().build()
+      UserVerifyResult.UserVerifySuccess -> ResponseEntity.ok().build()
       else -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
     }
 

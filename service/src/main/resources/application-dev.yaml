@@ -16,8 +16,8 @@ spring:
             globalcors:
                 corsConfigurations:
                     '[/**]':
-                        allowedOrigins: http://localhost:7070
-                        allowedOriginPatterns: http://localhost:*
+                        allowedOrigins: ${CORS_ALLOWED_ORIGINS}
+                        allowedOriginPatterns: ${CORS_ALLOWED_ORIGIN_PATTERNS}
 
 gateway:
     services:
@@ -26,6 +26,3 @@ gateway:
                 - services.dev.itzitzo.nl
                 - services.dev.itzitzo.nl:8080
             targetUri: http://10.1.102.157:8081/feeds
-
-server:
-    port: 8080

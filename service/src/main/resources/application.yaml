@@ -37,8 +37,8 @@ spring:
                         allowedMethods: "*"
                         allowedHeaders: "*"
                         allowCredentials: true
-                        allowedOrigins: ${CORS_ALLOWED_ORIGINS:http://localhost:7070}
-                        allowedOriginPatterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*}
+                        allowedOrigins: ${CORS_ALLOWED_ORIGINS}
+                        allowedOriginPatterns: ${CORS_ALLOWED_ORIGIN_PATTERNS}
     sql:
         init:
             schema-locations: classpath*:/db/migration/V1__create_users.sql

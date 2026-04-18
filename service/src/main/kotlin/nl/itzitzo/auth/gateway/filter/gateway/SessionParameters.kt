@@ -1,8 +1,6 @@
 package nl.itzitzo.auth.gateway.filter.gateway
 
 import nl.itzitzo.auth.gateway.SessionDetails
-import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
 import org.springframework.web.server.ServerWebExchange
 import java.time.ZonedDateTime
 
@@ -26,22 +24,16 @@ data class SessionParameters(
       sessionCookieExpiresAt = cookieExpiresAt,
     )
 
-  fun updateSession(login: UserLoginSuccess) {
-    userId = login.authentication.userId
-    accessToken = login.authentication.accessToken
-    refreshToken = login.authentication.refreshToken
+  fun updateSession(userId: Int, accessToken: String?, refreshToken: String?) {
+    this.userId = userId
+    this.accessToken = accessToken
+    this.refreshToken = refreshToken
   }
 
-  fun updateSession() {
+  fun invalidateSession() {
     userId = -1
     accessToken = null
     refreshToken = null
-  }
-
-  fun updateSession(login: UserUnverifiedSignupSuccess) {
-    userId = login.authentication.userId
-    accessToken = login.authentication.accessToken
-    refreshToken = login.authentication.refreshToken
   }
 
   fun setSessionParametersAttribute(exchange: ServerWebExchange) {

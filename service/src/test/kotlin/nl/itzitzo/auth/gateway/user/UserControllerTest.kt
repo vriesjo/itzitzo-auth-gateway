@@ -4,8 +4,7 @@ import io.mockk.every
 import io.mockk.mockk
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.user.api.UserController
-import nl.itzitzo.auth.gateway.user.domain.UserVerifyFailed
-import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
+import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
 import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -17,7 +16,7 @@ class UserControllerTest {
 
   @Test
   fun `verify returns 200 when verification succeeds`() {
-    every { userService.verify(any(), any()) } returns UserVerifySuccess
+    every { userService.verify(any(), any()) } returns UserVerifyResult.UserVerifySuccess
 
     val response = userController.verify(AuthRequest("user@example.com", "password"))
 
@@ -26,7 +25,7 @@ class UserControllerTest {
 
   @Test
   fun `verify returns 401 when verification fails`() {
-    every { userService.verify(any(), any()) } returns UserVerifyFailed
+    every { userService.verify(any(), any()) } returns UserVerifyResult.UserVerifyFailed
 
     val response = userController.verify(AuthRequest("user@example.com", "password"))
 

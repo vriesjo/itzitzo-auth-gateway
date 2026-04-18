@@ -1,8 +1,8 @@
 package nl.itzitzo.auth.gateway.session.service
 
-import io.jsonwebtoken.Jwts
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
+import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.factory.SessionCookieFactory
 import nl.itzitzo.auth.gateway.session.infra.SessionRedisRepository
 import org.springframework.beans.factory.annotation.Value
@@ -10,17 +10,15 @@ import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange
 import reactor.core.publisher.Mono
-import java.security.KeyFactory
-import java.security.spec.X509EncodedKeySpec
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.UUID
-import kotlin.io.encoding.Base64
 
 @Component
 class SessionService(
   private val sessionCookieFactory: SessionCookieFactory,
   private val redisSessionRepository: SessionRedisRepository,
+  private val jwtTokenProvider: JwtTokenProvider,
 ) {
   @Value("\${security.jwt.token.public-key-base64:}")
   private val publicKeyBase64: String? = null
@@ -40,7 +38,7 @@ class SessionService(
   }
 
   fun extendSessionCookieExpiration(exchange: ServerWebExchange): Mono<ResponseCookie> {
-    val sessionParameters = SessionParameters.Companion.getSessionParameters(exchange)
+    val sessionParameters = SessionParameters.getSessionParameters(exchange)
     val sessionDuration = Duration.ofDays(10)
     val extendedSessionCookie = sessionCookieFactory.createSessionCookie(sessionParameters.cookieValue, sessionDuration)
 
@@ -79,17 +77,9 @@ class SessionService(
   }
 
   fun verifyToken(token: String) {
-    val keyBytes =
-      java.util.Base64
-        .getDecoder()
-        .decode(publicKeyBase64)
-    val keySpec = X509EncodedKeySpec(keyBytes)
-    val keyFactory = KeyFactory.getInstance("RSA")
-    val publicKey = keyFactory.generatePublic(keySpec)
-
-    Jwts
-      .parser()
-      .setSigningKey(publicKey)
-      .parseClaimsJws(token) // throws if invalid
+    val isValid = jwtTokenProvider.validateToken(token)
+    if (!isValid) {
+      throw IllegalArgumentException("Invalid JWT token")
+    }
   }
 }

@@ -10,22 +10,12 @@ import nl.itzitzo.auth.gateway.user.api.model.EmailUserQuery
 import nl.itzitzo.auth.gateway.user.api.model.UserQuery
 import nl.itzitzo.auth.gateway.user.api.model.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.user.domain.UserAuthentication
-import nl.itzitzo.auth.gateway.user.domain.UserDeleteFailed
-import nl.itzitzo.auth.gateway.user.domain.UserDeleteSuccess
+import nl.itzitzo.auth.gateway.user.domain.UserDeleteResult
 import nl.itzitzo.auth.gateway.user.domain.UserLoginResult
-import nl.itzitzo.auth.gateway.user.domain.UserLoginSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserLogoutFailed
 import nl.itzitzo.auth.gateway.user.domain.UserLogoutResult
-import nl.itzitzo.auth.gateway.user.domain.UserLogoutSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserNotFound
-import nl.itzitzo.auth.gateway.user.domain.UserNotVerified
-import nl.itzitzo.auth.gateway.user.domain.UserPasswordInvalid
+import nl.itzitzo.auth.gateway.user.domain.UserLogoutResult.UserLogoutFailed
 import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
-import nl.itzitzo.auth.gateway.user.domain.UserUnVerifiedSignupFailed
-import nl.itzitzo.auth.gateway.user.domain.UserUnverifiedSignupSuccess
-import nl.itzitzo.auth.gateway.user.domain.UserVerifyFailed
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
-import nl.itzitzo.auth.gateway.user.domain.UserVerifySuccess
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.utils.checkPassword
 import org.springframework.stereotype.Service
@@ -41,19 +31,19 @@ class UserService(
     email: String,
     password: String,
   ): UserLoginResult {
-    val userByEmail = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserNotFound
+    val userByEmail = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserLoginResult.UserNotFound
 
     if (!checkPassword(password, userByEmail.password)) {
-      return UserPasswordInvalid
+      return UserLoginResult.UserPasswordInvalid
     }
 
     if (userByEmail.verified == false) {
-      return UserNotVerified // Might consider for security reasons, we don't want to reveal that the user exists but is not verified
+      return UserLoginResult.UserNotVerified // Might consider for security reasons, we don't want to reveal that the user exists but is not verified
     }
 
     val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))
 
-    return UserLoginSuccess(
+    return UserLoginResult.UserLoginSuccess(
       UserAuthentication(
         userId = userByEmail.id,
         accessToken = accessToken,
@@ -69,29 +59,29 @@ class UserService(
   ): UserSignupResult =
     try {
       val userId = userRepository.createUser(email, password)
-      UserUnverifiedSignupSuccess(UserAuthentication(userId = userId, email = email))
+      UserSignupResult.UserUnverifiedSignupSuccess(UserAuthentication(userId = userId, email = email))
     } catch (_: Exception) {
-      UserUnVerifiedSignupFailed
+      UserSignupResult.UserUnVerifiedSignupFailed
     }
 
   fun verify(
     email: String,
     password: String,
   ): UserVerifyResult {
-    val user = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserVerifyFailed
+    val user = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserVerifyResult.UserVerifyFailed
 
     if (!checkPassword(password, user.password)) {
-      return UserVerifyFailed
+      return UserVerifyResult.UserVerifyFailed
     }
 
     return try {
       if (userRepository.verifyUser(email)) {
-        UserVerifySuccess
+        UserVerifyResult.UserVerifySuccess
       } else {
-        UserVerifyFailed
+        UserVerifyResult.UserVerifyFailed
       }
     } catch (_: Exception) {
-      UserVerifyFailed
+      UserVerifyResult.UserVerifyFailed
     }
   }
 
@@ -101,8 +91,7 @@ class UserService(
         UserLogoutFailed
       } else {
         sessionService.deleteSessionCookie(exchange)
-        // remove token from store or blacklist it
-        UserLogoutSuccess
+        UserLogoutResult.UserLogoutSuccess
       }
     }
       ?: UserLogoutFailed
@@ -112,9 +101,9 @@ class UserService(
       ?.let { id ->
         userRepository.deleteUser(id)
         // also remove token from store or blacklist it
-        UserDeleteFailed
+        UserDeleteResult.UserDeleteFailed
       }
-      ?: UserDeleteSuccess
+      ?: UserDeleteResult.UserDeleteSuccess
   }
 
   fun findUsersByQuery(query: UserQuery): List<UserResponse> =

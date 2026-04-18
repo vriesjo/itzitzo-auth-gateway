@@ -12,6 +12,7 @@ class SessionServiceTest {
       SessionService(
         sessionCookieFactory = mockk(relaxed = true),
         redisSessionRepository = mockk(relaxed = true),
+        jwtTokenProvider = mockk(relaxed = true),
       )
     val mockPublicKeyBase64 = "A".repeat(140)
     ReflectionTestUtils.setField(sessionService, "publicKeyBase64", mockPublicKeyBase64)

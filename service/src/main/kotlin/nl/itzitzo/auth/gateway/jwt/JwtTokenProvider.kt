@@ -56,7 +56,18 @@ class JwtTokenProvider {
 
   fun validateToken(token: String): Boolean =
     try {
-      Jwts.parser().setSigningKey(publicKey).parseClaimsJws(token)
+      val keyBytes =
+        java.util.Base64
+          .getDecoder()
+          .decode(publicKeyBase64)
+      val keySpec = X509EncodedKeySpec(keyBytes)
+      val keyFactory = KeyFactory.getInstance("RSA")
+      val publicKey = keyFactory.generatePublic(keySpec)
+
+      Jwts
+        .parser()
+        .setSigningKey(publicKey)
+        .parseClaimsJws(token) // throws if invalid
       true
     } catch (_: Exception) {
       false

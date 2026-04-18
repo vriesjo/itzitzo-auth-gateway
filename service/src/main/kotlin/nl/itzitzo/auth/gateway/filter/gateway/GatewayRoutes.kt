@@ -6,6 +6,15 @@ import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
+/**
+ * Configures dynamic routing for the Spring Cloud Gateway based on the provided gateway service definitions.
+ *
+ * This class reads the list of backend services from the GatewayConfig and creates corresponding routes.
+ * Each route matches incoming requests by host (from the service's baseDomains) and forwards them to the
+ * specified targetUri, applying a custom GatewayForwardFilter and deduplicating CORS-related response headers.
+ *
+ * @property gatewayServices The configuration object containing the list of services to expose via the gateway.
+ */
 @Configuration
 class GatewayRoutes(
   val gatewayServices: GatewayConfig.GatewayServices,

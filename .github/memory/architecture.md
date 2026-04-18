@@ -15,16 +15,56 @@ and finally being able to forwarding requests to downstream services including a
 
 ## Architecture
 
-### Overview
-
 ### Filters
 
 This application uses two types of filters:
 
 - **WebFilter**: Standard Spring WebFlux filters (implementing `org.springframework.web.server.WebFilter`). 
 These filters are applied to all incoming HTTP requests and always run before any GatewayFilter.
+
 - **GatewayFilter**: Spring Cloud Gateway-specific filters (implementing `org.springframework.cloud.gateway.filter.GatewayFilter`). 
-These filters are applied within the gateway routing context, after WebFilters have run. They are used for gateway-specific concerns such as header manipulation, request forwarding, or custom routing logic. Example: `GatewayForwardFilter` adds an Authorization header to forwarded requests if an access token is present in the session.
+These filters are applied within the gateway routing context, after WebFilters have run. 
+They are used for gateway-specific concerns such as header manipulation, request forwarding, or custom routing logic. 
+Example: `GatewayForwardFilter` adds an Authorization header to forwarded requests if an access token is present in the session.
+
+### Session management
+
+Sessions are managed by cookies and stored in Redis. When a user logs in, a session is created in Redis with a unique session ID, 
+and a secure cookie containing that session ID is set in the user's browser.
+
+Once the browser is closed the session cookie will be deleted, but the session data in Redis will remain 
+until it expires based on the configured TTL (Time To Live).
+
+The properties `session.cookie.name` and `session.cookie.secure` are configured to ensure that the cookie is properly named 
+and only sent over secure connections (HTTPS).
+
+The gateway service always sets a session cookie, also if the user is not authenticated. 
+Once the user logs in, the session is updated with the access token and user information.
+
+### Key management
+
+The application uses asymmetric JWT signing with RSA keys. The private key is used to sign access tokens, while the public key is used to validate them. 
+The public key is exposed through the `/gateway/session/public-key` endpoint, allowing downstream services to retrieve it for token validation without exposing the private key.
+
+The private key is a 2048-bit RSA private key in PEM (PKCS#8) format. PKCS#8 isa standard syntax for storing private key information,
+including the algorithm and key data. 
+
+The public key is derived from the private key and is also in PEM format, containing the RSA public key information.
+The keys consist of three part: header, payload and footer. Only the payload should be used as environment variables:
+
+For example:
+```
+JWT_PRIVATE_KEY_BASE64=MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDsUwgKhhAtGz+xzX4j5a3NWUWoleduouJBhRb0ZQsxFc2thUIgRLh6K8oKYuMqo3LhaUK5SMOarBt5QaKomLm7W788sWuLjqutRwpzKeTnUjt/DQXmc8tRUQbFJa4+NvtbGebwlAGuHiwW7rVIkh/1X4U6KMb/X3L/ES+1PVveyrEHwc+s1fFFrhSlDe1vV9HYEJ3fn6YoVswUIE+3I6KqdeWKYIls0c9Slzu7KtrwXiqmXzMIznAMv5xEIr0yuy3A9zPxpM9pzTK8swWRzF4sSmnF/aE7eXfCOL9tWQ7+GMEqIiIYepKYegSkyak6smO728TVzNng5/Vv+AHeRnZPAgMBAAECggEAJxGhAjBgqzxWftwEjwWxAoJQMEs7+//knMVWYqfzvjUnEBk4MeJ6hwQHPklT2eA0pUxEEiKT59WtIxI1RF8fUXic+HkyWNuIyTg1440ZAR8Io/vwrkUVZ0eYcW5FzJZFXq29DqfBUVo+mrny8WDq9KNKgK9uGpjah419UB6pOf8CCeMMAAwElMNzHP9fle/OIq59+j17HWVF2v2fXO+xznsd5uQwXTr72ntEN4reUIAhzLMu6BAteSNghUcd1DJlkorkOlcVkFTXS42JXN13hgb7JdmVIVA92Ik9sIEdhEgq1r9pUsoZuRCwodpjo7lZ63K9mljl88MBPCRNUdXaOQKBgQD4H0kaFc0CorhgT98c9cpYhqwemKrVGSpPQXHkGXsTORcBaRdvd6VX2TZG922rFPnHQKtTgwJoguKNbMS6b8pXWhPME3C5ANSmX43nOuIAZrY71MgJAEcC612Z2qvTdi8njC/Xa/Hk4NNzIcg6VNZLylNO/Bp08HLI43cgGBuKiQKBgQDz09qXiFyAjs3ewisaTkGpOXdKJ8qq1OvJnstVPRCdAFXF/fWOyhRUF3jsGPnO/AAXV4y6/9i6j+dwVui9y4xE+Lv/0MyD9txSRr/ZlW2QjIpJcxCLyx6g6UKoHPQj7cHy9RHSZswH0dg37J+NrstcgWnQNuX6vQswj+q2slPkFwKBgQDQvYlDf7nEkN6qcCeU9pcv2MSuzONTeeNlX/qP2nv3VR0sm5wSs8aPXHbUR06lEnV8ksRP8rSw9gPg1PPAoVHKIUbsdiJsEe3UtijsslX13nNLbJyJLgmPxDEvwY6yzQeorsCE7BRJ6Hcbsf0ATeUnR+TEW0VqwerfZLYQcxegeQKBgQDuwa6033Qk9rEkxeFLGwI04O6skJZl/aT9gx78UpVoB6H2BJ5luf958JoaJsLHKgA02ygVHN5uoOcyHAg/gYfTKfV9pEn/lsVbU6gdObNV7iijj6bOHJHbY05ALEnsvK5EaDGRY9O6fINLD8uVA2pjJN4mYvuEMYU5glOFns2C9QKBgH4N840cdB5gsBKjMSRhevufk05Nc0q2+j3nF/24r3LATAbjBb3ydMrAaQOWKAn/P1HHhpc353pzMrkbaYOxfpHuN+J/RPSvKhkF8zS/94fb/g/61LbBIIbpvfNFFo2bv6uYSYVZYmepONFk1LgXG/VZ5OmGfpQDR+B17KLAH0Hv
+JWT_PUBLIC_KEY_BASE64=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7FMICoYQLRs/sc1+I+WtzVlFqJXnbqLiQYUW9GULMRXNrYVCIES4eivKCmLjKqNy4WlCuUjDmqwbeUGiqJi5u1u/PLFri46rrUcKcynk51I7fw0F5nPLUVEGxSWuPjb7Wxnm8JQBrh4sFu61SJIf9V+FOijG/19y/xEvtT1b3sqxB8HPrNXxRa4UpQ3tb1fR2BCd35+mKFbMFCBPtyOiqnXlimCJbNHPUpc7uyra8F4qpl8zCM5wDL+cRCK9MrstwPcz8aTPac0yvLMFkcxeLEppxf2hO3l3wji/bVkO/hjBKiIiGHqSmHoEpMmpOrJju9vE1czZ4Of1b/gB3kZ2TwIDAQAB
+```
+When the user logs a signed JWT token is stored in Redis associated with the session ID, 
+and the public key is used to validate the token on subsequent requests.
+
+By using the public key endpoint, downstream services can retrieve the public key to validate incoming JWT tokens without needing access to the private key, 
+ensuring secure token validation while keeping the signing key confidential. This way the gateway kind of acts the same as
+AWS Cognito in terms of JWT key management, where the public key is exposed for token validation and the private key is securely stored and used for signing.
+No pools of keys or key rotation is implemented for now, but this can be added in the future if needed.
+
 
 ```mermaid
 flowchart TD
@@ -51,7 +91,7 @@ In preserved order, the following WebFilters are executed:
 
 ### Design Patterns
 
-- **Controller-Service-Repository:** Clear separation of HTTP layer (Controller), business logic (Service), and persistence (Repository).
+- **Hexagonal Architecture (Api, Ports, Infra):** Clear separation of concerns between the HTTP layer, business logic, and persistence.
 - **Dependency Injection:** Spring's @Service, @Repository, and constructor injection for loose coupling and testability.
 - **DTOs (Data Transfer Objects):** Used for request and response payloads to decouple API and domain models.
 - **Singleton:** Spring beans are singletons by default, ensuring one instance per application context.
@@ -80,6 +120,12 @@ flowchart TD
 ### Sequence diagrams
 
 ##### Signup Flow
+
+Signup flow involves the user submitting their email and password,
+which are then processed by the gateway to create a new user in the database and establish a session in Redis.
+
+At this point, the user is not yet verified, so the `verified` field in the database will be set to `false`.
+
 ```mermaid
 sequenceDiagram
 	participant U as User
@@ -93,8 +139,34 @@ sequenceDiagram
 	GW->>R: Create session
 	GW-->>UI: SignupResponse (200 OK)
 ```
+##### Verify Flow
+
+Next steps would involve the user verifying their account (e.g., through email verification or a separate verification endpoint),
+which would then update the `verified` field to `true` in the database. Currently only a verification endpoint is implemented,
+so the user can verify their account by calling the `/gateway/verify` endpoint with their credentials.
+
+```mermaid
+sequenceDiagram
+	participant U as User
+	participant UI as Web UI
+	participant GW as Gateway
+	participant DB as PostgreSQL
+	U->>UI: Enter email/password
+	UI->>GW: POST /gateway/verify
+	GW->>DB: Find user, check password
+	GW->>DB: Set verified=true
+	GW-->>UI: 200 OK (or 401 Unauthorized)
+```
 
 ##### Login Flow
+
+After the user has verified their account, they can log in by submitting their credentials to the login endpoint. 
+The gateway will check the credentials against the database, and if valid, it will create a session in Redis and respond with a successful login response.
+
+The response will include session details and a JWT token that can be used for authenticated requests to downstream services. 
+A secure cookie will be set in the browser to maintain the session. The cookie contains the id of the session stored in Redis, 
+and the JWT token is stored in Redis associated with that session ID.
+
 ```mermaid
 sequenceDiagram
 	participant U as User
@@ -107,20 +179,6 @@ sequenceDiagram
 	GW->>DB: Find user, check password
 	GW->>R: Create session
 	GW-->>UI: LoginResponse (200 OK)
-```
-
-##### Verify Flow
-```mermaid
-sequenceDiagram
-	participant U as User
-	participant UI as Web UI
-	participant GW as Gateway
-	participant DB as PostgreSQL
-	U->>UI: Enter email/password
-	UI->>GW: POST /gateway/verify
-	GW->>DB: Find user, check password
-	GW->>DB: Set verified=true
-	GW-->>UI: 200 OK (or 401 Unauthorized)
 ```
 
 ### API Endpoints
