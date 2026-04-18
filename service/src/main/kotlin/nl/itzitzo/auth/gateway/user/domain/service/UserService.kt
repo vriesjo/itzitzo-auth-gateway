@@ -4,6 +4,7 @@ import com.example.jooq.generated.tables.Users
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
+import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.service.SessionService
 import nl.itzitzo.auth.gateway.user.api.model.EmailUserQuery
@@ -17,10 +18,15 @@ import nl.itzitzo.auth.gateway.user.domain.UserLogoutResult.UserLogoutFailed
 import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
-import nl.itzitzo.auth.gateway.utils.checkPassword
+import nl.itzitzo.auth.gateway.jwt.checkPassword
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ServerWebExchange
 
+/** * UserService is a service class that contains the business logic for user-related operations
+ * such as login, signup, verification, logout, and user retrieval.
+ *
+ * It interacts with the UserRepository for database operations and uses JwtTokenProvider for token management.
+ */
 @Service
 class UserService(
   private val userRepository: UserRepository,
@@ -86,7 +92,7 @@ class UserService(
   }
 
   fun logout(exchange: ServerWebExchange): UserLogoutResult =
-    SessionParameters.Companion.getSessionParameters(exchange).accessToken?.let { token ->
+    retrieveSessionParameters(exchange).accessToken?.let { token ->
       if (jwtTokenProvider.validateToken(token)) {
         UserLogoutFailed
       } else {

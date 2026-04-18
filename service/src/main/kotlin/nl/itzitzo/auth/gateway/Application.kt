@@ -8,10 +8,6 @@ import com.fasterxml.jackson.module.kotlin.KotlinModule
 import com.fasterxml.jackson.module.paramnames.ParameterNamesModule
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
-import io.swagger.v3.oas.models.OpenAPI
-import io.swagger.v3.oas.models.info.Contact
-import io.swagger.v3.oas.models.info.Info
-import io.swagger.v3.oas.models.servers.Server
 import org.springframework.boot.Banner
 import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -25,7 +21,17 @@ import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
 import org.springframework.web.reactive.config.EnableWebFlux
 import java.sql.Connection
 import javax.sql.DataSource
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory.getLogger
 
+/**
+ * The main application class for the Auth Gateway service.
+ * It sets up the Spring Boot application:
+ * - configures JSON serialization,
+ * - defines a logger interface for consistent logging,
+ * - and configures a HikariCP DataSource for database connections.
+ * The application also supports dynamic profile activation based on command-line arguments, JVM properties, or environment
+ */
 @SpringBootApplication
 @Configuration
 @ConfigurationPropertiesScan
@@ -38,28 +44,29 @@ class Application {
 
       val app = SpringApplication(Application::class.java)
       app.setBannerMode(Banner.Mode.OFF)
+      val profile = loadVariables(args)
 
+
+      if (profile != null) {
+        app.setAdditionalProfiles(profile)
+      }
+
+      app.run(*args)
+    }
+
+
+    private fun loadVariables(args: Array<String>): String? {
       // 1. Check command-line argument
-      val argProfile =
-        args
-          .find { it.startsWith("--spring.profiles.active=") }
-          ?.substringAfter("=")
+      val argProfile = args
+        .find { it.startsWith("--spring.profiles.active=") }
+        ?.substringAfter("=")
       // 2. Check JVM property
       val jvmProfile = System.getProperty("spring.profiles.active")
       // 3. Check environment variable
       val envProfile = System.getenv("SPRING_PROFILES_ACTIVE")
 
       val profile = argProfile ?: jvmProfile ?: envProfile
-
-      if (profile != null) {
-        println("Setting active Spring profile: $profile")
-        app.setAdditionalProfiles(profile)
-        System.setProperty("spring.profiles.active", profile)
-      } else {
-        println("No active profile found in args, JVM property, or environment variable.")
-      }
-
-      app.run(*args)
+      return profile
     }
   }
 
@@ -78,18 +85,6 @@ class Application {
           KotlinModule.Builder().build(),
         )
     }
-
-  @Bean
-  fun openAPI(): OpenAPI =
-    OpenAPI()
-      .addServersItem(Server().url("/"))
-      .info(
-        Info()
-          .title("ITZITZO-AUTH-GATEWAY API")
-          .description("Exposes user login functionality")
-          .version("v1")
-          .contact(Contact().name("itzitzo team")),
-      )
 
   @Bean
   @Primary
@@ -147,4 +142,8 @@ class Application {
     val leakDetectionThreshold: Long = 60000,
     val poolName: String = "HikariPool-AuthGateway",
   )
+
+  interface Logging {
+    fun <T : Logging> T.logger(): Logger = getLogger(javaClass)
+  }
 }

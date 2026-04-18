@@ -5,13 +5,15 @@ import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
-import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
+import nl.itzitzo.auth.gateway.helper.createSessionDetails
+import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
+import nl.itzitzo.auth.gateway.helper.storeSessionParametersAsAttribute
 import nl.itzitzo.auth.gateway.user.api.model.VerifiedUserQuery
 import nl.itzitzo.auth.gateway.user.domain.UserLoginResult
 import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
 import nl.itzitzo.auth.gateway.user.domain.service.UserService
-import nl.itzitzo.auth.gateway.utils.decodeBase64
+import nl.itzitzo.auth.gateway.jwt.decodeBase64
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -21,6 +23,13 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ServerWebExchange
 
+/**
+ * UserController is a REST controller that handles user-related operations
+ * such as login, signup, verification, and retrieval of user information.
+ *
+ * It interacts with the UserService to perform the necessary business logic
+ * and returns appropriate HTTP responses based on the results of those operations.
+ */
 @RestController
 class UserController(
   val userService: UserService,
@@ -41,7 +50,7 @@ class UserController(
     @RequestBody authRequest: AuthRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<LoginResponse> {
-    val sessionParameters = SessionParameters.getSessionParameters(exchange)
+    val sessionParameters = retrieveSessionParameters(exchange)
 
     val result = userService.login(authRequest.email, decodeBase64(authRequest.password))
     val status = if (result is UserLoginResult.UserLoginSuccess) 200 else 401
@@ -58,14 +67,14 @@ class UserController(
       is UserLoginResult.UserNotVerified -> sessionParameters.invalidateSession()
     }
 
-    sessionParameters.setSessionParametersAttribute(exchange)
+    sessionParameters.storeSessionParametersAsAttribute(exchange)
 
     return ResponseEntity
       .status(status)
       .body(
         LoginResponse(
           status,
-          SessionParameters.getSessionParameters(exchange).createSessionDetails(),
+          retrieveSessionParameters(exchange).createSessionDetails(),
         ),
       )
   }
@@ -77,9 +86,13 @@ class UserController(
   ): ResponseEntity<SignupResponse> =
     when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
       is UserSignupResult.UserUnverifiedSignupSuccess -> {
-        val sessionParameters = SessionParameters.Companion.getSessionParameters(exchange)
-        sessionParameters.invalidateSession(result)
-        sessionParameters.setSessionParametersAttribute(exchange)
+        val sessionParameters = retrieveSessionParameters(exchange)
+        sessionParameters.updateSession(
+          result.authentication.userId,
+          result.authentication.accessToken,
+          result.authentication.refreshToken,
+        )
+        sessionParameters.storeSessionParametersAsAttribute(exchange)
         ResponseEntity.ok().body(
           SignupResponse(
             httpStatus = HttpStatus.OK.value(),
@@ -115,6 +128,6 @@ class UserController(
 
   @PostMapping("gateway/user")
   fun delete(exchange: ServerWebExchange) {
-    userService.delete(SessionParameters.Companion.getSessionParameters(exchange))
+    userService.delete(retrieveSessionParameters(exchange))
   }
 }

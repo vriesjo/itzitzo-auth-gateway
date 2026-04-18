@@ -1,5 +1,14 @@
 package nl.itzitzo.auth.gateway.user.domain
 
+/**
+ * Sealed classes representing the results of user-related operations such as login, logout, signup, verification, and deletion.
+ *
+ * Violates the open-closed principle, but from a controller flow perspective it's easier to handle these different cases,
+ * instead of throwing exceptions and catching them in the controller, we can return a result object that contains the status
+ * and any relevant data.
+ */
+
+
 sealed class UserLoginResult(
   val status: Int,
 ) {

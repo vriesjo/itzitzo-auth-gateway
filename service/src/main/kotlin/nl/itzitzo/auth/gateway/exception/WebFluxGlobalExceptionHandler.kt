@@ -14,6 +14,10 @@ import org.springframework.web.server.ServerWebExchange
 import org.springframework.web.server.ServerWebInputException
 import reactor.core.publisher.Mono
 
+/**
+ * Global exception handler for WebFlux applications
+ * Catches various exceptions and returns structured error responses.
+ */
 @RestControllerAdvice
 class WebFluxGlobalExceptionHandler {
   private val log = LoggerFactory.getLogger(javaClass)

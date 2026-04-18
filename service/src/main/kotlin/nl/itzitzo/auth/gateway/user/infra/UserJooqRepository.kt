@@ -5,13 +5,19 @@ import com.example.jooq.generated.tables.records.UsersRecord
 import nl.itzitzo.auth.gateway.user.api.model.PaginatedResult
 import nl.itzitzo.auth.gateway.user.api.model.UserQuery
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
-import nl.itzitzo.auth.gateway.utils.hashPassword
+import nl.itzitzo.auth.gateway.jwt.hashPassword
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
+/** * UserJooqRepository is a concrete implementation of the UserRepository interface
+ * that uses JOOQ for database interactions.
+ *
+ * It provides methods to perform CRUD operations on the users table,
+ * as well as query-based retrieval and pagination.
+ */
 @Repository
 class UserJooqRepository(
   private val dsl: DSLContext,

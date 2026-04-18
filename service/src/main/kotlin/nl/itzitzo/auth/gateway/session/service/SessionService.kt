@@ -2,6 +2,8 @@ package nl.itzitzo.auth.gateway.session.service
 
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
+import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
+import nl.itzitzo.auth.gateway.helper.storeSessionParametersAsAttribute
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.factory.SessionCookieFactory
 import nl.itzitzo.auth.gateway.session.infra.SessionRedisRepository
@@ -11,8 +13,9 @@ import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange
 import reactor.core.publisher.Mono
 import java.time.Duration
-import java.time.ZonedDateTime
 import java.util.UUID
+import nl.itzitzo.auth.gateway.helper.createSessionDetails
+import nl.itzitzo.auth.gateway.helper.createSessionParameters
 
 @Component
 class SessionService(
@@ -30,15 +33,15 @@ class SessionService(
     val sessionCookie = sessionCookieFactory.createSessionCookie(cookieValue, sessionDuration)
     exchange.response.addCookie(sessionCookie)
 
-    val sessionParameters = createSessionParameters(sessionCookie)
-    sessionParameters.setSessionParametersAttribute(exchange)
+    val sessionParameters = sessionCookie.createSessionParameters()
+    sessionParameters.storeSessionParametersAsAttribute(exchange)
 
     return saveSession(sessionParameters)
       .thenReturn(sessionCookie)
   }
 
   fun extendSessionCookieExpiration(exchange: ServerWebExchange): Mono<ResponseCookie> {
-    val sessionParameters = SessionParameters.getSessionParameters(exchange)
+    val sessionParameters = retrieveSessionParameters(exchange)
     val sessionDuration = Duration.ofDays(10)
     val extendedSessionCookie = sessionCookieFactory.createSessionCookie(sessionParameters.cookieValue, sessionDuration)
 
@@ -49,7 +52,7 @@ class SessionService(
   }
 
   fun deleteSessionCookie(exchange: ServerWebExchange) {
-    val cookieValue = SessionParameters.Companion.getSessionParameters(exchange).cookieValue
+    val cookieValue = retrieveSessionParameters(exchange).cookieValue
     val sessionCookie = sessionCookieFactory.createSessionCookie(cookieValue, Duration.ZERO)
     exchange.response.addCookie(sessionCookie)
   }
@@ -61,14 +64,6 @@ class SessionService(
       redisJacksonObjectMapper.writeValueAsString(sessionDetails),
     )
   }
-
-  fun createSessionParameters(cookie: ResponseCookie): SessionParameters =
-    SessionParameters(
-      cookieName = cookie.name,
-      cookieValue = cookie.value,
-      cookieExpiresAt = ZonedDateTime.now().plus(cookie.maxAge),
-      csrfToken = UUID.randomUUID().toString(),
-    )
 
   fun getPublicKey(): String {
     require(!publicKeyBase64.isNullOrBlank()) { "JWT public key must not be null or blank" }

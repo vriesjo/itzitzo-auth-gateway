@@ -1,52 +1,62 @@
 package nl.itzitzo.auth.gateway.filter.gateway
 
 import nl.itzitzo.auth.gateway.SessionDetails
-import org.springframework.web.server.ServerWebExchange
 import java.time.ZonedDateTime
 
-data class SessionParameters(
+/**
+ * SessionParameters manages session-related data for a user in the authentication gateway.
+ *
+ * @property cookieName Name of the session cookie.
+ * @property cookieValue Value of the session cookie.
+ * @property cookieExpiresAt Expiry date and time of the session cookie.
+ * @property csrfToken CSRF token associated with the session.
+ * @constructor Creates a SessionParameters instance with optional access, refresh tokens and userId.
+ */
+class SessionParameters(
   val cookieName: String,
   val cookieValue: String,
   val cookieExpiresAt: ZonedDateTime,
-  var accessToken: String? = null,
-  var refreshToken: String? = null,
-  var userId: Int? = null,
-  val idToken: String? = null,
+  accessToken: String? = null,
+  refreshToken: String? = null,
+  userId: Int? = null,
   val csrfToken: String,
 ) {
-  fun createSessionDetails() =
-    SessionDetails(
-      sessionKey = "$cookieName:$cookieValue",
-      userId = userId.toString(),
-      authenticated = accessToken != null,
-      accessToken = accessToken,
-      csrfToken = csrfToken,
-      sessionCookieExpiresAt = cookieExpiresAt,
-    )
+  // Backing fields for mutable properties
+  private var _accessToken: String? = accessToken
+  private var _refreshToken: String? = refreshToken
+  private var _userId: Int? = userId
 
-  fun updateSession(userId: Int, accessToken: String?, refreshToken: String?) {
-    this.userId = userId
-    this.accessToken = accessToken
-    this.refreshToken = refreshToken
+  var accessToken: String?
+    get() = _accessToken
+    set(value) {
+      _accessToken = value
+    }
+
+  var refreshToken: String?
+    get() = _refreshToken
+    set(value) {
+      _refreshToken = value
+    }
+
+  var userId: Int?
+    get() = _userId
+    set(value) {
+      _userId = value
+    }
+
+  fun updateSession(
+    userId: Int,
+    accessToken: String?,
+    refreshToken: String?,
+  ) {
+    _userId = userId
+    _accessToken = accessToken
+    _refreshToken = refreshToken
   }
 
   fun invalidateSession() {
-    userId = -1
-    accessToken = null
-    refreshToken = null
-  }
-
-  fun setSessionParametersAttribute(exchange: ServerWebExchange) {
-    exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY] = this
-  }
-
-  companion object {
-    private const val AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY: String = "auth-gateway-session-attribute-key-"
-
-    fun getSessionParameters(exchange: ServerWebExchange): SessionParameters =
-      exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY]
-        ?.takeIf { it is SessionParameters }
-        ?.let { it as SessionParameters }
-        ?: throw IllegalStateException("No session found")
+    _userId = -1
+    _accessToken = null
+    _refreshToken = null
   }
 }

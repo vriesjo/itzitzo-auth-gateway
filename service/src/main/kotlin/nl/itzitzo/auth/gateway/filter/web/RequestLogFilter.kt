@@ -1,7 +1,9 @@
 package nl.itzitzo.auth.gateway.filter.web
 
 import net.logstash.logback.argument.StructuredArguments
-import nl.itzitzo.auth.gateway.utils.Logging
+import nl.itzitzo.auth.gateway.Application
+import nl.itzitzo.auth.gateway.Application.Logging
+import nl.itzitzo.auth.gateway.config.GatewayConstant.FIRST
 import org.springframework.core.annotation.Order
 import org.springframework.http.server.reactive.ServerHttpRequest
 import org.springframework.stereotype.Component
@@ -10,8 +12,14 @@ import org.springframework.web.server.WebFilter
 import org.springframework.web.server.WebFilterChain
 import reactor.core.publisher.Mono
 
+/**
+ * A WebFilter that logs incoming HTTP requests and their corresponding responses.
+ * It captures details such as the HTTP method, request path, response status,
+ * duration of the request, remote addresses, cookies, and headers.
+ * The log entries are structured for better analysis and debugging.
+ */
 @Component
-@Order(1)
+@Order(FIRST)
 class RequestLogFilter :
   Logging,
   WebFilter {

@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.filter.web
 
+import nl.itzitzo.auth.gateway.config.GatewayConstant.SECOND
 import nl.itzitzo.auth.gateway.session.factory.CookieSettings
 import nl.itzitzo.auth.gateway.session.service.SessionService
 import org.springframework.core.annotation.Order
@@ -9,8 +10,13 @@ import org.springframework.web.server.WebFilter
 import org.springframework.web.server.WebFilterChain
 import reactor.core.publisher.Mono
 
+/**
+ * A WebFilter that checks for the presence of a session cookie in incoming requests.
+ * If a session cookie is found, it creates or extends the session cookie using the SessionService.
+ * This filter ensures that users have an active session and that the session cookie is properly managed for each request.
+ */
 @Component
-@Order(2)
+@Order(SECOND)
 class SessionCookieFilter(
   val sessionService: SessionService,
   val cookieSettings: CookieSettings,

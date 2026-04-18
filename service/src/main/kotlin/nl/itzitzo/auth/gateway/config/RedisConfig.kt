@@ -13,12 +13,24 @@ import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer
 import org.springframework.data.redis.serializer.RedisSerializationContext
 import org.springframework.data.redis.serializer.StringRedisSerializer
 
+// Configure a custom ObjectMapper for Redis serialization that includes support for Java 8 date/time types
+// and disables writing dates as timestamps.
 val redisJacksonObjectMapper: ObjectMapper =
   jacksonObjectMapper()
     .registerModule(JavaTimeModule())
     .findAndRegisterModules()
     .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
 
+/**
+ * Configuration class for Redis in the API Gateway.
+ * It defines two beans for ReactiveRedisTemplate: one for String key-value pairs and another for JSON serialization.
+ *
+ * The `reactiveRedisTemplate` bean is configured to use String serializers for both keys and values,
+ * making it suitable for simple string data.
+ *
+ * The `reactiveJsonRedisTemplate` bean is configured to use a Jackson2JsonRedisSerializer for values,
+ * allowing it to serialize and deserialize complex objects as JSON.
+ */
 @Configuration
 class RedisConfig {
   @Bean

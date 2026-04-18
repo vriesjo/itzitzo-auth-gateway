@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.utils
+package nl.itzitzo.auth.gateway.jwt
 
 import nl.itzitzo.auth.gateway.exception.CustomException
 import org.springframework.http.HttpStatus
