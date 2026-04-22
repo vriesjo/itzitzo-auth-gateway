@@ -35,8 +35,8 @@ open class BaseSimulation : Simulation() {
     p95DefaultMs: Int,
     p99DefaultMs: Int,
   ): List<Assertion> {
-    val p95 = intProperty("gatling.sla.$requestName.p95.ms", "GATLING_SLA_${requestName.uppercase()}_P95_MS", p95DefaultMs)
-    val p99 = intProperty("gatling.sla.$requestName.p99.ms", "GATLING_SLA_${requestName.uppercase()}_P99_MS", p99DefaultMs)
+    val p95Ms = intProperty("gatling.sla.$requestName.p95.ms", "GATLING_SLA_${requestName.uppercase()}_P95_MS", p95DefaultMs)
+    val p99Ms = intProperty("gatling.sla.$requestName.p99.ms", "GATLING_SLA_${requestName.uppercase()}_P99_MS", p99DefaultMs)
     val failureRate =
       doubleProperty(
         "gatling.sla.$requestName.failureRate.percent",
@@ -45,8 +45,8 @@ open class BaseSimulation : Simulation() {
       )
 
     return listOf(
-      details(requestName).responseTime().percentile(95.0).lte(p95),
-      details(requestName).responseTime().percentile(99.0).lte(p99),
+      details(requestName).responseTime().percentile(95.0).lte(p95Ms),
+      details(requestName).responseTime().percentile(99.0).lte(p99Ms),
       global().failedRequests().percent().lt(failureRate),
     )
   }

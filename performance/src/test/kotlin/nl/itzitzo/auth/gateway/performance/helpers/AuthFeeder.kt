@@ -15,7 +15,7 @@ object AuthFeeder {
       mapOf(
         "email" to email,
         "password" to password,
-        "encodedPassword" to Base64.getEncoder().encodeToString(password.toByteArray(StandardCharsets.UTF_8)),
+        "passwordBase64" to Base64.getEncoder().encodeToString(password.toByteArray(StandardCharsets.UTF_8)),
       )
     }.iterator()
 }

@@ -21,7 +21,7 @@ class VerifySimulation : BaseSimulation() {
       ).exec(
         http("verify")
           .post("/gateway/verify")
-          .body(StringBody("""{"email":"#{email}","password":"#{encodedPassword}"}"""))
+          .body(StringBody("""{"email":"#{email}","password":"#{passwordBase64}"}"""))
           .asJson()
           .check(status().`is`(200)),
       ).exec { session ->

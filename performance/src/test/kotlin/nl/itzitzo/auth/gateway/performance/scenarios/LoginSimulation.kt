@@ -22,13 +22,13 @@ class LoginSimulation : BaseSimulation() {
       ).exec(
         http("verify-setup")
           .post("/gateway/verify")
-          .body(StringBody("""{"email":"#{email}","password":"#{encodedPassword}"}"""))
+          .body(StringBody("""{"email":"#{email}","password":"#{passwordBase64}"}"""))
           .asJson()
           .check(status().`is`(200)),
       ).exec(
         http("login")
           .post("/gateway/login")
-          .body(StringBody("""{"email":"#{email}","password":"#{encodedPassword}"}"""))
+          .body(StringBody("""{"email":"#{email}","password":"#{passwordBase64}"}"""))
           .asJson()
           .check(status().`is`(200))
           .check(jsonPath("$.sessionDetails.accessToken").saveAs(SessionHelper.ACCESS_TOKEN))

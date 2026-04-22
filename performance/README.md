@@ -6,6 +6,8 @@ This module contains Gatling simulations for:
 - `POST /gateway/verify` (`VerifySimulation`)
 - `POST /gateway/login` (`LoginSimulation`)
 
+Note: current gateway behavior expects Base64-encoded passwords for `verify` and `login` requests, while `sign-up` uses plain password payloads.
+
 ## Local run
 
 Run a single simulation:
