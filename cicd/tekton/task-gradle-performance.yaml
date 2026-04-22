@@ -1,0 +1,59 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: gradle-performance-itzitzo-auth-gateway
+  namespace: microservices
+spec:
+  params:
+    - name: gatling-base-url
+      type: string
+      default: http://localhost:8080
+    - name: gatling-users
+      type: string
+      default: "20"
+    - name: gatling-ramp
+      type: string
+      default: "10"
+    - name: gatling-rps
+      type: string
+      default: "10"
+    - name: gatling-duration
+      type: string
+      default: "30"
+    - name: simulation-class
+      type: string
+      default: nl.itzitzo.auth.gateway.performance.scenarios.LoginSimulation
+  results:
+    - name: gatling-report-dir
+      description: Path to generated Gatling reports in workspace
+  workspaces:
+    - name: output
+  steps:
+    - name: performance
+      image: gradle:8.7-jdk17
+      workingDir: $(workspaces.output.path)
+      script: |
+        #!/bin/sh
+        set -eu
+
+        WORKDIR="$(workspaces.output.path)/itzitzo-auth-gateway"
+        REPORT_DIR="$WORKDIR/performance/build/reports/gatling"
+
+        cd "$WORKDIR"
+        chmod +x ./gradlew || true
+
+        export GATLING_BASE_URL="$(params.gatling-base-url)"
+        export GATLING_USERS="$(params.gatling-users)"
+        export GATLING_RAMP="$(params.gatling-ramp)"
+        export GATLING_RPS="$(params.gatling-rps)"
+        export GATLING_DURATION="$(params.gatling-duration)"
+
+        ./gradlew --console=plain :performance:gatlingRun \
+          -Dgatling.simulationClass="$(params.simulation-class)" \
+          -Dgatling.noReports=false \
+          -Dgatling.nonInteractive=true \
+          -Dgatling.resultsFolder=build/reports/gatling
+
+        mkdir -p "$(workspaces.output.path)/artifacts"
+        cp -R "$REPORT_DIR" "$(workspaces.output.path)/artifacts/gatling"
+        printf "%s" "$(workspaces.output.path)/artifacts/gatling" > "$(results.gatling-report-dir.path)"

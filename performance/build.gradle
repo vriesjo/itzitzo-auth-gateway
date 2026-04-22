@@ -1,0 +1,30 @@
+plugins {
+    id 'io.gatling.gradle' version '3.13.4'
+}
+
+ext {
+    gatlingVersion = "3.13.4"
+}
+
+dependencies {
+    gatlingImplementation "org.jetbrains.kotlin:kotlin-stdlib"
+    gatlingImplementation "io.gatling:gatling-core-java:${gatlingVersion}"
+    gatlingImplementation "io.gatling:gatling-http-java:${gatlingVersion}"
+    gatlingImplementation "io.gatling.highcharts:gatling-charts-highcharts:${gatlingVersion}"
+
+    testImplementation "org.jetbrains.kotlin:kotlin-stdlib"
+    testImplementation "io.gatling:gatling-core-java:${gatlingVersion}"
+    testImplementation "io.gatling:gatling-http-java:${gatlingVersion}"
+    testImplementation "io.gatling.highcharts:gatling-charts-highcharts:${gatlingVersion}"
+}
+
+sourceSets {
+    gatling {
+        kotlin.srcDirs = ['src/test/kotlin']
+        resources.srcDirs = ['src/test/resources']
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+}
