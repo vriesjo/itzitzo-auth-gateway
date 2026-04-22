@@ -22,7 +22,7 @@
 
 ## Introduction
 - **Auth-gateway** is a Spring Boot gateway for authentication, user management, and secure request forwarding. <br/> 
-- **Key Technologies:** Spring Boot (Kotlin), Vaadin (React), JooQ, PostgreSQL, Redis.
+- **Key Technologies:** Spring Boot (Kotlin), Vaadin (React), jOOQ, PostgreSQL, Redis.
 
 *References: [README.md], [architecture.md]*
 

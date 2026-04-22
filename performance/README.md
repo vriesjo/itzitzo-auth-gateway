@@ -29,6 +29,17 @@ GATLING_BASE_URL=http://localhost:8080 \
 ./gradlew :performance:gatlingRun \
   -Dgatling.simulationClass=nl.itzitzo.auth.gateway.performance.scenarios.SignupSimulation
 ```
+or 
+
+```bash
+GATLING_USERS=10 \
+GATLING_RAMP=10 \
+GATLING_RPS=5 \
+GATLING_DURATION=3 \
+GATLING_BASE_URL=http://localhost:8080 \ 
+./performance/gatling-run.sh
+```
+
 
 ## Configuration
 
