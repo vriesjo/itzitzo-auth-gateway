@@ -9,6 +9,7 @@ import nl.itzitzo.auth.gateway.helper.storeSessionParametersAsAttribute
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.factory.SessionCookieFactory
 import nl.itzitzo.auth.gateway.session.infra.SessionRedisRepository
+import nl.itzitzo.auth.gateway.user.domain.VerifyTokenResult
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Component
@@ -71,10 +72,6 @@ class SessionService(
     return "-----BEGIN PUBLIC KEY-----\n$wrappedBody\n-----END PUBLIC KEY-----"
   }
 
-  fun verifyToken(token: String) {
-    val isValid = jwtTokenProvider.validateToken(token)
-    if (!isValid) {
-      throw IllegalArgumentException("Invalid JWT token")
-    }
-  }
+  fun verifyToken(token: String): VerifyTokenResult =
+    if (!jwtTokenProvider.validateToken(token)) VerifyTokenResult.VerifyTokenInvalid else VerifyTokenResult.VerifyTokenValid
 }

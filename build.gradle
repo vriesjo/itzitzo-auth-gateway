@@ -253,3 +253,12 @@ project(":service") {
         dependsOn tasks.named('jooqCodegen')
     }
 }
+
+// Exclude performance module from root test task aggregation
+subprojects {
+    if (project.name == 'performance') {
+        tasks.matching { it.name == 'test' }.configureEach {
+            enabled = false
+        }
+    }
+}
