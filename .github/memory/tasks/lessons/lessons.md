@@ -1,3 +1,6 @@
 # Lessons learned
 
 - For JWT changes, keep signing and verification keys separate (private/public) and ensure any key-discovery endpoint returns only public key material.
+- Gatling module runs with `./gradlew :performance:gatlingRun -Dgatling.simulationClass=<fqcn>` and accepts env/system profile parameters (`GATLING_USERS`, `GATLING_RAMP`, `GATLING_RPS`, `GATLING_DURATION`, `GATLING_BASE_URL`).
+- Use Gatling checks plus assertions (p95/p99/failure-rate) in simulations so CI fails automatically on SLA regressions.
+- Keep auth performance feeders idempotent by generating unique emails per virtual user to avoid sign-up collisions under load.
