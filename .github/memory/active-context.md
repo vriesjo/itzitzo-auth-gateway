@@ -19,3 +19,16 @@ Tell us what is the current active context for the agent. This should include:
 ### Next possible steps (suggestions)
 - Run and verify targeted tests for the updated JWT/session components.
 - If all validations pass, finalize the feature and update requirements status.
+
+## Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
+- Reference: .github/memory/requirements-specification.md##Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
+
+### Steps worked on
+- Created issue and technical plan at `.github/memory/issues/feature-kotlin-gatling-auth-tests.md`.
+- Scanned `requirements-specification.md`, `scenarios.md`, and `architecture.md` for authentication flows and performance testing needs.
+
+### Next possible steps (suggestions)
+- Implement `performance/` module and shared helpers (BaseSimulation, AuthFeeder, SessionHelper).
+- Implement scenario simulations (SignupSimulation, VerifySimulation, LoginSimulation) and parameterized injection profiles.
+- Integrate performance runs into CI and ensure reports are archived; fail pipeline on threshold violations.
+

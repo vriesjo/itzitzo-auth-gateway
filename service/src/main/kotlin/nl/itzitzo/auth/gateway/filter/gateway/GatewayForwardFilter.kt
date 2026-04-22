@@ -15,14 +15,38 @@ class GatewayForwardFilter : GatewayFilter {
     exchange: ServerWebExchange,
     chain: GatewayFilterChain,
   ): Mono<Void?> {
-    val sessionParameters = retrieveSessionParameters(exchange)
-    if (!sessionParameters.accessToken.isNullOrBlank()) {
-      val newExchange =
-        exchange.mutate().request { request ->
-          request.headers { headers -> headers.add("Authorization", "Bearer ${sessionParameters.accessToken}") }
-        }
-      return chain.filter(newExchange.build())
-    }
-    return chain.filter(exchange)
+    // Retrieve the access token from the session parameters and add it to the Authorization header if present.
+    // Higher-order function to add the Authorization header if the access token is present in the session parameters.
+    // The serverWebExchange is passed to the headerValueConsumer by the calling function.
+    val addAuthorizationHeaderProducer =
+      addAuthorizationHeaderIfPresent("Authorization") { ex: ServerWebExchange ->
+        val sessionParams = retrieveSessionParameters(ex)
+        sessionParams.accessToken
+          ?.takeIf { !it.isNullOrBlank() }
+          ?.let { "Bearer $it" }
+      }
+
+    return chain.filter(addAuthorizationHeaderProducer(exchange))
   }
+
+  // Higher-order function to add the Authorization header if the access token is present in the session parameters
+  // Consumer function that retrieves the access token from the session parameters and formats it as a Bearer token
+  // Returns a function that takes a ServerWebExchange and adds the Authorization header if the access token is present, otherwise returns the original exchange
+  // Inline/crossinline to allow for better performance.
+  private inline fun addAuthorizationHeaderIfPresent(
+    headerKey: String,
+    crossinline headerValueConsumer: (ServerWebExchange) -> String?,
+  ): (ServerWebExchange) -> ServerWebExchange =
+    { ex ->
+      val value = headerValueConsumer(ex)
+      if (value.isNullOrBlank()) {
+        ex
+      } else {
+        ex
+          .mutate()
+          .request { request ->
+            request.headers { headers -> headers.add(headerKey, value) }
+          }.build()
+      }
+    }
 }

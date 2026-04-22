@@ -11,32 +11,25 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
+/**
+ * This service is responsible for creating and validating JWT tokens.
+ * It uses RSA keys for signing and verifying the tokens, which provides a secure way to ensure that tokens are not tampered with.
+ *
+ * The private key is used to sign the JWT tokens, while the public key is used to verify the signatures of incoming tokens.
+ * Both keys are expected to be provided as Base64-encoded strings in the application's configuration properties.
+ *
+ * The `createToken` method generates a JWT token containing the user's name and roles, with an expiration time based on the configured validity length.
+ * The `validateToken` method checks if a given token is valid by verifying its signature using the public key.
+ */
 @Service
-class JwtTokenProvider {
-  @Value("\${security.jwt.token.private-key-base64:}")
-  private val privateKeyBase64: String? = null
+class JwtTokenProvider(
+  @Value("\${security.jwt.token.private-key-base64}") private val privateKeyBase64: String,
+  @Value("\${security.jwt.token.public-key-base64}") private val publicKeyBase64: String,
+  @Value("\${security.jwt.token.expire-length:3600000}") private val validityInMilliseconds: Long,
+) {
+  private val privateKey: PrivateKey by lazy { parsePrivateKey(privateKeyBase64) }
+  private val publicKey: PublicKey by lazy { parsePublicKey(publicKeyBase64) }
 
-  @Value("\${security.jwt.token.public-key-base64:}")
-  private val publicKeyBase64: String? = null
-
-  @Value("\${security.jwt.token.expire-length:3600000}")
-  private val validityInMilliseconds: Long = 3600000 // 1h
-
-  private val privateKey: PrivateKey by lazy {
-    require(!privateKeyBase64.isNullOrBlank()) { "JWT private key must not be null or blank" }
-    parsePrivateKey(privateKeyBase64)
-  }
-  private val publicKey: PublicKey by lazy {
-    require(!publicKeyBase64.isNullOrBlank()) { "JWT public key must not be null or blank" }
-    parsePublicKey(publicKeyBase64)
-  }
-
-  /**
-   * Create JWT token for given user name and roles.
-   * @param userName the user name
-   * @param userRoles the user roles
-   * @return the JWT token
-   */
   fun createToken(
     userName: String,
     userRoles: Map<String, String>,
@@ -57,7 +50,7 @@ class JwtTokenProvider {
   fun validateToken(token: String): Boolean =
     try {
       val keyBytes =
-        java.util.Base64
+        Base64
           .getDecoder()
           .decode(publicKeyBase64)
       val keySpec = X509EncodedKeySpec(keyBytes)
@@ -73,15 +66,20 @@ class JwtTokenProvider {
       false
     }
 
+  // Helper functions to parse keys from Base64-encoded strings
   private fun parsePrivateKey(privateKey: String): PrivateKey =
     try {
       KeyFactory
         .getInstance("RSA")
         .generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(privateKey)))
     } catch (exception: Exception) {
-      throw IllegalArgumentException("Invalid JWT private key format; expected Base64-encoded PKCS#8 RSA key", exception)
+      throw IllegalArgumentException(
+        "Invalid JWT private key format; expected Base64-encoded PKCS#8 RSA key",
+        exception,
+      )
     }
 
+  // Helper function to parse the public key from a Base64-encoded string
   private fun parsePublicKey(publicKey: String): PublicKey =
     try {
       KeyFactory
