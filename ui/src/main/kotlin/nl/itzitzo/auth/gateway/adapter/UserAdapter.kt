@@ -83,6 +83,19 @@ class UserAdapter(
     return response
   }
 
+  fun verify(signupRequest: AuthRequest): ErrorResponse? {
+    val response =
+      webClient
+        .post()
+        .uri("/gateway/verify")
+        .bodyValue(signupRequest)
+        .retrieve()
+        .bodyToMono(ErrorResponse::class.java)
+        .block()
+
+    return response
+  }
+
   fun logout() {
     webClient
       .post()

@@ -25,6 +25,16 @@ class UserEndpoint(
     return "Success"
   }
 
+  fun verify(userSignupRecord: UserSignupRecord): String {
+    userAdapter.verify(
+      AuthRequest(
+        email = userSignupRecord.email ?: error("Email cannot be null"),
+        password = userSignupRecord.password ?: error("Password cannot be null"),
+      ),
+    )
+    return "Success"
+  }
+
   fun login(userSignupRecord: UserSignupRecord): LoginResponse? {
     val response =
       userAdapter.login(
@@ -33,6 +43,8 @@ class UserEndpoint(
           password = userSignupRecord.password ?: error("Password cannot be null"),
         ),
       )
-    return response ?: error("Login failed")
+    return response
+      ?.let { r -> if (r.httpStatus != 200) error("Login failed with status ${r.httpStatus}") else r }
+      ?: error("Login failed: No response from server")
   }
 }

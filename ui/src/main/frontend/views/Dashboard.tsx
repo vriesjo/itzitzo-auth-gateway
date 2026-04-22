@@ -36,7 +36,7 @@ export function DashboardView() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-v-m">
                 <StatCard title="Active users" value={summary?.activeUsers?.toString() ?? "0"} icon="users"
                           color="text-primary"/>
-                <StatCard title="Expired signups" value={summary?.expiredSignups?.toString() ?? "0"} icon="plus"
+                <StatCard title="Unverified signups" value={summary?.expiredSignups?.toString() ?? "0"} icon="plus"
                           color="text-success"/>
             </div>
 

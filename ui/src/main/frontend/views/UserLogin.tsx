@@ -5,20 +5,35 @@ import UserSignupRecordModel from "../generated/nl/itzitzo/auth/gateway/UserSign
 import {UserEndpoint} from "../generated/endpoints";
 import {useState} from "react";
 import LoginResponse from "../generated/nl/itzitzo/auth/gateway/LoginResponse";
+import UserSignupRecord from "../generated/nl/itzitzo/auth/gateway/UserSignupRecord";
 
 export const config: ViewConfig = {
     title: 'User login',
 };
 
-export default function UserLogin() {
+interface UserLoginProps {
+    user?: UserSignupRecord | null;
+    onSubmit?: (user: UserSignupRecord) => Promise<void>;
+}
+
+export default function UserLogin({user, onSubmit}: UserLoginProps) {
+    const [done, setDone] = useState(false);
     const [loginResponse, setLoginResponse] = useState<LoginResponse | null>(null);
+
     const {field, model, submit} = useForm(UserSignupRecordModel, {
         onSubmit: async (values) => {
-            UserEndpoint.login(values)
-                .then( value => setLoginResponse(value ?? null))
-                .catch( error => {
-                Notification.show("Login faileddd: " + error.message, { theme: "error" });
-            });
+            if (onSubmit) {
+                await onSubmit(values);
+            } else {
+                UserEndpoint.login(values)
+                    .then(response => {
+                        setDone(true);
+                        Notification.show("Login successful!", { theme: "success" });
+                    })
+                    .catch(error => {
+                        Notification.show("Login failed: " + error.message, { theme: "error" });
+                    });
+            }
         },
     });
 
