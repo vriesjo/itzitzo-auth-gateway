@@ -22,6 +22,14 @@ sealed class UserLoginResult(
   object UserNotVerified : UserLoginResult(403)
 }
 
+sealed class VerifyTokenResult(
+  val status: Int,
+) {
+  object VerifyTokenValid : VerifyTokenResult(200)
+
+  object VerifyTokenInvalid : VerifyTokenResult(401)
+}
+
 sealed class UserLogoutResult(
   val status: Int,
 ) {

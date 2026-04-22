@@ -12,6 +12,24 @@ spec:
             default: main
         -   name: image
             type: string
+        -   name: gatling-base-url
+            type: string
+            default: http://localhost:8080
+        -   name: gatling-users
+            type: string
+            default: "20"
+        -   name: gatling-ramp
+            type: string
+            default: "10"
+        -   name: gatling-rps
+            type: string
+            default: "10"
+        -   name: gatling-duration
+            type: string
+            default: "30"
+        -   name: gatling-simulation-class
+            type: string
+            default: nl.itzitzo.auth.gateway.performance.scenarios.LoginSimulation
         -   name: release-name
             type: string
             default: itzitzo-auth-gateway
@@ -44,12 +62,32 @@ spec:
                 -   name: output
                     workspace: shared-data
         -   name: build-image
-            runAfter: [ build ]
+            runAfter: [ performance ]
             taskRef:
                 name: buildah-build-itzitzo-auth-gateway
             params:
                 -   name: IMAGE
                     value: $(params.image)
+            workspaces:
+                -   name: output
+                    workspace: shared-data
+        -   name: performance
+            runAfter: [ build ]
+            taskRef:
+                name: gradle-performance-itzitzo-auth-gateway
+            params:
+                -   name: gatling-base-url
+                    value: $(params.gatling-base-url)
+                -   name: gatling-users
+                    value: $(params.gatling-users)
+                -   name: gatling-ramp
+                    value: $(params.gatling-ramp)
+                -   name: gatling-rps
+                    value: $(params.gatling-rps)
+                -   name: gatling-duration
+                    value: $(params.gatling-duration)
+                -   name: simulation-class
+                    value: $(params.gatling-simulation-class)
             workspaces:
                 -   name: output
                     workspace: shared-data
@@ -67,4 +105,3 @@ spec:
 #          workspaces:
 #            - name: output
 #              workspace: shared-data
-

@@ -12,6 +12,7 @@
 /ui/.gradle/
 /ui/.gradle/buildOutput/
 /ui/build/
+/performance/build/
 /ui/target/
 /ui/node_modules/
 /ui/src/main/frontend/generated/
@@ -25,4 +26,3 @@ secrets/
 **/application-local.properties
 **/application-dev.properties
 **/application-prod.properties
-
