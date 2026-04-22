@@ -32,7 +32,7 @@ class GatewayForwardFilter : GatewayFilter {
   // Higher-order function to add the Authorization header if the access token is present in the session parameters
   // Consumer function that retrieves the access token from the session parameters and formats it as a Bearer token
   // Returns a function that takes a ServerWebExchange and adds the Authorization header if the access token is present, otherwise returns the original exchange
-  // Inline/crossinline to allow for better performance.
+  // Inline/crossinline for better performance.
   private inline fun addAuthorizationHeaderIfPresent(
     headerKey: String,
     crossinline headerValueConsumer: (ServerWebExchange) -> String?,

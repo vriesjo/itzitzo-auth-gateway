@@ -2,7 +2,7 @@
 
 **Problem**: 
 
-In a project I faced the following problem: 
+In a previous project I faced the following problem: 
 
 API Gateway needs to authenticate clients and forwards the requests to a backend service. 
 Client always fetches a token by basic credentials instead of re-using a still valid token. 
@@ -29,6 +29,7 @@ signed with RSA keys, similar to Cognito's approach.
   - Validate the behavior against scenarios 
   - Add appropriate tests.
   - Add a performance test simulating the flows.
+  - Build a bare-minimal Vaadin Hilla dashboard. 
 
 ## Out-of-Scope
 - Out-of-scope: 
@@ -57,40 +58,40 @@ signed with RSA keys, similar to Cognito's approach.
 
 **Feature: Login and session**
 
-Scenario: Successful login
-  Given a verified user exists with email "user@example.com" and password "correct-password"
-  When I POST /gateway/login with {"email":"user@example.com","password":"<base64(correct-password)>"}
-  Then response status is 200 and sessionDetails contains a non-empty accessToken
+Scenario: Successful login \
+  **Given** a verified user exists with email "user@example.com" and password "correct-password" \
+  **When** I POST /gateway/login with {"email":"user@example.com","password":"<base64(correct-password)>"} \
+  **Then** response status is 200 and sessionDetails contains a non-empty accessToken
 
-Scenario: Login fails with wrong password
-  Given a user exists with email "user@example.com"
-  When I POST /gateway/login with {"email":"user@example.com","password":"<base64(wrong)>"}
-  Then response status is 401 and sessionDetails contains no accessToken
+Scenario: Login fails with wrong password \
+  **Given** a user exists with email "user@example.com" \
+  **When** I POST /gateway/login with {"email":"user@example.com","password":"<base64(wrong)>"}\
+  **Then** response status is 401 and sessionDetails contains no accessToken
 
 **Feature: Logout**
 
-Scenario: Successful logout clears session
-  Given I have an active session with a valid accessToken
-  When I POST /gateway/logout with session cookie
-  Then response status is 200 and session cookie is cleared
+Scenario: Successful logout clears session \
+  **Given** I have an active session with a valid accessToken \
+  **When** I POST /gateway/logout with session cookie \
+  **Then** response status is 200 and session cookie is cleared
 
-Scenario: Logout with invalid token
-  Given I have a session whose accessToken is invalid or expired
-  When I POST /gateway/logout with session cookie
-  Then the response indicates failure (401 or UserLogoutFailed) according to service semantics
+Scenario: Logout with invalid token \
+  **Given** I have a session whose accessToken is invalid or expired \
+  **When** I POST /gateway/logout with session cookie \
+  **Then** the response indicates failure (401 or UserLogoutFailed) according to service semantics
 
 **Feature: Token validation & gateway forwarding**
 
-Scenario: Token verification succeeds
-  Given a valid JWT signed by the service private key
-  When I GET /gateway/session/verify/{token}
-  Then response status is 200
+Scenario: Token verification succeeds \
+  **Given** a valid JWT signed by the service private key \
+  **When** I GET /gateway/session/verify/{token} \
+  **Then** response status is 200
 
-Scenario: Gateway forwards Authorization header when session has accessToken
-  Given a backend service endpoint expecting Authorization header
-  And the gateway session contains a valid accessToken
-  When I call the backend via its host routed through the gateway
-  Then the backend receives "Authorization: Bearer <accessToken>" and responds successfully
+Scenario: Gateway forwards Authorization header when session has accessToken \
+  **Given** a backend service endpoint expecting Authorization header \
+  **And** the gateway session contains a valid accessToken \
+  **When** I call the backend via its host routed through the gateway \
+  **Then** the backend receives "Authorization: Bearer <accessToken>" and responds successfully
 
 ## API endpoints (examples)
 - POST /gateway/login
@@ -111,7 +112,6 @@ Scenario: Gateway forwards Authorization header when session has accessToken
 - **Frontend:** Vaadin (Hilla, React)
 - **Database:** PostgreSQL (with jOOQ)
 - **Session/Cache:** Redis
-- **API Spec:** OpenAPI 3.0
 - **Testing:** JUnit, Testcontainers, Mockk
 
 ## Setup & run (local)
@@ -120,7 +120,7 @@ Scenario: Gateway forwards Authorization header when session has accessToken
    cd service
    docker compose -f docker-compose.yml up -d
    ```
-2. Generate RSA keys and export Base64 env vars:
+2. Generate RSA keys and export Base64 env vars: \
    For example:
    ```bash
    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
@@ -128,28 +128,15 @@ Scenario: Gateway forwards Authorization header when session has accessToken
    export SECURITY_JWT_TOKEN_PRIVATE_KEY_BASE64=$(base64 < private.pem | tr -d '\n')
    export SECURITY_JWT_TOKEN_PUBLIC_KEY_BASE64=$(base64 < public.pem | tr -d '\n')
    ```
-3. Run service:
-   ```bash
-   ./gradlew :service:bootRun
-   ```
-   or run tests:
-   ```bash
-   ./gradlew :service:test
-   ```
-4. Manual verification:
+3. Manual verification:
    - POST /gateway/login, examine response body and Set-Cookie header
    - GET /gateway/session/public-key and /gateway/session/verify/{token}
    - For forwarding test, run a simple HTTP backend and route via gateway host config
 
 ## Deliverables
-1. Passing integration tests for the Gherkin scenarios OR documented manual test results.
-2. Code changes limited to the `service` module (if any). Include concise commit message(s).
-3. Short report (1 page) describing what was changed, how to run tests, and any issues.
-4. Optional: Add a Gatling performance test simulating flows.
-
-
-## Notes & pointers
-- Use `openapi.yaml` for request/response examples.
-- Ensure RSA env vars are set before starting the service.
-- Gateway forwarding behavior is host-based; set Host header accordingly in tests to match configured routes.
+1. Vaadin dashboard supporting the auth flows described.
+2. Stack described above should be implemented.
+2. Forward a example request to a backend service and verify that the Authorization header is forwarded when session has accessToken.
+3. Integration tests covering the Gherkin scenarios, using Testcontainers for dependencies and Mockk for mocking where needed.
+4. Add a Gatling performance test simulating flows.
 

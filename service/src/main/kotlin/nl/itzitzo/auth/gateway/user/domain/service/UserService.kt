@@ -36,6 +36,7 @@ class UserService(
   fun login(
     email: String,
     password: String,
+    sessionParameters: SessionParameters,
   ): UserLoginResult {
     val userByEmail = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserLoginResult.UserNotFound
 
@@ -48,16 +49,40 @@ class UserService(
       return UserLoginResult.UserNotVerified
     }
 
-    val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))
+    return if (sessionParameters.accessToken == null) {
+      val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))
 
-    return UserLoginResult.UserLoginSuccess(
-      UserAuthentication(
-        userId = userByEmail.id,
-        accessToken = accessToken,
-        email = email,
-        refreshToken = "refreshToken", // TODO: implement refresh token logic
-      ),
-    )
+      val authentication =
+        UserAuthentication(
+          userId = userByEmail.id,
+          accessToken = accessToken,
+          email = email,
+          refreshToken = "refreshToken", // TODO: implement refresh token logic
+        )
+
+      sessionParameters.updateSession(
+        authentication.userId,
+        authentication.accessToken,
+        authentication.refreshToken,
+      )
+
+      sessionService
+        .saveSession(sessionParameters)
+        .subscribe() // Save the session asynchronously, to avoid blocking the login process
+
+      UserLoginResult.UserLoginSuccess(authentication)
+    } else {
+      // If the session already has an access token, we can assume the user is already authenticated
+      // and we just need to update the session with the new user information
+      UserLoginResult.UserLoginSuccess(
+        UserAuthentication(
+          userId = userByEmail.id,
+          accessToken = sessionParameters.accessToken!!, // We can safely unwrap here because we checked for null above
+          email = email,
+          refreshToken = "refreshToken", // TODO: implement refresh token logic
+        ),
+      )
+    }
   }
 
   fun signup(

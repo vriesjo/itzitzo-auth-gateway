@@ -29,13 +29,31 @@ class SessionCookieFilter(
         .contains(cookieSettings.name)
     ) {
       sessionService
-        .createSessionCookie(exchange)
-        .then(chain.filter(exchange))
-      // TODO: We should only extend the session cookie expiration.
-      // sessionService.extendSessionCookieExpiration(exchange).then(chain.filter(exchange))
+        .extendSessionCookie(
+          exchange,
+          constructSessionId(exchange),
+        ).doOnError {
+          // TODO: when a session has expired, we should create a new session cookie.
+          //  but this should not be done in the error handler of course.
+          sessionService
+            .createSessionCookie(exchange)
+        }.then(chain.filter(exchange))
     } else {
       sessionService
         .createSessionCookie(exchange)
         .then(chain.filter(exchange))
     }
+
+  private fun constructSessionId(exchange: ServerWebExchange): String {
+    val sessionId =
+      exchange.request.cookies[cookieSettings.name]
+        ?.firstOrNull()
+        ?.value ?: error("Session cookie value not found")
+
+    return if (sessionId.contains("cookie-session:")) {
+      sessionId
+    } else {
+      "cookie-session:$sessionId"
+    }
+  }
 }

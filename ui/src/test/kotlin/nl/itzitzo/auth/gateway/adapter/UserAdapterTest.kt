@@ -128,7 +128,7 @@ class UserAdapterTest {
     // Then
     assertNotNull(result)
     assertEquals(200, result.httpStatus)
-    assertEquals("1", result.sessionDetails?.userId)
+    assertEquals(1, result.sessionDetails?.userId)
     assertEquals(true, result.sessionDetails?.authenticated)
   }
 

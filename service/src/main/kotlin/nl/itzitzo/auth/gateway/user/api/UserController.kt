@@ -52,7 +52,7 @@ class UserController(
   ): ResponseEntity<LoginResponse> {
     val sessionParameters = retrieveSessionParameters(exchange)
 
-    val result = userService.login(authRequest.email, decodeBase64(authRequest.password))
+    val result = userService.login(authRequest.email, decodeBase64(authRequest.password), sessionParameters)
     val status = if (result is UserLoginResult.UserLoginSuccess) 200 else 401
     when (result) {
       is UserLoginResult.UserLoginSuccess ->

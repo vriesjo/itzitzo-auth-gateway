@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.session.service
 
+import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.helper.createSessionDetails
@@ -28,7 +29,7 @@ class SessionService(
   private val publicKeyBase64: String? = null
 
   fun createSessionCookie(exchange: ServerWebExchange): Mono<ResponseCookie> {
-    val sessionDuration = Duration.ofDays(10) // TODO: Make this configurable
+    val sessionDuration = Duration.ofDays(10)
     val cookieValue = UUID.randomUUID().toString()
 
     val sessionCookie = sessionCookieFactory.createSessionCookie(cookieValue, sessionDuration)
@@ -41,16 +42,33 @@ class SessionService(
       .thenReturn(sessionCookie)
   }
 
-  fun extendSessionCookieExpiration(exchange: ServerWebExchange): Mono<ResponseCookie> {
-    val sessionParameters = retrieveSessionParameters(exchange)
-    val sessionDuration = Duration.ofDays(10)
-    val extendedSessionCookie = sessionCookieFactory.createSessionCookie(sessionParameters.cookieValue, sessionDuration)
+  fun extendSessionCookie(
+    exchange: ServerWebExchange,
+    sessionId: String,
+  ): Mono<ResponseCookie> =
+    redisSessionRepository
+      .findById(sessionId)
+      .flatMap { sessionData ->
+        if (sessionData != null) {
+          val session: SessionDetails =
+            redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
 
-    return saveSession(sessionParameters)
-      .thenReturn(extendedSessionCookie)
-      .doOnSuccess { sessionCookie -> exchange.response.addCookie(sessionCookie) }
-      .doOnError { error -> throw IllegalStateException("Failed to extend session", error) }
-  }
+          val sessionCookie = sessionCookieFactory.createSessionCookie(session)
+          exchange.response.addCookie(sessionCookie)
+
+          val sessionParameters = sessionCookie.createSessionParameters()
+          sessionParameters.updateSession(
+            session.userId ?: error("User ID not found in session details"),
+            session.accessToken,
+            session.refreshToken,
+          )
+          sessionParameters.storeSessionParametersAsAttribute(exchange)
+
+          Mono.just(sessionCookie)
+        } else {
+          Mono.error(IllegalStateException("Session not found for sessionId: $sessionId"))
+        }
+      }
 
   fun deleteSessionCookie(exchange: ServerWebExchange) {
     val cookieValue = retrieveSessionParameters(exchange).cookieValue

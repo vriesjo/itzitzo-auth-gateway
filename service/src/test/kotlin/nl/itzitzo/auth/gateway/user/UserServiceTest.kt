@@ -39,7 +39,7 @@ class UserServiceTest {
   @Test
   fun `login returns UserNotFound if user does not exist`() {
     every { userRepository.findUser(any()) } returns null
-    val result = userService.login("notfound@example.com", "password")
+    val result = userService.login("notfound@example.com", "password", mockk())
     assertTrue(result is UserLoginResult.UserNotFound)
   }
 
@@ -54,7 +54,7 @@ class UserServiceTest {
     every { retrieveSessionParameters(any()) } returns mockk()
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns false
-    val result = userService.login("user@example.com", "wrong-password")
+    val result = userService.login("user@example.com", "wrong-password", mockk())
     assertTrue(result is UserLoginResult.UserPasswordInvalid)
   }
 
@@ -71,7 +71,7 @@ class UserServiceTest {
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns true
     every { jwtTokenProvider.createToken("user", any()) } returns "jwt-token"
-    val result = userService.login("user@example.com", encodeBase64("correct-password"))
+    val result = userService.login("user@example.com", encodeBase64("correct-password"), mockk())
     assertTrue(result is UserLoginResult.UserLoginSuccess)
     val auth = (result as UserLoginResult.UserLoginSuccess).authentication
     assertEquals(42, auth.userId)

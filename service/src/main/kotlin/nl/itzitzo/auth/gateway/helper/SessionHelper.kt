@@ -10,7 +10,7 @@ import java.util.UUID
 fun SessionParameters.createSessionDetails() =
   SessionDetails(
     sessionKey = "$cookieName:$cookieValue",
-    userId = userId.toString(),
+    userId = userId,
     authenticated = accessToken != null,
     accessToken = accessToken,
     csrfToken = csrfToken,

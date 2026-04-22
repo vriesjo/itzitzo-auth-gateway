@@ -27,7 +27,10 @@ class SessionRedisRepository(
   /**
    * Retrieve a session from Redis
    */
-  fun findById(sessionKey: String): Mono<String> = redisTemplate.opsForValue().get(getKey(sessionKey))
+  fun findById(sessionKey: String): Mono<String> =
+    redisTemplate.opsForValue().get(
+      getKey(sessionKey),
+    )
 
   /**
    * Delete a session from Redis

@@ -32,10 +32,6 @@ export default function UserSignup({user, onSubmit}: UserSignupProps) {
         },
     });
 
-    // if (done) {
-    //     return <h1>Thank you for signing up!</h1>;
-    // }
-
     return (
         /* Use a div instead of a form to avoid browser default submit behavior */
         // Use Tailwind spacing and a responsive left padding to avoid overlapping the AppLayout drawer
