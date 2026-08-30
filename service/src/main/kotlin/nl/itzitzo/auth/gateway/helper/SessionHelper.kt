@@ -13,6 +13,7 @@ fun SessionParameters.createSessionDetails() =
     userId = userId,
     authenticated = accessToken != null,
     accessToken = accessToken,
+    refreshToken = refreshToken,
     csrfToken = csrfToken,
     sessionCookieExpiresAt = cookieExpiresAt,
   )

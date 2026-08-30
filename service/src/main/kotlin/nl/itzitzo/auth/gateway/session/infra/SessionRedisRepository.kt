@@ -12,7 +12,6 @@ class SessionRedisRepository(
 ) {
   companion object {
     private const val KEY_PREFIX = "session:"
-    private const val DEFAULT_TTL_SECONDS = 864000L // 10 days
   }
 
   /**
@@ -21,7 +20,7 @@ class SessionRedisRepository(
   fun save(
     sessionKey: String,
     sessionData: String,
-    ttl: Duration = Duration.ofSeconds(DEFAULT_TTL_SECONDS),
+    ttl: Duration,
   ): Mono<Boolean> = redisTemplate.opsForValue().set(getKey(sessionKey), sessionData, ttl)
 
   /**

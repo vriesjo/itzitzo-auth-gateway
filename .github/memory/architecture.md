@@ -9,7 +9,6 @@ and finally being able to forwarding requests to downstream services including a
 - **Frontend:** Vaadin (Hilla, React)
 - **Database:** PostgreSQL (with jOOQ)
 - **Session/Cache:** Redis
-- **API Spec:** OpenAPI 3.0
 - **Testing:** JUnit, Testcontainers, Mockk
 - **Build:** Gradle
 
@@ -29,8 +28,16 @@ Example: `GatewayForwardFilter` adds an Authorization header to forwarded reques
 
 ### Session management
 
-Sessions are managed by cookies and stored in Redis. When a user logs in, a session is created in Redis with a unique session ID, 
-and a secure cookie containing that session ID is set in the user's browser.
+Sessions are managed by cookies and stored in Redis with sessionId used as the key. A secure cookie containing that session ID is set in the user's browser.
+
+This way the frontend never sees the AccessToken.
+
+**Step 1**: The user logs in. S session is created in Redis with a unique session ID \
+**Step 2**: The server gets the AccessToken but keeps it in a secure database/cache (Redis). \
+**Step 3**: The server sends a Session ID to the user in a Secure; HttpOnly cookie. \
+**Step 4**: For every request, the server sees the Session ID, looks up the AccessToken in the DB, and attaches it to the Authorization header before talking to the Database or Microservices. 
+
+This is High Security. It protects the token from XSS and keeps the client "dumb" about sensitive credentials.
 
 Once the browser is closed the session cookie will be deleted, but the session data in Redis will remain 
 until it expires based on the configured TTL (Time To Live).

@@ -6,6 +6,7 @@ import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
+import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider.TokenType
 import nl.itzitzo.auth.gateway.jwt.checkPassword
 import nl.itzitzo.auth.gateway.session.service.SessionService
 import nl.itzitzo.auth.gateway.user.api.model.EmailUserQuery
@@ -45,19 +46,21 @@ class UserService(
     }
 
     if (userByEmail.verified == false) {
-      // Might consider for security reasons, we don't want to reveal that the user exists but is not verified
       return UserLoginResult.UserNotVerified
     }
 
     return if (sessionParameters.accessToken == null) {
-      val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))
+      val accessToken =
+        jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"), TokenType.ACCESS)
+      val refreshToken =
+        jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"), TokenType.REFRESH)
 
       val authentication =
         UserAuthentication(
           userId = userByEmail.id,
           accessToken = accessToken,
           email = email,
-          refreshToken = "refreshToken", // TODO: implement refresh token logic
+          refreshToken = refreshToken,
         )
 
       sessionParameters.updateSession(
@@ -77,9 +80,13 @@ class UserService(
       UserLoginResult.UserLoginSuccess(
         UserAuthentication(
           userId = userByEmail.id,
-          accessToken = sessionParameters.accessToken!!, // We can safely unwrap here because we checked for null above
+          accessToken =
+            sessionParameters.accessToken
+              ?: error("Access token not found in session parameters, but should be present at this point"),
           email = email,
-          refreshToken = "refreshToken", // TODO: implement refresh token logic
+          refreshToken =
+            sessionParameters.refreshToken
+              ?: error("Refresh token not found in session parameters, but should be present if access token is present"),
         ),
       )
     }

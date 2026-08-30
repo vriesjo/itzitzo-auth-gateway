@@ -164,7 +164,11 @@ SPRING_PROFILES_ACTIVE=dev ./gradlew :service:bootRun
 ./gradlew :ui:bootRun
 ```
 
+How to get into the redis container:
 
+```bash
+  docker exec -it 26be7a4999a2_itzitzo_redis redis-cli
+```
 
 
 

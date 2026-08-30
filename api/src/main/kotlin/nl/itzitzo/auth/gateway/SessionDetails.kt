@@ -13,5 +13,5 @@ data class SessionDetails(
   val refreshToken: String? = null,
   val csrfToken: String,
   @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSZ")
-  val sessionCookieExpiresAt: ZonedDateTime? = null,
+  val sessionCookieExpiresAt: ZonedDateTime,
 )

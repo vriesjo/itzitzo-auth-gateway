@@ -51,7 +51,7 @@ class RedisSessionRepositoryTest {
     every { valueOps.set("session:$sessionKey", sessionData, defaultTtl) } returns Mono.just(true)
 
     StepVerifier
-      .create(repository.save(sessionKey, sessionData))
+      .create(repository.save(sessionKey, sessionData, Duration.ofSeconds(10)))
       .expectNext(true)
       .verifyComplete()
   }

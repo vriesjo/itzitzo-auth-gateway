@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.session.service
 
+import com.example.jooq.generated.tables.Users
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
@@ -17,13 +18,17 @@ import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange
 import reactor.core.publisher.Mono
 import java.time.Duration
+import java.time.ZonedDateTime
 import java.util.UUID
+import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
+import nl.itzitzo.auth.gateway.user.domain.service.UserService
 
 @Component
 class SessionService(
   private val sessionCookieFactory: SessionCookieFactory,
   private val redisSessionRepository: SessionRedisRepository,
   private val jwtTokenProvider: JwtTokenProvider,
+  private val userRepository: UserRepository
 ) {
   @Value("\${security.jwt.token.public-key-base64:}")
   private val publicKeyBase64: String? = null
@@ -62,6 +67,7 @@ class SessionService(
             session.accessToken,
             session.refreshToken,
           )
+          sessionParameters.rotateTokens()
           sessionParameters.storeSessionParametersAsAttribute(exchange)
 
           Mono.just(sessionCookie)
@@ -69,6 +75,28 @@ class SessionService(
           Mono.error(IllegalStateException("Session not found for sessionId: $sessionId"))
         }
       }
+
+  fun SessionParameters.rotateTokens() {
+    val isValidAccessToken = jwtTokenProvider.validateToken(accessToken ?: "no-token")
+    val isValidRefreshToken = jwtTokenProvider.validateToken(refreshToken ?: "no-token")
+
+    if (!isValidAccessToken && isValidRefreshToken) {
+      val userName =  userRepository.findUser(Users.USERS.ID.eq(userId))?.username ?: error("User not found for userId: ${userId!!}")
+      val newAccessToken =
+        jwtTokenProvider.createToken(
+          userName,
+          mapOf("auth" to "ROLE_USER"),
+          JwtTokenProvider.TokenType.ACCESS,
+        )
+      updateSession(
+        userId!!,
+        newAccessToken,
+        refreshToken!!,
+      )
+    } else if (!isValidAccessToken) {
+      invalidateSession()
+    }
+  }
 
   fun deleteSessionCookie(exchange: ServerWebExchange) {
     val cookieValue = retrieveSessionParameters(exchange).cookieValue
@@ -81,6 +109,8 @@ class SessionService(
     return redisSessionRepository.save(
       sessionDetails.sessionKey,
       redisJacksonObjectMapper.writeValueAsString(sessionDetails),
+      ttl =
+        sessionDetails.sessionCookieExpiresAt.let { Duration.between(ZonedDateTime.now().minusSeconds(10), it) },
     )
   }
 

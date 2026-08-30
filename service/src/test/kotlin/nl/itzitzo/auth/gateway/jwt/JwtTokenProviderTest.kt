@@ -3,6 +3,7 @@ package nl.itzitzo.auth.gateway.jwt
 import io.jsonwebtoken.Jwts
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider.TokenType
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.security.KeyPairGenerator
@@ -18,12 +19,13 @@ class JwtTokenProviderTest {
           keyPair.private.encoded,
         ),
         Base64.getEncoder().encodeToString(keyPair.public.encoded),
-        3600000L,
+        24L,
+        10L,
       )
 
     val userName = "testuser"
     val userRoles = mapOf("auth" to "ROLE_USER")
-    val token = provider.createToken(userName, userRoles)
+    val token = provider.createToken(userName, userRoles, TokenType.ACCESS)
 
     assertNotNull(token)
     token.shouldNotBeNull()
@@ -52,10 +54,11 @@ class JwtTokenProviderTest {
       JwtTokenProvider(
         Base64.getEncoder().encodeToString(keyPair.private.encoded),
         Base64.getEncoder().encodeToString(keyPair.public.encoded),
-        3600000L,
+        24L,
+        10L,
       )
 
-    val token = provider.createToken("testuser", mapOf("auth" to "ROLE_USER"))
+    val token = provider.createToken("testuser", mapOf("auth" to "ROLE_USER"), TokenType.ACCESS)
 
     provider.validateToken(token) shouldBe true
   }

@@ -70,7 +70,7 @@ class UserServiceTest {
     every { retrieveSessionParameters(any()) } returns mockk()
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns true
-    every { jwtTokenProvider.createToken("user", any()) } returns "jwt-token"
+    every { jwtTokenProvider.createToken("user", any(), any()) } returns "jwt-token"
     val result = userService.login("user@example.com", encodeBase64("correct-password"), mockk())
     assertTrue(result is UserLoginResult.UserLoginSuccess)
     val auth = (result as UserLoginResult.UserLoginSuccess).authentication
