@@ -41,15 +41,16 @@ Tell us what is the current active context for the agent. This should include:
 - Reviewed the requirements, issue plan, active context, architecture, scenarios, lessons, relevant persistence source, tests, configuration, and current worktree changes.
 - Recreated the feature issue document after it was no longer present in the worktree.
 - Set the feature status to In-progress and updated this active context before code changes, following the root `AGENTS.md` pre-execution steps.
+- Refactored the `UserRepository` contract and `UserQuery` types to persistence-neutral models and query types.
+- Implemented both `UserJooqRepository` and `UserHibernateRepository` adapters over the same operations (create, delete, verify, lookup, filtering, count, pagination) and wired runtime selection with `user.repository.type` defaulting to `jooq`.
+- Added adapter behavior tests (jOOQ and Hibernate slices) and repository-selection property tests including invalid value failure behavior.
 
 ### Next possible steps (suggestions)
-- Replace jOOQ-specific port and query types with persistence-neutral types and update the current jOOQ adapter and service callers.
-- Add the Hibernate/JPA adapter and runtime implementation selection with focused tests.
-- Update architecture, scenarios, issue implementation details, and verify the completed behavior.
+- Resolve unrelated baseline test failures (`GatewayForwardFilterIntegrationTest`, `RedisSessionRepositoryTest`) before broad green builds.
 
 ## Feature: Switchable User Repository Implementations
 
-- Status: In-progress
+- Status: Done
 - Priority: P1
 - Context: The service currently relies on a jOOQ-backed user repository. Supporting a Hibernate/JPA implementation will allow the persistence technology to be selected through runtime configuration, while keeping application services independent of either persistence framework.
 

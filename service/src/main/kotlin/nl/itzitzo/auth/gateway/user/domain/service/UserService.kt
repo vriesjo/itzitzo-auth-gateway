@@ -1,6 +1,5 @@
 package nl.itzitzo.auth.gateway.user.domain.service
 
-import com.example.jooq.generated.tables.Users
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
@@ -39,7 +38,7 @@ class UserService(
     password: String,
     sessionParameters: SessionParameters,
   ): UserLoginResult {
-    val userByEmail = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserLoginResult.UserNotFound
+    val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return UserLoginResult.UserNotFound
 
     if (!checkPassword(password, userByEmail.password)) {
       return UserLoginResult.UserPasswordInvalid
@@ -107,7 +106,7 @@ class UserService(
     email: String,
     password: String,
   ): UserVerifyResult {
-    val user = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserVerifyResult.UserVerifyFailed
+    val user = userRepository.findUser(EmailUserQuery(email)) ?: return UserVerifyResult.UserVerifyFailed
 
     if (!checkPassword(password, user.password)) {
       return UserVerifyResult.UserVerifyFailed
@@ -146,36 +145,12 @@ class UserService(
   }
 
   fun findUsersByQuery(query: UserQuery): List<UserResponse> =
-    when (query) {
-      is VerifiedUserQuery -> {
-        userRepository.findUsersByQuery(query).map { record ->
-          UserResponse(
-            userId = record.id,
-            email = record.email,
-            verified = record.verified,
-          )
-        }
-      }
-
-      is EmailUserQuery -> {
-        userRepository.findUsersByQuery(query).map { record ->
-          UserResponse(
-            userId = record.id,
-            email = record.email,
-            verified = record.verified,
-          )
-        }
-      }
-
-      else -> {
-        userRepository.findUsersByQuery(query).map { record ->
-          UserResponse(
-            userId = record.id,
-            email = record.email,
-            verified = record.verified,
-          )
-        }
-      }
+    userRepository.findUsersByQuery(query).map { user ->
+      UserResponse(
+        userId = user.id,
+        email = user.email,
+        verified = user.verified ?: false,
+      )
     }
 
   fun count(query: UserQuery): Int = userRepository.count(query)

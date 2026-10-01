@@ -1,6 +1,5 @@
 package nl.itzitzo.auth.gateway.session.service
 
-import com.example.jooq.generated.tables.Users
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
@@ -11,7 +10,9 @@ import nl.itzitzo.auth.gateway.helper.storeSessionParametersAsAttribute
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
 import nl.itzitzo.auth.gateway.session.factory.SessionCookieFactory
 import nl.itzitzo.auth.gateway.session.infra.SessionRedisRepository
+import nl.itzitzo.auth.gateway.user.api.model.UserIdQuery
 import nl.itzitzo.auth.gateway.user.domain.VerifyTokenResult
+import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Component
@@ -20,15 +21,13 @@ import reactor.core.publisher.Mono
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.UUID
-import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
-import nl.itzitzo.auth.gateway.user.domain.service.UserService
 
 @Component
 class SessionService(
   private val sessionCookieFactory: SessionCookieFactory,
   private val redisSessionRepository: SessionRedisRepository,
   private val jwtTokenProvider: JwtTokenProvider,
-  private val userRepository: UserRepository
+  private val userRepository: UserRepository,
 ) {
   @Value("\${security.jwt.token.public-key-base64:}")
   private val publicKeyBase64: String? = null
@@ -81,7 +80,9 @@ class SessionService(
     val isValidRefreshToken = jwtTokenProvider.validateToken(refreshToken ?: "no-token")
 
     if (!isValidAccessToken && isValidRefreshToken) {
-      val userName =  userRepository.findUser(Users.USERS.ID.eq(userId))?.username ?: error("User not found for userId: ${userId!!}")
+      val userName =
+        userRepository.findUser(UserIdQuery(userId ?: error("User id is missing in session")))?.username
+          ?: error("User not found for userId: ${userId!!}")
       val newAccessToken =
         jwtTokenProvider.createToken(
           userName,

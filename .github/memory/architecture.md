@@ -7,7 +7,7 @@ and finally being able to forwarding requests to downstream services including a
 ## Stack
 - **Backend:** Spring Boot (Kotlin)
 - **Frontend:** Vaadin (Hilla, React)
-- **Database:** PostgreSQL (with jOOQ)
+- **Database:** PostgreSQL (runtime-selectable jOOQ or Hibernate/JPA adapters)
 - **Session/Cache:** Redis
 - **Testing:** JUnit, Testcontainers, Mockk
 - **Build:** Gradle
@@ -104,6 +104,7 @@ In preserved order, the following WebFilters are executed:
 - **Singleton:** Spring beans are singletons by default, ensuring one instance per application context.
 - **Factory:** jOOQ and WebClient use builder/factory patterns for instantiation.
 - **Adapter:** UserAdapter integrates with external user services, abstracting implementation details.
+- **Adapter Selection by Configuration:** `user.repository.type` selects either `jooq` (default) or `hibernate`; unsupported values fail startup clearly.
 - **Filter:** GatewayForwardFilter implements request filtering and header manipulation in the gateway.
 - **Configuration/Properties:** Externalized configuration using YAML and @ConfigurationProperties for environment flexibility.
 - **Asymmetric JWT signing:** Access tokens are signed with an RSA private key (RS256) and validated with the paired RSA public key; only the public key is exposed through `/gateway/session/public-key`.
@@ -257,9 +258,9 @@ sequenceDiagram
 
 ### Database 
 
-***PostgreSQL with jOOQ repositories***
+***PostgreSQL with switchable repositories***
 - All user data is stored in PostgreSQL.
-- jOOQ is used for type-safe SQL queries and schema management.
+- jOOQ and Hibernate/JPA adapters both implement the same `UserRepository` contract, selected at runtime via `user.repository.type` (default `jooq`).
 - UserRepository handles all user CRUD operations.
 
 ***Redis for caching and session management***

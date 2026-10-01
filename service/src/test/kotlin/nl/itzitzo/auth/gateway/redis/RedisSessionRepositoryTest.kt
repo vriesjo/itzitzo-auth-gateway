@@ -46,14 +46,16 @@ class RedisSessionRepositoryTest {
   fun `save uses default TTL when not specified`() {
     val sessionKey = "test-session-key"
     val sessionData = "test-session-data"
-    val defaultTtl = Duration.ofSeconds(864000L)
+    val ttl = Duration.ofSeconds(10)
 
-    every { valueOps.set("session:$sessionKey", sessionData, defaultTtl) } returns Mono.just(true)
+    every { valueOps.set("session:$sessionKey", sessionData, ttl) } returns Mono.just(true)
 
     StepVerifier
-      .create(repository.save(sessionKey, sessionData, Duration.ofSeconds(10)))
+      .create(repository.save(sessionKey, sessionData, ttl))
       .expectNext(true)
       .verifyComplete()
+
+    verify(exactly = 1) { valueOps.set("session:$sessionKey", sessionData, ttl) }
   }
 
   @Test

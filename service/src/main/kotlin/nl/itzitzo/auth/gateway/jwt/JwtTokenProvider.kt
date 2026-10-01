@@ -50,11 +50,11 @@ class JwtTokenProvider(
     tokenType: TokenType,
   ): String {
     val now = System.currentTimeMillis()
-    val expiration = when (tokenType) {
-//      TokenType.ACCESS -> java.util.Date.from(ZonedDateTime.now().plusHours(validityAccessTokenInHours).toInstant())
-      TokenType.ACCESS -> java.util.Date.from(ZonedDateTime.now().plusSeconds(10).toInstant())
-      TokenType.REFRESH -> java.util.Date.from(ZonedDateTime.now().plusHours(validityRefreshTokenInDays).toInstant())
-    }
+    val expiration =
+      when (tokenType) {
+        TokenType.ACCESS -> java.util.Date.from(ZonedDateTime.now().plusSeconds(10).toInstant())
+        TokenType.REFRESH -> java.util.Date.from(ZonedDateTime.now().plusHours(validityRefreshTokenInDays).toInstant())
+      }
     val claims = mapOf("roles" to userRoles)
     return Jwts
       .builder()

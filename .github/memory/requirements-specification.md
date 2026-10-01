@@ -62,7 +62,7 @@ Not yet
 
 ## Feature: Switchable User Repository Implementations
 
-- Status: In-progress
+- Status: Done
 - Priority: P1
 - Context: The service currently relies on a jOOQ-backed user repository. Supporting a Hibernate/JPA implementation will allow the persistence technology to be selected through runtime configuration, while keeping application services independent of either persistence framework.
 
@@ -138,4 +138,3 @@ threshold violations. Add Tekton task or GitHub Action referencing performance G
 ## Non-Functional Requirements (NFR)
 
 Not yet
-

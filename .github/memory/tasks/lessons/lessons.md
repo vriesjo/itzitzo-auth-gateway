@@ -6,3 +6,4 @@
 - Keep auth performance feeders idempotent by generating unique emails per virtual user to avoid sign-up collisions under load.
 - Memory specifications may contain repeated feature headings; verify the new feature is appended in the intended location using uniquely anchored context.
 - For repeatable feature-spec drafting, use `.github/skills/feature-specification/SKILL.md` and keep requirements and issue-file content synchronized before any implementation starts.
+- For Hibernate entities in this repo, provide an explicit no-arg constructor (or equivalent) so JPA can instantiate entities during adapter-backed tests and runtime operations.
