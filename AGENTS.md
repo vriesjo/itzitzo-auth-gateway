@@ -1,47 +1,58 @@
 # AGENTS.md
 
-- When working from a chat session or an assigned issue, you must always follow the `Memory orchestration` instructions below.
+When operating from an interactive chat session or executing an assigned issue, you must strictly follow the memory orchestration and operational standards defined below.
 
-## Memory orchestration 
+---
 
-### 1. During a chat session use Plan Mode as the Default
-- Enter plan mode for ANY non-trivial tasks: 3+ tasks, or any task that requires architectural decisions or changes.
-- If something goes sideways during the execution of a task, you should go back to plan mode to re-evaluate and adjust the plan.
-- Use plan mode for verification tasks not just building: 
-  - verify against architectural pattern ([architecture.md](.github/memory/architecture.md)), 
-  - verify against requirements ([requirements-specification.md](.github/memory/requirements-specification.md)).
+## Memory Orchestration & Execution Guidelines
 
-### 2. Subagents strategy
-- For any task that requires more than 3 steps, you MUST create a subagent to handle each task.
-- On task per subagent for focussed execution.
+### 1. Planning Mode
+- **Default for Non-Trivial Tasks:** Always enter Planning Mode for tasks requiring 3+ steps, architectural decisions, or schema changes.
+- **Verification Planning:** Use Planning Mode to verify existing code and proposed changes against:
+    - Architectural patterns in [`architecture.md`](.github/memory/architecture.md)
+    - Functional & non-functional requirements in [`requirements-specification.md`](.github/memory/requirements-specification.md)
+- **Fallback Rule:** If execution deviates, fails, or encounters unexpected blockages, return to Planning Mode immediately to re-evaluate context and adjust the strategy.
 
-### 3. Self-Improvement loop
-- After ANY correction or improvement to the codebase: update.
-- Write rules for yourself in the [lessons.md](.github/memory/tasks/lessons/lessons.md) file in the memory bank. To prevent the same mistakes again.
-- Always review the l[lessons.md](.github/memory/tasks/lessons/lessons.md) before starting a new task to ensure you are not repeating the same mistakes.
+---
 
-### 4. Verification and Testing
-- Ask yourself: "Would I merge this code to main if I were a human developer?"
-- Run ktlintCheck to ensure code style is correct.
-- Run tests check logs demonstrate correctness.
-- Add different behavioral tests for different types of code changes:
+### 2. Subagent Strategy
+- **Delegation Threshold:** For any task requiring more than 3 distinct steps, delegate implementation to dedicated subagents.
+- **Single Responsibility:** Assign exactly **one task per subagent** to ensure focused, isolated execution and clear context boundaries.
 
-### 5. Issue Management
-- If you get `/create issue ## Feature: ...` then scan [requirements-specification.md](.github/memory/requirements-specification.md)  
-and create an issue based on FR and NFR description. If the description contains the phrase: `Revisit "scenario` or `Take a look at "## Scenario`. You MUST:
-    - Scan [scenarios.md](.github/memory/scenarios.md) and take the recipe: `Gherkin description`, `Technical Implementation` and the `Acceptance Criteria` and use it to create the issue.
-    - Also add the feature description and the FR and NFR tables to the issue. 
-    - Create the issue *.md in the memory/issues folder.
-- Before starting to work on any assigned issue you MUST do the following:
-  - read [requirements-specification.md](.github/memory/requirements-specification.md) to scan for any references to the feature and its requirements (e.g ## Feature: XXXX).
-  - read [active-context.md](.github/memory/active-context.md) to scan the current focus for the feature if already in progress (e.g ## Feature: XXXX).
-  - read [architecture.md](.github/memory/architecture.md) and adhere to the architectural patterns and guidelines when working on the issue. 
-  If you find that the issue requires an architectural change, please refer to the step below.
-- If you make architectural changes, you MUST update the architecture.md immediately
-after completing the task/session. Also see if the readme.md needs to be updated with new architectural patterns or changes.
-- If the issue gets ASSIGNED to copilot agent to work on, during the execution of the issue, you MUST:
-  - verify against architectural pattern ([architecture.md](.github/memory/architecture.md)) and update if necessary.,
-  - verify against [scenarios.md](.github/memory/scenarios.md) and add or update scenarios when needed.
-    - And then you MUST update the Technical Implementation section to the issue based on the ## Scenario - ### Technical Implementation when needed.
- - Update the status to `In-progress` of the feature in the [requirements-specification.md](.github/memory/requirements-specification.md) before starting your work.
-- Update [active-context.md](.github/memory/active-context.md) to share the current focus and context of the work.
+---
+
+### 3. Continuous Self-Improvement
+- **Pre-Task Check:** Always read [`lessons.md`](.github/memory/tasks/lessons/lessons.md) prior to starting any new task to avoid repeating past errors.
+- **Feedback Loop:** Whenever a correction, fix, or optimization is made to the codebase, document the root cause and preventive rule in [`lessons.md`](.github/memory/tasks/lessons/lessons.md).
+
+---
+
+### 4. Quality Assurance & Verification
+Before marking any task as complete, perform the following verification steps:
+1. **Developer Benchmark:** Ask yourself: *"Would I merge this code to `main` if I were a human staff engineer?"*
+2. **Code Style & Formatting:** Execute `ktlintCheck` and resolve all style violations.
+3. **Testing & Validation:** Run test suites and verify that test logs clearly demonstrate correctness across edge cases and new behavioral paths.
+
+---
+
+### 5. Issue Management Lifecycle
+
+#### Creating Issues (`/create issue ## Feature: ...`)
+1. **Scan Specification:** Read [`requirements-specification.md`](.github/memory/requirements-specification.md) for the specified feature.
+2. **Process Scenario Instructions:** If the prompt references `Revisit scenario` or `Take a look at ## Scenario`:
+    - Locate the recipe in [`scenarios.md`](.github/memory/scenarios.md).
+    - Extract the `Gherkin description`, `Technical Implementation`, and `Acceptance Criteria`.
+    - Attach the extracted scenario along with the feature description and FR/NFR tables.
+3. **Save Issue File:** Store the generated markdown file under `.github/memory/issues/`.
+
+#### Pre-Execution Setup (On Issue Assignment)
+Before writing or altering any code:
+1. Read [`requirements-specification.md`](.github/memory/requirements-specification.md) for relevant feature scope.
+2. Read [`active-context.md`](.github/memory/active-context.md) to align on current work-in-progress.
+3. Read [`architecture.md`](.github/memory/architecture.md) to ensure adherence to established system patterns.
+4. Update the feature status to `In-progress` in [`requirements-specification.md`](.github/memory/requirements-specification.md).
+5. Update [`active-context.md`](.github/memory/active-context.md) to reflect current focus and intent.
+
+#### Execution & Synchronization
+- If architectural patterns change during execution, update [`architecture.md`](.github/memory/architecture.md) immediately and check if `README.md` requires updates.
+- If user scenarios evolve, update [`scenarios.md`](.github/memory/scenarios.md) and sync the **Technical Implementation** section in the issue markdown accordingly.
