@@ -26,7 +26,12 @@ subprojects {
     }
 
     ktlint {
-        disabledRules = ["import-ordering"]
+        version = "1.8.0"
+        try {
+            disabledRules = ["import-ordering"]
+        } catch (ignored) {
+            // plugin version may not support disabledRules; ignore
+        }
     }
 }
 
@@ -66,7 +71,7 @@ project(":ui") {
     bootRun {
         def args = []
         args.add("-Xdebug")
-        args.add("-Dserver.port=${project.findProperty("serverPort") ?: "8080"}")
+        args.add("-Dserver.port=${project.findProperty("serverPort") ?: "7070"}")
         args.add("-Xrunjdwp:transport=dt_socket,server=y,suspend=n,address=${project.rootProject.gradle.startParameter.systemPropertiesArgs['debugPort'] ?: 5005}")
         if (project.rootProject.gradle.startParameter.systemPropertiesArgs['profiles']) {
             args.add("-Dspring.profiles.active=${project.rootProject.gradle.startParameter.systemPropertiesArgs['profiles']}")

@@ -55,16 +55,25 @@ class UserController(
     val result = userService.login(authRequest.email, decodeBase64(authRequest.password), sessionParameters)
     val status = if (result is UserLoginResult.UserLoginSuccess) 200 else 401
     when (result) {
-      is UserLoginResult.UserLoginSuccess ->
+      is UserLoginResult.UserLoginSuccess -> {
         sessionParameters.updateSession(
           result.authentication.userId,
           result.authentication.accessToken,
           result.authentication.refreshToken,
         )
+      }
 
-      is UserLoginResult.UserNotFound -> sessionParameters.invalidateSession()
-      is UserLoginResult.UserPasswordInvalid -> sessionParameters.invalidateSession()
-      is UserLoginResult.UserNotVerified -> sessionParameters.invalidateSession()
+      is UserLoginResult.UserNotFound -> {
+        sessionParameters.invalidateSession()
+      }
+
+      is UserLoginResult.UserPasswordInvalid -> {
+        sessionParameters.invalidateSession()
+      }
+
+      is UserLoginResult.UserNotVerified -> {
+        sessionParameters.invalidateSession()
+      }
     }
 
     sessionParameters.storeSessionParametersAsAttribute(exchange)

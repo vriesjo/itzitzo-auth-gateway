@@ -120,11 +120,26 @@ class UserJooqRepository(
 
 private fun UserQuery.toCondition(): Condition =
   when (this) {
-    is VerifiedUserQuery -> Users.USERS.VERIFIED.eq(isVerified)
-    is EmailUserQuery -> Users.USERS.EMAIL.eq(email)
-    is UserIdQuery -> Users.USERS.ID.eq(userId)
-    is CreatedAfterQuery -> Users.USERS.CREATED_AT.greaterThan(date)
-    is EmailLikeQuery -> Users.USERS.EMAIL.like("%$emailPattern%")
+    is VerifiedUserQuery -> {
+      Users.USERS.VERIFIED.eq(isVerified)
+    }
+
+    is EmailUserQuery -> {
+      Users.USERS.EMAIL.eq(email)
+    }
+
+    is UserIdQuery -> {
+      Users.USERS.ID.eq(userId)
+    }
+
+    is CreatedAfterQuery -> {
+      Users.USERS.CREATED_AT.greaterThan(date)
+    }
+
+    is EmailLikeQuery -> {
+      Users.USERS.EMAIL.like("%$emailPattern%")
+    }
+
     is CompositeQuery -> {
       val conditions = queries.map { it.toCondition() }
       if (conditions.isEmpty()) {

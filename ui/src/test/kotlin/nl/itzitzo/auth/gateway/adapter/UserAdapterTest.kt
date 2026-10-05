@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.adapter
 
+import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.config.UserClientProperties
 import okhttp3.mockwebserver.MockResponse
@@ -163,6 +164,22 @@ class UserAdapterTest {
 //    assertEquals(200, result.status)
 //    assertEquals("SignupSuccess", result.code)
   }
+
+  @Test
+  fun `verify should complete asynchronously`() =
+    runBlocking {
+      mockWebServer.enqueue(
+        MockResponse()
+          .setResponseCode(200),
+      )
+
+      val result = userAdapter.verify(AuthRequest("test@example.com", "password"))
+
+      assertEquals(null, result)
+      val request = mockWebServer.takeRequest()
+      assertEquals("POST", request.method)
+      assertEquals("/gateway/verify", request.path)
+    }
 
   @Test
   fun `logout should complete successfully`() {

@@ -8,23 +8,20 @@ buildscript {
 plugins {
     id "org.jetbrains.kotlin.jvm" version "${kotlinVersion}" apply false
     id "org.jetbrains.kotlin.plugin.spring" version "${kotlinVersion}" apply false
-    id "org.jlleitschuh.gradle.ktlint" version "12.3.0"
+    id "org.jlleitschuh.gradle.ktlint" version "13.1.0"
     id "org.springframework.boot" version "${springBootVersion}"
     id "io.spring.dependency-management" version "1.1.7"
-    id "com.vaadin" version "24.5.0" apply false
+    id "com.vaadin" version "24.10.10" apply false
     id "org.flywaydb.flyway" version "11.11.1"
 //    id 'nu.studer.jooq' version '8.2.1'
     id("org.jooq.jooq-codegen-gradle") version "3.19.18"
 //    id "com.github.johnrengelman.shadow" version "8.1.1"
 }
 
-apply from: 'template-setup.gradle'
+// Ensure Spring Boot's managed Kotlin version is overridden project-wide
+project.ext['kotlin.version'] = "2.2.0"
 
-subprojects {
-    ktlint {
-        version.set("1.6.0")
-    }
-}
+apply from: 'template-setup.gradle'
 
 project(":api") {
     dependencies {
@@ -52,6 +49,7 @@ project(":ui") {
 
         implementation 'org.jetbrains.kotlin:kotlin-reflect'
         implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8'
+        implementation "org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.7.3"
         implementation 'com.fasterxml.jackson.module:jackson-module-kotlin'
 
         testImplementation 'junit:junit:4.13.2'

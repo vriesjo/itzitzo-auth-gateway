@@ -122,11 +122,26 @@ private fun UserQuery.toPredicate(
   root: jakarta.persistence.criteria.Root<UserJpaEntity>,
 ): Predicate =
   when (this) {
-    is VerifiedUserQuery -> cb.equal(root.get<Boolean>("verified"), isVerified)
-    is EmailUserQuery -> cb.equal(root.get<String>("email"), email)
-    is UserIdQuery -> cb.equal(root.get<Int>("id"), userId)
-    is CreatedAfterQuery -> cb.greaterThan(root.get("createdAt"), date)
-    is EmailLikeQuery -> cb.like(root.get("email"), "%$emailPattern%")
+    is VerifiedUserQuery -> {
+      cb.equal(root.get<Boolean>("verified"), isVerified)
+    }
+
+    is EmailUserQuery -> {
+      cb.equal(root.get<String>("email"), email)
+    }
+
+    is UserIdQuery -> {
+      cb.equal(root.get<Int>("id"), userId)
+    }
+
+    is CreatedAfterQuery -> {
+      cb.greaterThan(root.get("createdAt"), date)
+    }
+
+    is EmailLikeQuery -> {
+      cb.like(root.get("email"), "%$emailPattern%")
+    }
+
     is CompositeQuery -> {
       val predicates = queries.map { it.toPredicate(cb, root) }.toTypedArray()
       when (operator) {
