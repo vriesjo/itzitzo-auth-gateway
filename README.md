@@ -5,15 +5,19 @@ JWTs are often used for authentication and authorization in web applications.
 
 A JWT is a string composed of three parts, separated by dots (.). These parts are the header, the payload, and the signature.
 
-1. Header: The header is a JSON object that specifies the token's type (which is always JWT) and the signing algorithm used (such as HMAC SHA256 or RSA). 
-This JSON object is then Base64Url encoded to form the first part of the JWT.
-2. Payload: The payload is another JSON object that contains the claims. Claims are statements about an entity (typically, the user) and additional data.
+1. **Header:** The header is a JSON object that specifies the token's type (which is always JWT) and the signing algorithm used (such as HMAC SHA256 or RSA). 
+   This JSON object is then Base64Url encoded to form the first part of the JWT.
+
+2. **Payload:** The payload is another JSON object that contains the claims. Claims are statements about an entity (typically, the user) and additional data.
    - Registered claims: Pre-defined claims that are not mandatory but are recommended (e.g., iss for issuer, exp for expiration time).
    - Public claims: These are custom claims defined by those using JWTs.
    - Private claims: Custom claims created to share information between parties that agree on using them.
    The payload is also Base64Url encoded to form the second part of the JWT.
-3. Signature: To create the signature, you take the encoded header, the encoded payload, a secret key, and the algorithm specified in the header. 
-You then sign this combination. This signature is used to verify that the sender of the JWT is who they say they are and to ensure the message wasn't tampered with.
+
+3. **Signature:** To create the signature, you take the encoded header, the encoded payload, a secret key, and the algorithm specified in the header. 
+   You then sign this combination. This signature is used to verify that the sender of the JWT is who they say they are and to ensure the message wasn't tampered with.
+
+### Example JWT
 
 A typical JWT looks something like this:
 
@@ -23,7 +27,7 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4
 
 Using a secret-key: `a-string-secret-at-least-256-bits-long`
 
-Decoded header:
+**Decoded header:**
 ```json
 {
   "alg": "HS256",
@@ -31,7 +35,7 @@ Decoded header:
 }
 ```
 
-Decoded payload:
+**Decoded payload:**
 ```json
 {
   "sub": "1234567890",
@@ -41,7 +45,7 @@ Decoded payload:
 }
 ```
 
-# When to use a JWT
+### When to Use JWT
 
 JWTs are commonly used in a stateless authentication model. 
 When a user logs in, the server creates a JWT, signs it, and sends it back to the client (e.g., a web browser or mobile app). 
@@ -50,24 +54,28 @@ The client then stores this token (e.g., in localStorage or a cookie) and includ
 The server can then use the signature to verify the token's authenticity without having to query a database every time. 
 This makes JWTs ideal for stateless microservices and APIs, as any service can validate a JWT as long as it has access to the secret key.
 
-# Stateless session management
+### Stateless Session Management
 
 In a stateless session management system, the server does not store any session information about the user.
 
-## User logs in
+#### User Login
 
-A /login request is send with credentials (username/password) to your server.
+A `/login` request is sent with credentials (username/password) to your server.
 
-## Server authenticates
+#### Server Authentication
+
 - The server checks credentials.
 - If valid, the server creates a JWT access token.
 - A unique cookie is added with `httpOnly`, `secure`, `sameSite` set to prevent XSS and CSRF. 
-Session data is stored including a CSRF token (not the access token).
+- Session data is stored including a CSRF token (not the access token).
 
-## Subsequent requests 
+#### Subsequent Requests
+
 Future requests include this cookie, allowing the server to identify the session and check the CSRF token. 
-CSRF token needs to be send as a separate header in the request. This way, the server can verify that the request is 
-coming from the same session identified by the secure cookie. 
+CSRF token needs to be sent as a separate header in the request. This way, the server can verify that the request is 
+coming from the same session identified by the secure cookie.
+
+## 🛠️ Development
 
 ## Local Development Setup
 
@@ -80,6 +88,15 @@ First the required services using Docker Compose:
 ```bash
 # Start PostgreSQL database
 docker compose up postgres
+```
+
+## 📝 License
+
+This project is licensed under the terms specified in the repository.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
 
 # Start Redis for session persistence (optional)
 docker compose up redis
