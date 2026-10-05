@@ -9,3 +9,4 @@
 - For Hibernate entities in this repo, provide an explicit no-arg constructor (or equivalent) so JPA can instantiate entities during adapter-backed tests and runtime operations.
 - For repository-scoped Copilot CLI MCP servers, configure them in `.github/mcp.json` and specify the server type explicitly; instructions files alone do not register MCP servers.
 - For virtual-thread planning in this repo, decide coroutine-first vs Reactor-first upfront and document whether API contracts must stay unchanged before writing FRs.
+- Verify third-party GitHub Action tag spelling against upstream before using it; Trivy Action releases use a `v` prefix (for example, `@v0.28.0`).
