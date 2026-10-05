@@ -5,6 +5,27 @@ Tell us what is the current active context for the agent. This should include:
 - Steps worked on, including brief summary of the AGENTS.md `Workflow orchestration` routine in the `### Steps worked on` section.
 - If you have any suggestions for next steps, add them in the `### Next possible steps (suggestions)` section.
 
+## Feature: Adopt Virtual Threads via Coroutine Offloading for Blocking Persistence Paths
+- Reference: `.github/memory/requirements-specification.md`##Feature: Adopt Virtual Threads via Coroutine Offloading for Blocking Persistence Paths
+
+### Steps worked on
+- Reviewed AGENTS guidance, lessons, requirements, architecture, scenarios, existing feature issues, and relevant WebFlux/session/repository source paths.
+- Completed repository-wide impact analysis for virtual-thread adoption in the current WebFlux + blocking JDBC mixed model.
+- Confirmed feature decisions with user: Priority `P1`, and scope limited to Phase 1 (keep WebFlux/Gateway, coroutine-first virtual-thread offloading, unchanged API contracts).
+- Prepared and synchronized feature specification entries in requirements and issue documents:
+  - `.github/memory/requirements-specification.md`
+  - `.github/memory/issues/feature-virtual-threads-blocking-persistence.md`
+- Moved feature status to `In-progress` and started implementation from `.github/memory/issues/feature-virtual-threads-blocking-persistence.md`.
+- Added shared `vtDispatcher` bean backed by virtual threads and injected it into request-path services that touch blocking persistence.
+- Offloaded blocking user repository calls with coroutine boundaries (`withContext(vtDispatcher)`) in `UserService` and `SessionService.rotateTokens`.
+- Converted user controller/service request-path methods to coroutine `suspend` flow while keeping endpoint routes and payload contracts unchanged.
+- Removed unmanaged request-path `subscribe()` side-effect in login flow and replaced it with structured suspension (`awaitSingleOrNull`).
+- Verified style and behavior with `./gradlew --no-daemon :service:ktlintCheck :service:test` (successful).
+
+### Next possible steps (suggestions)
+- Review whether the feature can be moved to `Done` in requirements after stakeholder validation of migration scope.
+- Add focused thread-observability assertions (if desired) to prove no event-loop execution for blocking repository calls under load.
+
 ## Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair
 - Reference: .github/memory/requirements-specification.md##Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair
 

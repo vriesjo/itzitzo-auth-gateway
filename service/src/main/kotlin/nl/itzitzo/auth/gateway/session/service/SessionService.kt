@@ -1,5 +1,9 @@
 package nl.itzitzo.auth.gateway.session.service
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.reactor.awaitSingleOrNull
+import kotlinx.coroutines.reactor.mono
+import kotlinx.coroutines.withContext
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.config.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
@@ -13,6 +17,7 @@ import nl.itzitzo.auth.gateway.session.infra.SessionRedisRepository
 import nl.itzitzo.auth.gateway.user.api.model.UserIdQuery
 import nl.itzitzo.auth.gateway.user.domain.VerifyTokenResult
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Component
@@ -28,6 +33,8 @@ class SessionService(
   private val redisSessionRepository: SessionRedisRepository,
   private val jwtTokenProvider: JwtTokenProvider,
   private val userRepository: UserRepository,
+  @Qualifier("vtDispatcher")
+  private val vtDispatcher: CoroutineDispatcher,
 ) {
   @Value("\${security.jwt.token.public-key-base64:}")
   private val publicKeyBase64: String? = null
@@ -50,38 +57,37 @@ class SessionService(
     exchange: ServerWebExchange,
     sessionId: String,
   ): Mono<ResponseCookie> =
-    redisSessionRepository
-      .findById(sessionId)
-      .flatMap { sessionData ->
-        if (sessionData != null) {
-          val session: SessionDetails =
-            redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
+    mono {
+      val sessionData =
+        redisSessionRepository.findById(sessionId).awaitSingleOrNull()
+          ?: throw IllegalStateException("Session not found for sessionId: $sessionId")
+      val session: SessionDetails =
+        redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
 
-          val sessionCookie = sessionCookieFactory.createSessionCookie(session)
-          exchange.response.addCookie(sessionCookie)
+      val sessionCookie = sessionCookieFactory.createSessionCookie(session)
+      exchange.response.addCookie(sessionCookie)
 
-          val sessionParameters = sessionCookie.createSessionParameters()
-          sessionParameters.updateSession(
-            session.userId ?: error("User ID not found in session details"),
-            session.accessToken,
-            session.refreshToken,
-          )
-          sessionParameters.rotateTokens()
-          sessionParameters.storeSessionParametersAsAttribute(exchange)
+      val sessionParameters = sessionCookie.createSessionParameters()
+      sessionParameters.updateSession(
+        session.userId ?: error("User ID not found in session details"),
+        session.accessToken,
+        session.refreshToken,
+      )
+      sessionParameters.rotateTokens()
+      sessionParameters.storeSessionParametersAsAttribute(exchange)
 
-          Mono.just(sessionCookie)
-        } else {
-          Mono.error(IllegalStateException("Session not found for sessionId: $sessionId"))
-        }
-      }
+      sessionCookie
+    }
 
-  fun SessionParameters.rotateTokens() {
+  suspend fun SessionParameters.rotateTokens() {
     val isValidAccessToken = jwtTokenProvider.validateToken(accessToken ?: "no-token")
     val isValidRefreshToken = jwtTokenProvider.validateToken(refreshToken ?: "no-token")
 
     if (!isValidAccessToken && isValidRefreshToken) {
       val userName =
-        userRepository.findUser(UserIdQuery(userId ?: error("User id is missing in session")))?.username
+        withContext(vtDispatcher) {
+          userRepository.findUser(UserIdQuery(userId ?: error("User id is missing in session")))?.username
+        }
           ?: error("User not found for userId: ${userId!!}")
       val newAccessToken =
         jwtTokenProvider.createToken(

@@ -6,6 +6,8 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
@@ -36,13 +38,13 @@ class UserServiceTest {
     userRepository = mockk()
     sessionService = mockk()
     jwtTokenProvider = mockk()
-    userService = UserService(userRepository, sessionService, jwtTokenProvider)
+    userService = UserService(userRepository, sessionService, jwtTokenProvider, Dispatchers.Unconfined)
   }
 
   @Test
   fun `login returns UserNotFound if user does not exist`() {
     every { userRepository.findUser(any()) } returns null
-    val result = userService.login("notfound@example.com", "password", mockk())
+    val result = runBlocking { userService.login("notfound@example.com", "password", mockk()) }
     assertTrue(result is UserLoginResult.UserNotFound)
   }
 
@@ -62,7 +64,7 @@ class UserServiceTest {
     every { retrieveSessionParameters(any()) } returns mockk()
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns false
-    val result = userService.login("user@example.com", "wrong-password", mockk())
+    val result = runBlocking { userService.login("user@example.com", "wrong-password", mockk()) }
     assertTrue(result is UserLoginResult.UserPasswordInvalid)
   }
 
@@ -88,7 +90,8 @@ class UserServiceTest {
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns true
     every { jwtTokenProvider.createToken("user", any(), any()) } returns "jwt-token"
-    val result = userService.login("user@example.com", encodeBase64("correct-password"), sessionParameters)
+    val result =
+      runBlocking { userService.login("user@example.com", encodeBase64("correct-password"), sessionParameters) }
     assertTrue(result is UserLoginResult.UserLoginSuccess)
     val auth = (result as UserLoginResult.UserLoginSuccess).authentication
     assertEquals(42, auth.userId)
@@ -98,7 +101,7 @@ class UserServiceTest {
   @Test
   fun `signup returns UserUnverifiedSignupSuccess when user is created successfully`() {
     every { userRepository.createUser(any(), any()) } returns 123
-    val result = userService.signup("newuser@example.com", "password")
+    val result = runBlocking { userService.signup("newuser@example.com", "password") }
     assertTrue(result is UserSignupResult.UserUnverifiedSignupSuccess)
     assertEquals(123, (result as UserSignupResult.UserUnverifiedSignupSuccess).authentication.userId)
   }
@@ -106,14 +109,14 @@ class UserServiceTest {
   @Test
   fun `signup returns UserVerifiedSignupFailed when exception is thrown`() {
     every { userRepository.createUser(any(), any()) } throws RuntimeException("DB error")
-    val result = userService.signup("failuser@example.com", "password")
+    val result = runBlocking { userService.signup("failuser@example.com", "password") }
     assertTrue(result === UserSignupResult.UserUnVerifiedSignupFailed)
   }
 
   @Test
   fun `verify returns UserVerifyFailed if user does not exist`() {
     every { userRepository.findUser(any()) } returns null
-    val result = userService.verify("notfound@example.com", "password")
+    val result = runBlocking { userService.verify("notfound@example.com", "password") }
     assertTrue(result is UserVerifyResult.UserVerifyFailed)
   }
 
@@ -132,7 +135,7 @@ class UserServiceTest {
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns false
 
-    val result = userService.verify("user@example.com", "wrong-password")
+    val result = runBlocking { userService.verify("user@example.com", "wrong-password") }
 
     assertTrue(result is UserVerifyResult.UserVerifyFailed)
   }
@@ -153,7 +156,7 @@ class UserServiceTest {
     every { checkPassword(any(), any()) } returns true
     every { userRepository.verifyUser("user@example.com") } returns true
 
-    val result = userService.verify("user@example.com", "correct-password")
+    val result = runBlocking { userService.verify("user@example.com", "correct-password") }
 
     assertTrue(result is UserVerifyResult.UserVerifySuccess)
   }
@@ -174,7 +177,7 @@ class UserServiceTest {
     every { checkPassword(any(), any()) } returns true
     every { userRepository.verifyUser("user@example.com") } returns false
 
-    val result = userService.verify("user@example.com", "correct-password")
+    val result = runBlocking { userService.verify("user@example.com", "correct-password") }
 
     assertTrue(result is UserVerifyResult.UserVerifyFailed)
   }
@@ -222,7 +225,7 @@ class UserServiceTest {
         every { userId } returns 1
       }
     every { userRepository.deleteUser(1) } returns 1
-    userService.delete(sessionParameters)
+    runBlocking { userService.delete(sessionParameters) }
     verify(exactly = 1) { userRepository.deleteUser(1) }
   }
 
@@ -232,7 +235,7 @@ class UserServiceTest {
       mockk<SessionParameters> {
         every { userId } returns null
       }
-    userService.delete(sessionParameters)
+    runBlocking { userService.delete(sessionParameters) }
     verify(exactly = 0) { userRepository.deleteUser(1) }
   }
 }

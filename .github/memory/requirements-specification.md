@@ -60,6 +60,34 @@ Steps:
 
 Not yet
 
+## Feature: Adopt Virtual Threads via Coroutine Offloading for Blocking Persistence Paths
+
+- Status: In-progress
+- Priority: P1
+- Context: The gateway runs on WebFlux/Netty and currently combines reactive request handling with blocking JDBC repository access (jOOQ/JPA). This feature introduces a coroutine-first virtual-thread offloading approach so blocking persistence work no longer risks event-loop starvation, while keeping existing WebFlux/Gateway APIs unchanged.
+
+## Functional Requirements (FR)
+
+| ID | Title | Description |
+|----|-------|-------------|
+| FR-01 | Shared virtual-thread coroutine dispatcher | Provide one shared coroutine dispatcher backed by Java virtual threads for blocking persistence offloading. |
+| FR-02 | Offload blocking repository calls from request paths | Ensure blocking PostgreSQL repository operations used during request handling are executed through coroutine offloading (`withContext(vtDispatcher)` or equivalent bridge), not on Netty event-loop threads. |
+| FR-03 | Preserve current external API behavior | Keep existing REST endpoints, gateway routing behavior, and response contracts unchanged while introducing virtual-thread offloading internally. |
+| FR-04 | Remove unsafe async/blocking anti-patterns | Remove fire-and-forget request-path side effects (for example unmanaged `subscribe()` in service logic) and prohibit `runBlocking` in request execution paths. |
+| FR-05 | Verify thread-model safety and regression risk | Add focused tests/observability checks demonstrating request-path blocking work is offloaded and does not regress functional behavior or key latency/error expectations. |
+
+### Plan
+
+1. Add a virtual-thread-backed coroutine dispatcher bean and wire it as the standard dispatcher for blocking persistence sections.
+2. Trace user/session request flows that currently touch blocking repositories and refactor them to coroutine-first offloading boundaries while preserving controller contracts.
+3. Replace unmanaged async usage in request paths (for example service-level fire-and-forget subscription) with structured coroutine/reactive composition.
+4. Add guardrails/documentation in code and tests to prevent `runBlocking` use on request paths.
+5. Add focused integration/behavior checks plus lightweight observability assertions that confirm offloading behavior and no API contract regression.
+
+## Non-Functional Requirements (NFR)
+
+Not yet
+
 ## Feature: Switchable User Repository Implementations
 
 - Status: Done

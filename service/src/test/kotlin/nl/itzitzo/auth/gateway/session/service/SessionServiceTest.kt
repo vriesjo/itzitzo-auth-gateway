@@ -2,6 +2,7 @@ package nl.itzitzo.auth.gateway.session.service
 
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Test
 import org.springframework.test.util.ReflectionTestUtils
 
@@ -14,6 +15,7 @@ class SessionServiceTest {
         redisSessionRepository = mockk(relaxed = true),
         jwtTokenProvider = mockk(relaxed = true),
         userRepository = mockk(relaxed = true),
+        vtDispatcher = Dispatchers.Unconfined,
       )
     val mockPublicKeyBase64 = "A".repeat(140)
     ReflectionTestUtils.setField(sessionService, "publicKeyBase64", mockPublicKeyBase64)
