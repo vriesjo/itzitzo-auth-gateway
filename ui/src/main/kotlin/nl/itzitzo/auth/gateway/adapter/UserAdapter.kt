@@ -1,6 +1,5 @@
 package nl.itzitzo.auth.gateway.adapter
 
-import kotlinx.coroutines.reactor.awaitSingleOrNull
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.ErrorResponse
 import nl.itzitzo.auth.gateway.LoginResponse
@@ -84,14 +83,18 @@ class UserAdapter(
     return response
   }
 
-  suspend fun verify(signupRequest: AuthRequest): ErrorResponse? =
-    webClient
-      .post()
-      .uri("/gateway/verify")
-      .bodyValue(signupRequest)
-      .retrieve()
-      .bodyToMono(ErrorResponse::class.java)
-      .awaitSingleOrNull()
+  fun verify(signupRequest: AuthRequest): ErrorResponse? {
+    val response =
+      webClient
+        .post()
+        .uri("/gateway/verify")
+        .bodyValue(signupRequest)
+        .retrieve()
+        .bodyToMono(ErrorResponse::class.java)
+        .block()
+
+    return response
+  }
 
   fun logout() {
     webClient

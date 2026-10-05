@@ -25,7 +25,7 @@ class UserEndpoint(
     return "Success"
   }
 
-  suspend fun verify(userSignupRecord: UserSignupRecord): String {
+  fun verify(userSignupRecord: UserSignupRecord): String {
     userAdapter.verify(
       AuthRequest(
         email = userSignupRecord.email ?: error("Email cannot be null"),
