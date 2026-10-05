@@ -1,0 +1,70 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: buildah-build-itzitzo-auth-gateway
+  namespace: microservices
+spec:
+  params:
+    - name: IMAGE
+      type: string
+  workspaces:
+    - name: output
+  volumes:
+    - name: containers-storage
+      emptyDir: {}
+    - name: run-containers
+      emptyDir: {}
+    - name: etc-containers
+      emptyDir: {}
+    - name: policy-config
+      configMap:
+        name: buildah-policy-config
+  steps:
+    - name: build-and-push
+      image: quay.io/buildah/stable
+      securityContext:
+        privileged: true
+      volumeMounts:
+        - name: containers-storage
+          mountPath: /var/lib/containers
+        - name: run-containers
+          mountPath: /run/containers
+        - name: etc-containers
+          mountPath: /etc/containers
+        - name: policy-config
+          mountPath: /etc/containers/policy.json
+          subPath: policy.json
+      workingDir: $(workspaces.output.path)/itzitzo-auth-gateway
+      script: |
+        #!/bin/sh
+        set -eu
+
+        echo "[buildah] ensuring runtime dirs"
+        mkdir -p /var/lib/containers /run/containers /etc/containers || true
+        ls -la /var/lib/containers || true
+
+        echo "[buildah] using VFS storage driver to avoid overlay/kernel issues"
+        export STORAGE_DRIVER=vfs
+        # also pass explicit flag to buildah commands
+
+        echo "[buildah] build context: $(pwd)"
+        echo "[buildah] listing files:"
+        ls -la || true
+
+        echo "[buildah] starting build (debug)"
+        # run buildah with explicit storage driver and debug logging
+        if buildah --version >/dev/null 2>&1; then
+          buildah --storage-driver vfs --log-level debug bud -f Dockerfile -t $(params.IMAGE) . || {
+            echo "[buildah] build failed; dumping journal and exiting with failure"
+            exit 1
+          }
+        else
+          echo "[buildah] buildah binary not found in image"
+          exit 1
+        fi
+
+        echo "[buildah] pushing image"
+        buildah --storage-driver vfs --log-level debug push $(params.IMAGE) || {
+          echo "[buildah] push failed"
+          exit 1
+        }

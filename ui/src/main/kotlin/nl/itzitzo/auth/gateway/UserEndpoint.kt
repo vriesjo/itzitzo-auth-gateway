@@ -17,11 +17,34 @@ class UserEndpoint(
 
   fun signup(userSignupRecord: UserSignupRecord): String {
     userAdapter.signup(
-      SignupRequest(
-        email = userSignupRecord.email,
-        password = userSignupRecord.password,
+      AuthRequest(
+        email = userSignupRecord.email ?: error("Email cannot be null"),
+        password = userSignupRecord.password ?: error("Password cannot be null"),
       ),
     )
     return "Success"
+  }
+
+  fun verify(userSignupRecord: UserSignupRecord): String {
+    userAdapter.verify(
+      AuthRequest(
+        email = userSignupRecord.email ?: error("Email cannot be null"),
+        password = userSignupRecord.password ?: error("Password cannot be null"),
+      ),
+    )
+    return "Success"
+  }
+
+  fun login(userSignupRecord: UserSignupRecord): LoginResponse? {
+    val response =
+      userAdapter.login(
+        AuthRequest(
+          email = userSignupRecord.email ?: error("Email cannot be null"),
+          password = userSignupRecord.password ?: error("Password cannot be null"),
+        ),
+      )
+    return response
+      ?.let { r -> if (r.httpStatus != 200) error("Login failed with status ${r.httpStatus}") else r }
+      ?: error("Login failed: No response from server")
   }
 }

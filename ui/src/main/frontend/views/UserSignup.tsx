@@ -21,7 +21,6 @@ export default function UserSignup({user, onSubmit}: UserSignupProps) {
 
     const {field, model, submit} = useForm(UserSignupRecordModel, {
         onSubmit: async (values) => {
-            // try {
                 // Use the prop onSubmit if it exists, otherwise use internal call
                 if (onSubmit) {
                     await onSubmit(values);
@@ -30,23 +29,22 @@ export default function UserSignup({user, onSubmit}: UserSignupProps) {
                 }
                 setDone(true);
                 Notification.show("Signup successful!", { theme: "success" });
-            // } catch (e) {
-            //     // If save fails, errors stay visible because we don't setDone(true)
-            //     Notification.show("Signup failed", { theme: "error" });
-            // }
         },
     });
 
-    if (done) {
-        return <h1>Thank you for signing up!</h1>;
-    }
-
     return (
         /* Use a div instead of a form to avoid browser default submit behavior */
-        <div className="flex flex-col gap-m p-m">
+        // Use Tailwind spacing and a responsive left padding to avoid overlapping the AppLayout drawer
+        // add top margin so content is not hidden behind AppLayout navbar/drawer
+        <div className="flex flex-col gap-4">
+            { done && <h1 className="text-2xl text-gray-800">Thank you for signing up!</h1> }
+
             <header>
-                <p className="text-l text-contrast-50">It will only take a minute to create your account.</p>
+                {/* Use Tailwind utilities for size and color so text is visible against the background */}
+                <p className="text-lg text-gray-700 mt-1">It will only take a minute to create your account.</p>
             </header>
+
+            {/*<p className="text-lg text-gray-700 mt-1">It will sds only take a minute to create your account.</p>*/}
 
             <TextField
                 label="Email"
@@ -55,8 +53,6 @@ export default function UserSignup({user, onSubmit}: UserSignupProps) {
                 {...field(model.email)}
             />
 
-            {/*<div className="flex flex-col gap-m p-l max-w-sm mx-auto">*/}
-            {/*<div className="grid grid-cols-1 md:grid-cols-4 gap-8">*/}
             <PasswordField
                 label="Password"
                 placeholder="Enter a strong password"

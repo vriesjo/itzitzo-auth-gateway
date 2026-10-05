@@ -1,0 +1,115 @@
+# Requirements Specification
+
+For each feature, we will upfront define the requirements that the agent must meet.
+This will help us ensure that we are building the right thing and that we are meeting
+the needs of our users.
+
+A feature has a
+
+- Status:  [Draft / Approved / In-Progress/ Done]
+- Priority: [P0 - Critical / P1 - High / P2 - Low]
+- Context: A brief description of the feature, its purpose, and why we'e building this.
+
+The agent should create and issue for each features with status "Approved".
+The Title and Description should globally describe the feature and the requirements.
+
+Once the issue is created, the agent should update it with the functional requirements (FR)
+and non-functional requirements (NFR) that the agent must meet.
+
+## Feature: Verify endpoint
+
+- Status: Done
+- Priority: P0
+- Context: After signup, the user should be able to verify the created unverified account. This feature implements the
+  verification endpoint and flow.
+
+### Functional Requirements (FR)
+
+| ID    | Title                                                                         | Description                                                                                                                 |
+|-------|-------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| FR-01 | After signup the user should be able to verify the created unverified account | After signup the user should be able to verify the created unverified account. Take a look at ## Scenario 3: Verify account |
+
+### Non-Functional Requirements (NFR)
+
+# Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair
+
+- Status: In-progress
+- Priority: P0
+- Context: After this implementation I have achieved a Cognito-like setup (private key for signing, public key for
+  verification), you need to switch from symmetric (HS256) to asymmetric (RS256 or ES256) JWT signing.
+
+## Functional Requirements (FR)
+
+| ID    | Title                                  | Description                                                                                                                                                                                                                                                                  |
+|-------|----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| FR-01 | Asymmetric JWT Signing (Cognito-style) | Switch to RS256 (or ES256) for JWTs. The server signs tokens with a private key and exposes only the public key for verification (e.g., via /gateway/session/public-key). This mirrors Cognito’s approach and is secure for distributed verification. Follow the plan below. |
+
+### Plan
+
+Steps:
+
+- Generate an RSA key pair (private/public) and store securely (e.g., environment variables for now).
+- Update your JWT library/config to use RS256 for signing (private key) and verification (public key).
+- Update SessionService:
+    - Sign JWTs with the private key.
+- Expose only the public key via getPublicKey().
+- Update SessionController:
+    - Ensure /gateway/session/public-key returns only the public key (never the private key).
+
+## Non-Functional Requirements (NFR)
+
+Not yet
+
+## Feature: Verify endpoint
+
+- Status: Done
+- Priority: P0
+- Context: After signup, the user should be able to verify the created unverified account. This feature implements the
+  verification endpoint and flow.
+
+### Functional Requirements (FR)
+
+| ID    | Title                                                                         | Description                                                                                                                 |
+|-------|-------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| FR-01 | After signup the user should be able to verify the created unverified account | After signup the user should be able to verify the created unverified account. Take a look at ## Scenario 3: Verify account |
+
+### Non-Functional Requirements (NFR)
+
+## Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
+
+- Status: In-progress
+- Priority: P0
+- Context: After this implementation I have a performance testing setup for the login, verify, and signup flows written
+  in Kotlin using the Gatling library.
+
+## Functional Requirements (FR)
+
+| ID    | Title                                            | Description                                                                                                                                                                                                                                                                                                                             |
+|-------|--------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| FR-01 | Implement Kotlin Gatling performance test module | Add a performance Gatling module using the Kotlin DSL that exercises login, sign-up, and verify flows. Use reusable feeders and session helpers to extract/store tokens, define parametrized injection profiles (ramp-up, constant RPS, durations), and assert functional + SLA thresholds. Integrate into CI and produce HTML reports. |
+
+### Plan
+
+**Steps**:
+
+1. Create project module: add performance module at performance/ with performance/build.gradle and
+performance/src/test/kotlin. (Subagent: setup-module)
+2. Add shared helpers: create performance/src/test/kotlin/helpers/BaseSimulation.kt, helpers/AuthFeeder.kt,
+helpers/SessionHelper.kt to manage base URL, feeders, token extraction (UserController.login) and session attributes. (
+Subagent: shared-helpers)
+3. Implement scenario simulations: performance/src/test/kotlin/scenarios/LoginSimulation.kt, SignupSimulation.kt,
+VerifySimulation.kt. Each scenario should: feed user data, perform requests, check status, extract tokens, and store
+into Session for downstream requests. (Subagents: login-scenario, signup-scenario, verify-scenario)
+4. Design injection profiles & thresholds: add parametrized injection in each simulation (rampUsers, constantUsersPerSec,
+splitUsers) and thresholds for response time percentiles and failure rate. Externalize parameters via system
+properties/env variables (e.g., users, ramp, rps, duration). (Subagent: injection-profiles)
+5. Local run and verification: define local run instructions, run a smoke profile, verify token extraction, ensure
+assertions pass, and iterate on timings. Produce Gatling HTML report and validate metrics. (Subagent: local-run)
+CI integration & reporting: add a CI step to run Gatling in headless mode, archive reports, and fail the pipeline on
+threshold violations. Add Tekton task or GitHub Action referencing performance Gradle task. (Subagent: ci-integration)
+
+## Non-Functional Requirements (NFR)
+
+Not yet
+
+

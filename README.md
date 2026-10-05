@@ -1,210 +1,4 @@
-# Itzitzo Auth Gateway
-
-[![CI](https://github.com/vriesjo/itzitzo-auth-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/vriesjo/itzitzo-auth-gateway/actions/workflows/ci.yml)
-[![Deploy to Staging](https://github.com/vriesjo/itzitzo-auth-gateway/actions/workflows/deploy-staging.yml/badge.svg)](https://github.com/vriesjo/itzitzo-auth-gateway/actions/workflows/deploy-staging.yml)
-[![Deploy to Production](https://github.com/vriesjo/itzitzo-auth-gateway/actions/workflows/deploy-production.yml/badge.svg)](https://github.com/vriesjo/itzitzo-auth-gateway/actions/workflows/deploy-production.yml)
-
-A secure authentication gateway built with Spring Boot, Kotlin, and Vaadin. This application provides JWT-based authentication and session management for microservices architectures.
-
-## 📋 Table of Contents
-
-- [Features](#features)
-- [Technology Stack](#technology-stack)
-- [Getting Started](#getting-started)
-- [CI/CD Pipeline](#cicd-pipeline)
-- [Deployment](#deployment)
-- [JWT Authentication](#jwt-authentication)
-
-## ✨ Features
-
-- JWT-based stateless authentication
-- Secure session management with CSRF protection
-- Spring Cloud Gateway for routing
-- Vaadin UI for administration
-- PostgreSQL database with Flyway migrations
-- JOOQ for type-safe database queries
-- Docker support with Spring Boot build images
-
-## 🚀 Technology Stack
-
-- **Backend:** Kotlin, Spring Boot 3.4, Spring Cloud Gateway, Spring Security
-- **Frontend:** Vaadin 24.5, React
-- **Database:** PostgreSQL 17 with JOOQ
-- **Build Tool:** Gradle 8.6
-- **Container:** Docker (via Spring Boot build images)
-- **CI/CD:** GitHub Actions
-- **Cloud:** AWS ECS, ECR
-
-## 🏁 Getting Started
-
-### Prerequisites
-
-- JDK 21
-- Node.js 20
-- Docker & Docker Compose (for local database)
-
-### Local Development
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/vriesjo/itzitzo-auth-gateway.git
-   cd itzitzo-auth-gateway
-   ```
-
-2. **Start the database:**
-   ```bash
-   docker compose up postgres
-   ```
-
-3. **Run the service (backend):**
-   ```bash
-   ./gradlew :service:bootRun
-   ```
-
-4. **Run the UI (frontend):**
-   ```bash
-   ./gradlew :ui:bootRun
-   ```
-
-5. **Access the application:**
-   - UI: http://localhost:7070
-   - Service: http://localhost:8081
-
-### Building
-
-```bash
-# Build all modules
-./gradlew build
-
-# Run tests
-./gradlew test
-
-# Run linting
-./gradlew ktlintCheck
-
-# Build Docker images
-./gradlew :service:bootBuildImage
-./gradlew :ui:bootBuildImage
-```
-
-## 🔄 CI/CD Pipeline
-
-This project uses GitHub Actions for continuous integration and deployment.
-
-> **📖 Setup Guide:** See [CI-CD-SETUP.md](CI-CD-SETUP.md) for detailed instructions on configuring the CI/CD pipeline.
-
-### Continuous Integration (CI)
-
-The CI pipeline runs on every push and pull request to the main branch:
-
-- **Code Quality:** ktlint checks for Kotlin code style
-- **Build:** Compiles all modules (api, service, ui)
-- **Tests:** Runs unit and integration tests with PostgreSQL
-- **Security:** Trivy vulnerability scanning
-- **Docker:** Builds Docker images on main branch pushes
-
-**Workflow:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
-
-### Staging Deployment
-
-Automatically deploys to staging environment on push to main branch:
-
-- Builds and pushes Docker images to AWS ECR
-- Tags images with `staging-{sha}` and `staging-latest`
-- Deploys to AWS ECS staging cluster
-- Performs health checks
-- Automatic rollback on failure
-
-**Workflow:** [`.github/workflows/deploy-staging.yml`](.github/workflows/deploy-staging.yml)
-
-### Production Deployment
-
-Deploys to production on release tags or manual approval:
-
-- Triggered by GitHub releases (e.g., `v1.0.0`) or manual workflow dispatch
-- Runs full test suite before deployment
-- Scans images for critical vulnerabilities
-- Deploys to AWS ECS production cluster
-- Requires manual approval via GitHub environments
-- Performs smoke tests after deployment
-- Automatic rollback on failure with incident issue creation
-
-**Workflow:** [`.github/workflows/deploy-production.yml`](.github/workflows/deploy-production.yml)
-
-### Required Secrets
-
-Configure the following secrets in your GitHub repository:
-
-**For Staging:**
-- `AWS_ACCESS_KEY_ID` - AWS access key for staging deployments
-- `AWS_SECRET_ACCESS_KEY` - AWS secret key for staging deployments
-
-**For Production:**
-- `AWS_ACCESS_KEY_ID_PROD` - AWS access key for production deployments
-- `AWS_SECRET_ACCESS_KEY_PROD` - AWS secret key for production deployments
-
-### GitHub Environments
-
-Set up the following environments in GitHub Settings > Environments:
-
-1. **staging** - For staging deployments
-2. **production** - For production deployments with protection rules:
-   - Required reviewers
-   - Wait timer (optional)
-   - Restrict to protected branches
-
-### Deployment Process
-
-1. **Development Flow:**
-   ```
-   Feature Branch → PR → Review → Merge to Main → Staging Deployment
-   ```
-
-2. **Release Flow:**
-   ```
-   Main Branch → Create Release Tag → Production Deployment (with approval)
-   ```
-
-3. **Manual Production Deployment:**
-   - Go to Actions → Deploy to Production → Run workflow
-   - Enter the release tag (e.g., `v1.0.0`)
-   - Approve the deployment in the production environment
-
-### Rollback Capabilities
-
-Both staging and production workflows include automatic rollback on failure:
-- Failed health checks trigger rollback
-- ECS services are updated to force new deployment with previous task definition
-- Production failures create GitHub issues for tracking
-
-### Getting Started with CI/CD
-
-To set up the CI/CD pipeline for your own deployment:
-
-1. **Configure GitHub Secrets** - Add AWS credentials
-2. **Set up GitHub Environments** - Create staging and production environments with protection rules
-3. **Configure AWS Resources** - Set up ECR, ECS, and related infrastructure
-4. **Update Workflow Variables** - Adjust resource names and regions as needed
-5. **Test the Pipeline** - Start with a test PR to verify CI, then test staging deployment
-
-For detailed step-by-step instructions, see [CI-CD-SETUP.md](CI-CD-SETUP.md).
-
-## 🚢 Deployment
-
-See [README-DEPLOYMENT.md](README-DEPLOYMENT.md) for detailed deployment instructions, including:
-- AWS ECS configuration
-- Secrets Manager setup
-- Environment variables
-- IAM permissions
-- Task definitions
-
-## 🔐 JWT Authentication
-
-Example here: https://github.com/murraco/spring-boot-jwt/tree/master
-
-### Overview (inspired by https://jwt.io/):
-
-### How JWT Works
+# Background (inspired by https://jwt.io/):
 
 A JSON Web Token (JWT) is a compact, URL-safe means of representing claims to be transferred between two parties. 
 JWTs are often used for authentication and authorization in web applications.
@@ -283,9 +77,16 @@ coming from the same session identified by the secure cookie.
 
 ## 🛠️ Development
 
-### Running with Docker Compose
+## Local Development Setup
+
+## Running Locally
+
+The application is configured with sensible defaults that allow it to run locally without any environment variables:
+
+First the required services using Docker Compose:
 
 ```bash
+# Start PostgreSQL database
 docker compose up postgres
 ```
 
@@ -296,6 +97,89 @@ This project is licensed under the terms specified in the repository.
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
+
+# Start Redis for session persistence (optional)
+docker compose up redis
+
+# Start both PostgreSQL and Redis
+docker compose up postgres redis
+```
+
+### Using Environment Variables
+
+For local development with custom configuration:
+
+1. **Copy the `.local.env.auth.gateway` environment file:**
+   ```bash
+   cp .local.env.auth.gateway .env
+   ```
+
+2. **Edit `.env` with your local values:**
+   ```bash
+   # Edit with your preferred editor
+   vi .env
+   ```
+
+3. **Export environment variables:**
+   ```bash
+   # On Linux/Mac
+   export $(cat .env | xargs)
+   ```
+
+4. **Run the application:**
+   ```bash
+   ./gradlew :service:bootRun
+   ./gradlew :ui:bootRun
+   ```
+
+### Using Spring Profiles
+
+You can create profile-specific configuration files:
+
+```bash
+# service/src/main/resources/application-dev.yaml
+# ui/src/main/resources/application-dev.properties
+```
+
+Run with profile:
+```bash
+SPRING_PROFILES_ACTIVE=dev ./gradlew :service:bootRun
+```
+
+**Note:** Profile-specific files are gitignored to prevent committing sensitive data.
+
+---
+
+## Environment Variables
+
+### Required Environment Variables
+
+| Variable | Description | Default Value | Service |
+|----------|-------------|---------------|---------|
+| `DB_URL` | PostgreSQL database JDBC URL | `jdbc:postgresql://localhost:5434/authgateway` | Service |
+| `DB_USERNAME` | Database username | `authgateway` | Service |
+| `DB_PASSWORD` | Database password | `authgateway` | Service |
+| `JWT_SECRET_KEY` | Base64-encoded JWT signing key | See `.env.example` | Service |
+| `ADMIN_USERNAME` | UI admin username | `admin` | UI |
+| `ADMIN_PASSWORD` | UI admin password | `password123` | UI |
+| `USER_SERVICE_URL` | Backend service URL | `http://localhost:8081` | UI |
+
+### Optional Environment Variables
+
+| Variable | Description | Default Value | Service |
+|----------|-------------|---------------|---------|
+| `CORS_ALLOWED_ORIGINS` | Comma-separated list of allowed CORS origins | `http://localhost:7070` | Service |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | Comma-separated list of allowed CORS origin patterns | `http://localhost:*` | Service |
+| `SERVER_PORT` | Server port | `8080` (Service), `7070` (UI) | Both |
+| `SPRING_PROFILES_ACTIVE` | Active Spring profiles | `local` | Both |
+
+```bash
+# Service (Gateway)
+./gradlew :service:bootRun
+
+# UI (Frontend)
+./gradlew :ui:bootRun
+```
 
 
 

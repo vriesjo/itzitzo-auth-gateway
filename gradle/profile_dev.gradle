@@ -17,6 +17,7 @@ springBoot {
 
 bootRun {
     args = ["--spring.profiles.active=${profiles}"]
+    systemProperties System.properties
 }
 
 

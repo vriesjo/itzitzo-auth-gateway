@@ -14,6 +14,10 @@ import org.springframework.web.server.ServerWebExchange
 import org.springframework.web.server.ServerWebInputException
 import reactor.core.publisher.Mono
 
+/**
+ * Global exception handler for WebFlux applications
+ * Catches various exceptions and returns structured error responses.
+ */
 @RestControllerAdvice
 class WebFluxGlobalExceptionHandler {
   private val log = LoggerFactory.getLogger(javaClass)
@@ -26,7 +30,7 @@ class WebFluxGlobalExceptionHandler {
     log.info("Handle CustomException: {}", ex.message, ex)
     val body =
       ErrorResponse(
-        status = ex.status.value(),
+        httpStatus = ex.status.value(),
         error = ex.status.reasonPhrase,
         message = ex.message,
         path = exchange.request.uri.path,
@@ -48,12 +52,20 @@ class WebFluxGlobalExceptionHandler {
           errors.joinToString("; ") { it.defaultMessage ?: "" }
         }
 
+    // Build a concise message: if there's only one field error return that message, otherwise join them.
+    val conciseMessage =
+      when (fieldErrors.size) {
+        0 -> "Validation failed"
+        1 -> fieldErrors.values.first()
+        else -> fieldErrors.entries.joinToString("; ") { "${it.key}: ${it.value}" }
+      }
+
     val body =
       ErrorResponse(
-        status = HttpStatus.BAD_REQUEST.value(),
-        error = HttpStatus.BAD_REQUEST.reasonPhrase,
-        message = "Validation failed",
+        httpStatus = HttpStatus.BAD_REQUEST.value(),
         path = exchange.request.uri.path,
+        error = HttpStatus.BAD_REQUEST.reasonPhrase,
+        message = conciseMessage,
         details = mapOf("fieldErrors" to fieldErrors),
       )
     return Mono.just(ResponseEntity.badRequest().body(body))
@@ -71,11 +83,18 @@ class WebFluxGlobalExceptionHandler {
         key to v.message
       }
 
+    val conciseMessage =
+      when (violations.size) {
+        0 -> "Constraint violations"
+        1 -> violations.values.first()
+        else -> violations.entries.joinToString("; ") { "${it.key}: ${it.value}" }
+      }
+
     val body =
       ErrorResponse(
-        status = HttpStatus.BAD_REQUEST.value(),
+        httpStatus = HttpStatus.BAD_REQUEST.value(),
         error = HttpStatus.BAD_REQUEST.reasonPhrase,
-        message = "Constraint violations",
+        message = conciseMessage,
         path = exchange.request.uri.path,
         details = mapOf("violations" to violations),
       )
@@ -90,7 +109,7 @@ class WebFluxGlobalExceptionHandler {
     log.warn("Malformed request: {}", ex.message)
     val body =
       ErrorResponse(
-        status = HttpStatus.BAD_REQUEST.value(),
+        httpStatus = HttpStatus.BAD_REQUEST.value(),
         error = HttpStatus.BAD_REQUEST.reasonPhrase,
         message = "Malformed request body",
         path = exchange.request.uri.path,
@@ -106,7 +125,7 @@ class WebFluxGlobalExceptionHandler {
     log.error("Unhandled exception: {}", ex.message, ex)
     val body =
       ErrorResponse(
-        status = HttpStatus.INTERNAL_SERVER_ERROR.value(),
+        httpStatus = HttpStatus.INTERNAL_SERVER_ERROR.value(),
         error = HttpStatus.INTERNAL_SERVER_ERROR.reasonPhrase,
         message = "An unexpected error occurred",
         path = exchange.request.uri.path,

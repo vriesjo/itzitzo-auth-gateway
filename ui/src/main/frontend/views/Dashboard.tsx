@@ -26,16 +26,17 @@ export function DashboardView() {
     }, []);
 
     return (
-        <div className="flex flex-col gap-m p-m">
+        // Add top spacing and responsive left padding to avoid overlapping the drawer
+        <div className="flex flex-col gap-4">
             <header>
-                <p className="text-l text-contrast-50">Below is an overview of your application's user metrics.</p>
+                <p className="text-base text-gray-700 mt-2">Below is an overview of your application's user metrics.</p>
             </header>
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-v-m">
                 <StatCard title="Active users" value={summary?.activeUsers?.toString() ?? "0"} icon="users"
                           color="text-primary"/>
-                <StatCard title="Expired signups" value={summary?.expiredSignups?.toString() ?? "0"} icon="plus"
+                <StatCard title="Unverified signups" value={summary?.expiredSignups?.toString() ?? "0"} icon="plus"
                           color="text-success"/>
             </div>
 

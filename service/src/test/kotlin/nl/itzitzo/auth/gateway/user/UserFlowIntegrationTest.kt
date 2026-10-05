@@ -1,8 +1,8 @@
 package nl.itzitzo.auth.gateway.user
 
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase
-import nl.itzitzo.auth.gateway.LoginRequest
-import nl.itzitzo.auth.gateway.utils.encodeBase64
+import nl.itzitzo.auth.gateway.AuthRequest
+import nl.itzitzo.auth.gateway.jwt.encodeBase64
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -27,7 +27,7 @@ class UserFlowIntegrationTest {
 
   @Test
   fun `when login and UserNotFound then 401 with some details`() {
-    val request = LoginRequest("john_doe@company.io", encodeBase64("incorrect_password"))
+    val request = AuthRequest("john_doe@company.io", encodeBase64("incorrect_password"))
 
     webTestClient
       .post()
@@ -48,7 +48,7 @@ class UserFlowIntegrationTest {
 
   @Test
   fun `when login and UserPasswordInvalid then 401 with some details`() {
-    val request = LoginRequest("admin", "123")
+    val request = AuthRequest("admin", "123")
 
     webTestClient
       .post()
@@ -69,7 +69,7 @@ class UserFlowIntegrationTest {
 
   @Test
   fun `when login and UserFound then 200 with some details`() {
-    val request = LoginRequest("john_doe@company.io", encodeBase64("123"))
+    val request = AuthRequest("john_doe@company.io", encodeBase64("123"))
 
     webTestClient
       .post()

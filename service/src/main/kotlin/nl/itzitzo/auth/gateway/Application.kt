@@ -8,16 +8,14 @@ import com.fasterxml.jackson.module.kotlin.KotlinModule
 import com.fasterxml.jackson.module.paramnames.ParameterNamesModule
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
-import io.swagger.v3.oas.models.OpenAPI
-import io.swagger.v3.oas.models.info.Contact
-import io.swagger.v3.oas.models.info.Info
-import io.swagger.v3.oas.models.servers.Server
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory.getLogger
 import org.springframework.boot.Banner
+import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan
-import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
@@ -26,6 +24,14 @@ import org.springframework.web.reactive.config.EnableWebFlux
 import java.sql.Connection
 import javax.sql.DataSource
 
+/**
+ * The main application class for the Auth Gateway service.
+ * It sets up the Spring Boot application:
+ * - configures JSON serialization,
+ * - defines a logger interface for consistent logging,
+ * - and configures a HikariCP DataSource for database connections.
+ * The application also supports dynamic profile activation based on command-line arguments, JVM properties, or environment
+ */
 @SpringBootApplication
 @Configuration
 @ConfigurationPropertiesScan
@@ -34,9 +40,32 @@ class Application {
   companion object {
     @JvmStatic
     fun main(args: Array<String>) {
-      runApplication<Application>(*args) {
-        setBannerMode(Banner.Mode.OFF)
+      println("DEBUG: Args received in main: " + args.joinToString())
+
+      val app = SpringApplication(Application::class.java)
+      app.setBannerMode(Banner.Mode.OFF)
+      val profile = loadVariables(args)
+
+      if (profile != null) {
+        app.setAdditionalProfiles(profile)
       }
+
+      app.run(*args)
+    }
+
+    private fun loadVariables(args: Array<String>): String? {
+      // 1. Check command-line argument
+      val argProfile =
+        args
+          .find { it.startsWith("--spring.profiles.active=") }
+          ?.substringAfter("=")
+      // 2. Check JVM property
+      val jvmProfile = System.getProperty("spring.profiles.active")
+      // 3. Check environment variable
+      val envProfile = System.getenv("SPRING_PROFILES_ACTIVE")
+
+      val profile = argProfile ?: jvmProfile ?: envProfile
+      return profile
     }
   }
 
@@ -55,18 +84,6 @@ class Application {
           KotlinModule.Builder().build(),
         )
     }
-
-  @Bean
-  fun openAPI(): OpenAPI =
-    OpenAPI()
-      .addServersItem(Server().url("/"))
-      .info(
-        Info()
-          .title("ITZITZO-AUTH-GATEWAY API")
-          .description("Exposes user login functionality")
-          .version("v1")
-          .contact(Contact().name("itzitzo team")),
-      )
 
   @Bean
   @Primary
@@ -124,4 +141,8 @@ class Application {
     val leakDetectionThreshold: Long = 60000,
     val poolName: String = "HikariPool-AuthGateway",
   )
+
+  interface Logging {
+    fun <T : Logging> T.logger(): Logger = getLogger(javaClass)
+  }
 }

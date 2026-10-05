@@ -1,9 +1,8 @@
 package nl.itzitzo.auth.gateway.adapter
 
+import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.ErrorResponse
-import nl.itzitzo.auth.gateway.LoginRequest
 import nl.itzitzo.auth.gateway.LoginResponse
-import nl.itzitzo.auth.gateway.SignupRequest
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.config.UserClientProperties
@@ -50,24 +49,45 @@ class UserAdapter(
     return response
   }
 
-  fun login(loginRequest: LoginRequest): LoginResponse? {
+  fun login(authRequest: AuthRequest): LoginResponse? {
     val response =
       webClient
         .post()
         .uri("/gateway/login")
-        .bodyValue(loginRequest)
+        .bodyValue(authRequest)
+        .exchangeToMono { response ->
+          if (response.statusCode().is2xxSuccessful()) {
+            response.bodyToMono(LoginResponse::class.java)
+          } else {
+            response.bodyToMono(ErrorResponse::class.java)
+          }
+        }.block()
+
+    return when (response) {
+      is LoginResponse -> response
+      is ErrorResponse -> LoginResponse(response.httpStatus)
+      else -> null
+    }
+  }
+
+  fun signup(signupRequest: AuthRequest): ErrorResponse? {
+    val response =
+      webClient
+        .post()
+        .uri("/gateway/sign-up")
+        .bodyValue(signupRequest)
         .retrieve()
-        .bodyToMono(LoginResponse::class.java)
+        .bodyToMono(ErrorResponse::class.java)
         .block()
 
     return response
   }
 
-  fun signup(signupRequest: SignupRequest): ErrorResponse? {
+  fun verify(signupRequest: AuthRequest): ErrorResponse? {
     val response =
       webClient
         .post()
-        .uri("/gateway/sign-up")
+        .uri("/gateway/verify")
         .bodyValue(signupRequest)
         .retrieve()
         .bodyToMono(ErrorResponse::class.java)

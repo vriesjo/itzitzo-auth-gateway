@@ -1,0 +1,98 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: gradle-build-itzitzo-auth-gateway
+  namespace: microservices
+spec:
+  workspaces:
+    - name: output
+  steps:
+    - name: build
+      image: gradle:8.7-jdk17
+      workingDir: $(workspaces.output.path)
+      script: |
+        #!/bin/sh
+        set -eu
+
+        WORKDIR="$(workspaces.output.path)/itzitzo-auth-gateway"
+        echo "Starting Gradle Build: $WORKDIR"
+
+        if [ ! -d "$WORKDIR" ]; then
+          echo "ERROR: workspace directory does not exist: $WORKDIR"
+          echo "Contents of $(workspaces.output.path):"
+          ls -la "$(workspaces.output.path)" || true
+          exit 1
+        fi
+
+        cd "$WORKDIR"
+
+        echo "Repository files:"
+        ls -la
+
+        echo "Java version:" && java -version || true
+        echo "Image gradle version:" && gradle --version || true
+
+        echo "Checking Gradle wrapper files..."
+        if [ -f ./gradlew ]; then
+          echo "Found ./gradlew"
+          echo "Making ./gradlew executable"
+          chmod +x ./gradlew || true
+        else
+          echo "./gradlew not found"
+        fi
+        if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+          echo "Found gradle/wrapper/gradle-wrapper.jar"
+          echo "jar size:" && ls -lh gradle/wrapper/gradle-wrapper.jar || true
+        else
+          echo "gradle/wrapper/gradle-wrapper.jar not found"
+        fi
+        if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+          echo "gradle/wrapper/gradle-wrapper.properties:" && sed -n '1,200p' gradle/wrapper/gradle-wrapper.properties || true
+        fi
+
+        # Prefer wrapper if both script and jar are present
+        if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+          echo "Attempting to use project Gradle wrapper"
+
+          # Run wrapper, capture output to file, and check exit code (POSIX-safe, avoids pipefail)
+          echo "Running ./gradlew clean bootJar --no-daemon (output -> /tmp/gradle_wrapper.log)"
+          ./gradlew clean bootJar --no-daemon > /tmp/gradle_wrapper.log 2>&1 || true
+          rc=$?
+          echo "--- Begin gradle_wrapper.log ---"
+          sed -n '1,200p' /tmp/gradle_wrapper.log || true
+          echo "--- End gradle_wrapper.log ---"
+
+          if [ "$rc" -eq 0 ]; then
+            echo "Gradle wrapper succeeded"
+            exit 0
+          else
+            echo "Gradle wrapper failed with exit code $rc. Inspecting output for wrapper-specific errors"
+            # If wrapper main class is missing, try explicit java -cp invocation
+            if grep -q "GradleWrapperMain" /tmp/gradle_wrapper.log || grep -q "Could not find or load main class org.gradle.wrapper.GradleWrapperMain" /tmp/gradle_wrapper.log; then
+              echo "Detected GradleWrapperMain issue; attempting explicit java -cp gradle-wrapper.jar invocation"
+
+              java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain clean bootJar --no-daemon > /tmp/gradle_wrapper_java.log 2>&1 || true
+              rc2=$?
+              echo "--- Begin gradle_wrapper_java.log ---"
+              sed -n '1,200p' /tmp/gradle_wrapper_java.log || true
+              echo "--- End gradle_wrapper_java.log ---"
+
+              if [ "$rc2" -eq 0 ]; then
+                echo "Gradle wrapper executed via java -cp successfully"
+                exit 0
+              else
+                echo "Explicit java -cp invocation failed with exit code $rc2"
+                echo "Falling back to image-provided Gradle CLI"
+                gradle --version || true
+                gradle clean bootJar --no-daemon
+              fi
+            else
+              echo "Gradle wrapper failed for another reason. Failing the task and printing the wrapper log"
+              exit 1
+            fi
+          fi
+        else
+          echo "Gradle wrapper not usable; falling back to image-provided Gradle CLI"
+          gradle --version || true
+          gradle clean bootJar --no-daemon
+        fi
