@@ -109,7 +109,8 @@ class UserAdapterTest {
           "userId": "1",
           "authenticated": true,
           "accessToken": "jwt-token",
-          "csrfToken": "csrf-token"
+          "csrfToken": "csrf-token",
+          "sessionCookieExpiresAt": "2026-10-01T14:00:00.000+0000"
         }
       }
       """.trimIndent()

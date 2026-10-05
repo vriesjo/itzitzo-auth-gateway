@@ -7,9 +7,8 @@ and finally being able to forwarding requests to downstream services including a
 ## Stack
 - **Backend:** Spring Boot (Kotlin)
 - **Frontend:** Vaadin (Hilla, React)
-- **Database:** PostgreSQL (with jOOQ)
+- **Database:** PostgreSQL (runtime-selectable jOOQ or Hibernate/JPA adapters)
 - **Session/Cache:** Redis
-- **API Spec:** OpenAPI 3.0
 - **Testing:** JUnit, Testcontainers, Mockk
 - **Build:** Gradle
 
@@ -29,8 +28,16 @@ Example: `GatewayForwardFilter` adds an Authorization header to forwarded reques
 
 ### Session management
 
-Sessions are managed by cookies and stored in Redis. When a user logs in, a session is created in Redis with a unique session ID, 
-and a secure cookie containing that session ID is set in the user's browser.
+Sessions are managed by cookies and stored in Redis with sessionId used as the key. A secure cookie containing that session ID is set in the user's browser.
+
+This way the frontend never sees the AccessToken.
+
+**Step 1**: The user logs in. S session is created in Redis with a unique session ID \
+**Step 2**: The server gets the AccessToken but keeps it in a secure database/cache (Redis). \
+**Step 3**: The server sends a Session ID to the user in a Secure; HttpOnly cookie. \
+**Step 4**: For every request, the server sees the Session ID, looks up the AccessToken in the DB, and attaches it to the Authorization header before talking to the Database or Microservices. 
+
+This is High Security. It protects the token from XSS and keeps the client "dumb" about sensitive credentials.
 
 Once the browser is closed the session cookie will be deleted, but the session data in Redis will remain 
 until it expires based on the configured TTL (Time To Live).
@@ -97,6 +104,7 @@ In preserved order, the following WebFilters are executed:
 - **Singleton:** Spring beans are singletons by default, ensuring one instance per application context.
 - **Factory:** jOOQ and WebClient use builder/factory patterns for instantiation.
 - **Adapter:** UserAdapter integrates with external user services, abstracting implementation details.
+- **Adapter Selection by Configuration:** `user.repository.type` selects either `jooq` (default) or `hibernate`; unsupported values fail startup clearly.
 - **Filter:** GatewayForwardFilter implements request filtering and header manipulation in the gateway.
 - **Configuration/Properties:** Externalized configuration using YAML and @ConfigurationProperties for environment flexibility.
 - **Asymmetric JWT signing:** Access tokens are signed with an RSA private key (RS256) and validated with the paired RSA public key; only the public key is exposed through `/gateway/session/public-key`.
@@ -250,9 +258,9 @@ sequenceDiagram
 
 ### Database 
 
-***PostgreSQL with jOOQ repositories***
+***PostgreSQL with switchable repositories***
 - All user data is stored in PostgreSQL.
-- jOOQ is used for type-safe SQL queries and schema management.
+- jOOQ and Hibernate/JPA adapters both implement the same `UserRepository` contract, selected at runtime via `user.repository.type` (default `jooq`).
 - UserRepository handles all user CRUD operations.
 
 ***Redis for caching and session management***

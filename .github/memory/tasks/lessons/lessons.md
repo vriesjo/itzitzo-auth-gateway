@@ -4,3 +4,7 @@
 - Gatling module runs with `./gradlew :performance:gatlingRun -Dgatling.simulationClass=<fqcn>` and accepts env/system profile parameters (`GATLING_USERS`, `GATLING_RAMP`, `GATLING_RPS`, `GATLING_DURATION`, `GATLING_BASE_URL`).
 - Use Gatling checks plus assertions (p95/p99/failure-rate) in simulations so CI fails automatically on SLA regressions.
 - Keep auth performance feeders idempotent by generating unique emails per virtual user to avoid sign-up collisions under load.
+- Memory specifications may contain repeated feature headings; verify the new feature is appended in the intended location using uniquely anchored context.
+- For repeatable feature-spec drafting, use `.github/skills/feature-specification/SKILL.md` and keep requirements and issue-file content synchronized before any implementation starts.
+- For Hibernate entities in this repo, provide an explicit no-arg constructor (or equivalent) so JPA can instantiate entities during adapter-backed tests and runtime operations.
+- For repository-scoped Copilot CLI MCP servers, configure them in `.github/mcp.json` and specify the server type explicitly; instructions files alone do not register MCP servers.

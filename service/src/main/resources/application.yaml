@@ -62,6 +62,10 @@ security:
             private-key-base64: ${JWT_PRIVATE_KEY_BASE64:}
             public-key-base64: ${JWT_PUBLIC_KEY_BASE64:}
 
+user:
+    repository:
+        type: ${USER_REPOSITORY_TYPE:jooq}
+
 logging:
     level:
         org.springframework.cloud.gateway.handler: INFO

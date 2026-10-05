@@ -33,3 +33,44 @@ Tell us what is the current active context for the agent. This should include:
 ### Next possible steps (suggestions)
 - Run the performance task against a reachable test endpoint to calibrate default SLA thresholds with real baseline metrics.
 - Extend Tekton artifact publication if a dedicated artifact store path/convention is introduced.
+
+## Feature: Switchable User Repository Implementations
+- Reference: `.github/memory/requirements-specification.md`##Feature: Switchable User Repository Implementations
+
+### Steps worked on
+- Reviewed the requirements, issue plan, active context, architecture, scenarios, lessons, relevant persistence source, tests, configuration, and current worktree changes.
+- Recreated the feature issue document after it was no longer present in the worktree.
+- Set the feature status to In-progress and updated this active context before code changes, following the root `AGENTS.md` pre-execution steps.
+- Refactored the `UserRepository` contract and `UserQuery` types to persistence-neutral models and query types.
+- Implemented both `UserJooqRepository` and `UserHibernateRepository` adapters over the same operations (create, delete, verify, lookup, filtering, count, pagination) and wired runtime selection with `user.repository.type` defaulting to `jooq`.
+- Added adapter behavior tests (jOOQ and Hibernate slices) and repository-selection property tests including invalid value failure behavior.
+
+### Next possible steps (suggestions)
+- Resolve unrelated baseline test failures (`GatewayForwardFilterIntegrationTest`, `RedisSessionRepositoryTest`) before broad green builds.
+
+## Feature: Switchable User Repository Implementations
+
+- Status: Done
+- Priority: P1
+- Context: The service currently relies on a jOOQ-backed user repository. Supporting a Hibernate/JPA implementation will allow the persistence technology to be selected through runtime configuration, while keeping application services independent of either persistence framework.
+
+## Functional Requirements (FR)
+
+| ID | Title | Description |
+|----|-------|-------------|
+| FR-01 | Persistence-neutral user repository port | Refactor the shared `UserRepository` contract and its query/model types so they do not expose jOOQ-generated records, jOOQ conditions, or other persistence-specific types. |
+| FR-02 | Multiple repository adapters | Provide jOOQ and Hibernate/JPA adapters that implement the same user operations, including create, delete, verification, lookup, filtering, counting, and pagination. |
+| FR-03 | Runtime repository selection | Select exactly one adapter using Spring runtime configuration. Keep jOOQ as the default for existing deployments, support an explicit Hibernate/JPA choice, and fail clearly for an unsupported selection value. |
+| FR-04 | Consistent repository behavior | Preserve the existing user query semantics and result behavior across both adapters so callers do not need implementation-specific branches. |
+
+### Plan
+
+1. Introduce persistence-neutral user and query types, then refactor `UserRepository`, `UserQuery`, and service callers to use them instead of jOOQ records, conditions, and generated table fields.
+2. Update the jOOQ adapter to implement the persistence-neutral contract without changing the current default behavior.
+3. Add Hibernate/JPA persistence dependencies and user entity mappings for the existing users table, then implement the same repository operations using Hibernate/JPA.
+4. Configure mutually exclusive Spring repository beans using a runtime property (for example, `user.repository.type=jooq|hibernate`), with jOOQ as the default and invalid values rejected clearly.
+5. Add focused repository behavior tests for both adapters and configuration tests for default, explicit Hibernate/JPA selection, and invalid selection.
+
+## Non-Functional Requirements (NFR)
+
+Not yet

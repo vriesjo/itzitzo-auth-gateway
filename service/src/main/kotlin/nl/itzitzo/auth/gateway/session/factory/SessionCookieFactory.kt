@@ -1,11 +1,10 @@
 package nl.itzitzo.auth.gateway.session.factory
 
-import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
+import nl.itzitzo.auth.gateway.SessionDetails
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Component
 import java.time.Duration
-import nl.itzitzo.auth.gateway.SessionDetails
 
 @Component
 class SessionCookieFactory(

@@ -1,11 +1,11 @@
 package nl.itzitzo.auth.gateway.user.domain.service
 
-import com.example.jooq.generated.tables.Users
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
 import nl.itzitzo.auth.gateway.helper.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider
+import nl.itzitzo.auth.gateway.jwt.JwtTokenProvider.TokenType
 import nl.itzitzo.auth.gateway.jwt.checkPassword
 import nl.itzitzo.auth.gateway.session.service.SessionService
 import nl.itzitzo.auth.gateway.user.api.model.EmailUserQuery
@@ -38,26 +38,28 @@ class UserService(
     password: String,
     sessionParameters: SessionParameters,
   ): UserLoginResult {
-    val userByEmail = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserLoginResult.UserNotFound
+    val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return UserLoginResult.UserNotFound
 
     if (!checkPassword(password, userByEmail.password)) {
       return UserLoginResult.UserPasswordInvalid
     }
 
     if (userByEmail.verified == false) {
-      // Might consider for security reasons, we don't want to reveal that the user exists but is not verified
       return UserLoginResult.UserNotVerified
     }
 
     return if (sessionParameters.accessToken == null) {
-      val accessToken = jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"))
+      val accessToken =
+        jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"), TokenType.ACCESS)
+      val refreshToken =
+        jwtTokenProvider.createToken(userByEmail.username, mapOf("auth" to "ROLE_USER"), TokenType.REFRESH)
 
       val authentication =
         UserAuthentication(
           userId = userByEmail.id,
           accessToken = accessToken,
           email = email,
-          refreshToken = "refreshToken", // TODO: implement refresh token logic
+          refreshToken = refreshToken,
         )
 
       sessionParameters.updateSession(
@@ -77,9 +79,13 @@ class UserService(
       UserLoginResult.UserLoginSuccess(
         UserAuthentication(
           userId = userByEmail.id,
-          accessToken = sessionParameters.accessToken!!, // We can safely unwrap here because we checked for null above
+          accessToken =
+            sessionParameters.accessToken
+              ?: error("Access token not found in session parameters, but should be present at this point"),
           email = email,
-          refreshToken = "refreshToken", // TODO: implement refresh token logic
+          refreshToken =
+            sessionParameters.refreshToken
+              ?: error("Refresh token not found in session parameters, but should be present if access token is present"),
         ),
       )
     }
@@ -100,7 +106,7 @@ class UserService(
     email: String,
     password: String,
   ): UserVerifyResult {
-    val user = userRepository.findUser(Users.USERS.EMAIL.eq(email)) ?: return UserVerifyResult.UserVerifyFailed
+    val user = userRepository.findUser(EmailUserQuery(email)) ?: return UserVerifyResult.UserVerifyFailed
 
     if (!checkPassword(password, user.password)) {
       return UserVerifyResult.UserVerifyFailed
@@ -139,36 +145,12 @@ class UserService(
   }
 
   fun findUsersByQuery(query: UserQuery): List<UserResponse> =
-    when (query) {
-      is VerifiedUserQuery -> {
-        userRepository.findUsersByQuery(query).map { record ->
-          UserResponse(
-            userId = record.id,
-            email = record.email,
-            verified = record.verified,
-          )
-        }
-      }
-
-      is EmailUserQuery -> {
-        userRepository.findUsersByQuery(query).map { record ->
-          UserResponse(
-            userId = record.id,
-            email = record.email,
-            verified = record.verified,
-          )
-        }
-      }
-
-      else -> {
-        userRepository.findUsersByQuery(query).map { record ->
-          UserResponse(
-            userId = record.id,
-            email = record.email,
-            verified = record.verified,
-          )
-        }
-      }
+    userRepository.findUsersByQuery(query).map { user ->
+      UserResponse(
+        userId = user.id,
+        email = user.email,
+        verified = user.verified ?: false,
+      )
     }
 
   fun count(query: UserQuery): Int = userRepository.count(query)

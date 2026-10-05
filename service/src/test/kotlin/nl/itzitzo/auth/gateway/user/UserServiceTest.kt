@@ -1,7 +1,8 @@
 package nl.itzitzo.auth.gateway.user
 
-import com.example.jooq.generated.tables.records.UsersRecord
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
@@ -15,12 +16,14 @@ import nl.itzitzo.auth.gateway.user.domain.UserLoginResult
 import nl.itzitzo.auth.gateway.user.domain.UserLogoutResult
 import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
+import nl.itzitzo.auth.gateway.user.domain.model.User
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.user.domain.service.UserService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import reactor.core.publisher.Mono
 
 class UserServiceTest {
   private lateinit var userRepository: UserRepository
@@ -45,10 +48,15 @@ class UserServiceTest {
 
   @Test
   fun `login returns UserPasswordInvalid if password is incorrect`() {
-    val user = mockk<UsersRecord>()
-    every { user.password } returns "hashed-password"
-    every { user.username } returns "user"
-    every { user.id } returns 1
+    val user =
+      User(
+        id = 1,
+        username = "user",
+        email = "user@example.com",
+        password = "hashed-password",
+        verified = true,
+        createdAt = null,
+      )
     every { userRepository.findUser(any()) } returns user
     mockkStatic("nl.itzitzo.auth.gateway.helper.WebExchangeHelperKt")
     every { retrieveSessionParameters(any()) } returns mockk()
@@ -60,18 +68,27 @@ class UserServiceTest {
 
   @Test
   fun `login returns UserLoginSuccess with valid token if credentials are correct`() {
-    val user = mockk<UsersRecord>()
-    every { user.password } returns "hashed-password"
-    every { user.username } returns "user"
-    every { user.id } returns 42
-    every { user.verified } returns true
+    val user =
+      User(
+        id = 42,
+        username = "user",
+        email = "user@example.com",
+        password = "hashed-password",
+        verified = true,
+        createdAt = null,
+      )
     every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.helper.WebExchangeHelperKt")
-    every { retrieveSessionParameters(any()) } returns mockk()
+    val sessionParameters =
+      mockk<SessionParameters> {
+        every { accessToken } returns null
+        every { refreshToken } returns null
+        every { updateSession(any(), any(), any()) } just Runs
+      }
+    every { sessionService.saveSession(any()) } returns Mono.just(true)
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns true
-    every { jwtTokenProvider.createToken("user", any()) } returns "jwt-token"
-    val result = userService.login("user@example.com", encodeBase64("correct-password"), mockk())
+    every { jwtTokenProvider.createToken("user", any(), any()) } returns "jwt-token"
+    val result = userService.login("user@example.com", encodeBase64("correct-password"), sessionParameters)
     assertTrue(result is UserLoginResult.UserLoginSuccess)
     val auth = (result as UserLoginResult.UserLoginSuccess).authentication
     assertEquals(42, auth.userId)
@@ -102,8 +119,15 @@ class UserServiceTest {
 
   @Test
   fun `verify returns UserVerifyFailed if password is incorrect`() {
-    val user = mockk<UsersRecord>()
-    every { user.password } returns "hashed-password"
+    val user =
+      User(
+        id = 1,
+        username = "user",
+        email = "user@example.com",
+        password = "hashed-password",
+        verified = false,
+        createdAt = null,
+      )
     every { userRepository.findUser(any()) } returns user
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns false
@@ -115,8 +139,15 @@ class UserServiceTest {
 
   @Test
   fun `verify returns UserVerifySuccess if credentials are valid and user is unverified`() {
-    val user = mockk<UsersRecord>()
-    every { user.password } returns "hashed-password"
+    val user =
+      User(
+        id = 1,
+        username = "user",
+        email = "user@example.com",
+        password = "hashed-password",
+        verified = false,
+        createdAt = null,
+      )
     every { userRepository.findUser(any()) } returns user
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns true
@@ -129,8 +160,15 @@ class UserServiceTest {
 
   @Test
   fun `verify returns UserVerifyFailed if no user row is updated`() {
-    val user = mockk<UsersRecord>()
-    every { user.password } returns "hashed-password"
+    val user =
+      User(
+        id = 1,
+        username = "user",
+        email = "user@example.com",
+        password = "hashed-password",
+        verified = false,
+        createdAt = null,
+      )
     every { userRepository.findUser(any()) } returns user
     mockkStatic("nl.itzitzo.auth.gateway.jwt.HashingKt")
     every { checkPassword(any(), any()) } returns true
