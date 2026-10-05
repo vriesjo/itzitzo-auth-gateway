@@ -1,5 +1,8 @@
 package nl.itzitzo.auth.gateway.user.domain.service
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.reactor.awaitSingleOrNull
+import kotlinx.coroutines.withContext
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.filter.gateway.SessionParameters
@@ -19,6 +22,7 @@ import nl.itzitzo.auth.gateway.user.domain.UserLogoutResult.UserLogoutFailed
 import nl.itzitzo.auth.gateway.user.domain.UserSignupResult
 import nl.itzitzo.auth.gateway.user.domain.UserVerifyResult
 import nl.itzitzo.auth.gateway.user.domain.port.UserRepository
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ServerWebExchange
 
@@ -32,13 +36,16 @@ class UserService(
   private val userRepository: UserRepository,
   private val sessionService: SessionService,
   private val jwtTokenProvider: JwtTokenProvider,
+  @Qualifier("vtDispatcher")
+  private val vtDispatcher: CoroutineDispatcher,
 ) {
-  fun login(
+  suspend fun login(
     email: String,
     password: String,
     sessionParameters: SessionParameters,
   ): UserLoginResult {
-    val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return UserLoginResult.UserNotFound
+    val userByEmail =
+      withContext(vtDispatcher) { userRepository.findUser(EmailUserQuery(email)) } ?: return UserLoginResult.UserNotFound
 
     if (!checkPassword(password, userByEmail.password)) {
       return UserLoginResult.UserPasswordInvalid
@@ -67,10 +74,7 @@ class UserService(
         authentication.accessToken,
         authentication.refreshToken,
       )
-
-      sessionService
-        .saveSession(sessionParameters)
-        .subscribe() // Save the session asynchronously, to avoid blocking the login process
+      sessionService.saveSession(sessionParameters).awaitSingleOrNull()
 
       UserLoginResult.UserLoginSuccess(authentication)
     } else {
@@ -91,29 +95,29 @@ class UserService(
     }
   }
 
-  fun signup(
+  suspend fun signup(
     email: String,
     password: String,
   ): UserSignupResult =
     try {
-      val userId = userRepository.createUser(email, password)
+      val userId = withContext(vtDispatcher) { userRepository.createUser(email, password) }
       UserSignupResult.UserUnverifiedSignupSuccess(UserAuthentication(userId = userId, email = email))
     } catch (_: Exception) {
       UserSignupResult.UserUnVerifiedSignupFailed
     }
 
-  fun verify(
+  suspend fun verify(
     email: String,
     password: String,
   ): UserVerifyResult {
-    val user = userRepository.findUser(EmailUserQuery(email)) ?: return UserVerifyResult.UserVerifyFailed
+    val user = withContext(vtDispatcher) { userRepository.findUser(EmailUserQuery(email)) } ?: return UserVerifyResult.UserVerifyFailed
 
     if (!checkPassword(password, user.password)) {
       return UserVerifyResult.UserVerifyFailed
     }
 
     return try {
-      if (userRepository.verifyUser(email)) {
+      if (withContext(vtDispatcher) { userRepository.verifyUser(email) }) {
         UserVerifyResult.UserVerifySuccess
       } else {
         UserVerifyResult.UserVerifyFailed
@@ -134,18 +138,18 @@ class UserService(
     }
       ?: UserLogoutFailed
 
-  fun delete(sessionParameters: SessionParameters) {
+  suspend fun delete(sessionParameters: SessionParameters) {
     sessionParameters.userId
       ?.let { id ->
-        userRepository.deleteUser(id)
+        withContext(vtDispatcher) { userRepository.deleteUser(id) }
         // also remove token from store or blacklist it
         UserDeleteResult.UserDeleteFailed
       }
       ?: UserDeleteResult.UserDeleteSuccess
   }
 
-  fun findUsersByQuery(query: UserQuery): List<UserResponse> =
-    userRepository.findUsersByQuery(query).map { user ->
+  suspend fun findUsersByQuery(query: UserQuery): List<UserResponse> =
+    withContext(vtDispatcher) { userRepository.findUsersByQuery(query) }.map { user ->
       UserResponse(
         userId = user.id,
         email = user.email,
@@ -153,11 +157,13 @@ class UserService(
       )
     }
 
-  fun count(query: UserQuery): Int = userRepository.count(query)
+  suspend fun count(query: UserQuery): Int = withContext(vtDispatcher) { userRepository.count(query) }
 
-  fun getUserSummary(): UserSummaryResponse =
-    UserSummaryResponse(
-      activeUsers = userRepository.count(VerifiedUserQuery(true)),
-      expiredSignups = userRepository.count(VerifiedUserQuery(false)),
-    )
+  suspend fun getUserSummary(): UserSummaryResponse =
+    withContext(vtDispatcher) {
+      UserSummaryResponse(
+        activeUsers = userRepository.count(VerifiedUserQuery(true)),
+        expiredSignups = userRepository.count(VerifiedUserQuery(false)),
+      )
+    }
 }

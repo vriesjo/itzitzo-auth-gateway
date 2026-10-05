@@ -8,6 +8,8 @@ import com.fasterxml.jackson.module.kotlin.KotlinModule
 import com.fasterxml.jackson.module.paramnames.ParameterNamesModule
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.asCoroutineDispatcher
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory.getLogger
 import org.springframework.boot.Banner
@@ -22,6 +24,7 @@ import org.springframework.context.annotation.Primary
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
 import org.springframework.web.reactive.config.EnableWebFlux
 import java.sql.Connection
+import java.util.concurrent.Executors
 import javax.sql.DataSource
 
 /**
@@ -112,6 +115,9 @@ class Application {
 
     return HikariDataSource(config)
   }
+
+  @Bean(name = ["vtDispatcher"], destroyMethod = "close")
+  fun virtualThreadDispatcher(): CoroutineDispatcher = Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
 
   /**
    * READ_UNCOMMITTED,Can read data that hasn't been committed yet. Highest performance.

@@ -35,18 +35,18 @@ class UserController(
   val userService: UserService,
 ) {
   @GetMapping("gateway/users")
-  fun getUsers(
+  suspend fun getUsers(
     @RequestParam isVerified: Boolean,
   ): List<UserResponse> = userService.findUsersByQuery(VerifiedUserQuery(isVerified))
 
   @GetMapping("gateway/user/summary")
-  fun getUserSummary(): ResponseEntity<UserSummaryResponse?> =
+  suspend fun getUserSummary(): ResponseEntity<UserSummaryResponse?> =
     ResponseEntity
       .status(HttpStatus.OK)
       .body(userService.getUserSummary())
 
   @PostMapping("gateway/login")
-  fun login(
+  suspend fun login(
     @RequestBody authRequest: AuthRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<LoginResponse> {
@@ -80,7 +80,7 @@ class UserController(
   }
 
   @PostMapping("gateway/sign-up")
-  fun signUp(
+  suspend fun signUp(
     @RequestBody signupRequest: AuthRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<SignupResponse> =
@@ -113,7 +113,7 @@ class UserController(
     }
 
   @PostMapping("gateway/verify")
-  fun verify(
+  suspend fun verify(
     @RequestBody verifyRequest: AuthRequest,
   ): ResponseEntity<Void> =
     when (userService.verify(verifyRequest.email, decodeBase64(verifyRequest.password))) {
@@ -127,7 +127,7 @@ class UserController(
   }
 
   @PostMapping("gateway/user")
-  fun delete(exchange: ServerWebExchange) {
+  suspend fun delete(exchange: ServerWebExchange) {
     userService.delete(retrieveSessionParameters(exchange))
   }
 }
