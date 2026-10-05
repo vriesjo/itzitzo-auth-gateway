@@ -89,6 +89,7 @@ jobs:
     permissions:
       contents: read
       checks: write  # For publishing test results
+      pull-requests: read  # For resolving the pull request associated with the test commit
     
     services:
       postgres:
@@ -144,7 +145,7 @@ jobs:
           retention-days: 7
           
       - name: Publish test results
-        if: always()
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
           files: |
