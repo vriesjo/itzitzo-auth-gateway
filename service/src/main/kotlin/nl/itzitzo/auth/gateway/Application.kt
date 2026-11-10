@@ -10,8 +10,6 @@ import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory.getLogger
 import org.springframework.boot.Banner
 import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -31,7 +29,6 @@ import javax.sql.DataSource
  * The main application class for the Auth Gateway service.
  * It sets up the Spring Boot application:
  * - configures JSON serialization,
- * - defines a logger interface for consistent logging,
  * - and configures a HikariCP DataSource for database connections.
  * The application also supports dynamic profile activation based on command-line arguments, JVM properties, or environment
  */
@@ -147,8 +144,4 @@ class Application {
     val leakDetectionThreshold: Long = 60000,
     val poolName: String = "HikariPool-AuthGateway",
   )
-
-  interface Logging {
-    fun <T : Logging> T.logger(): Logger = getLogger(javaClass)
-  }
 }
