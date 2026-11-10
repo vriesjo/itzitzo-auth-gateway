@@ -3,6 +3,21 @@ spring:
 #      compose:
 #        profiles:
 #            active: dev
+    ai:
+        model:
+            chat: openai
+        openai:
+            api-key: ${SPRING_AI_OPENAI_API_KEY:}
+        mcp:
+            client:
+                enabled: true
+                type: SYNC
+                request-timeout: 2m
+                streamable-http:
+                    connections:
+                        stockio:
+                            url: http://127.0.0.1:9090
+                            endpoint: /mcp
     datasource:
         url: jdbc:postgresql://10.1.102.135:5432/authgateway
         username: authgateway
@@ -22,7 +37,8 @@ spring:
 gateway:
     services:
         -   id: itzitzo
+            protocol: mcp
             baseDomains:
                 - services.acc.itzitzo.nl
                 - services.acc.itzitzo.nl:8080
-            targetUri: https://services.dev.itzitzo.nl
+            targetUri: http://127.0.0.1:9090

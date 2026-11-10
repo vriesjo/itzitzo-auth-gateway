@@ -1,9 +1,14 @@
 package nl.itzitzo.auth.gateway.adapter.inbound.router
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.mockk.mockk
+import io.modelcontextprotocol.client.McpSyncClient
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayForwardFilter
+import nl.itzitzo.auth.gateway.adapter.inbound.filter.McpToolGatewayFilter
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.cloud.gateway.filter.OrderedGatewayFilter
 import org.springframework.cloud.gateway.filter.factory.DedupeResponseHeaderGatewayFilterFactory
 import org.springframework.cloud.gateway.handler.predicate.HostRoutePredicateFactory
@@ -17,6 +22,7 @@ import org.springframework.mock.http.server.reactive.MockServerHttpRequest
 import org.springframework.mock.web.server.MockServerWebExchange
 import reactor.core.publisher.Mono
 import java.net.URI
+import java.util.stream.Stream
 
 class GatewayRoutesTest {
   @Test
@@ -44,11 +50,51 @@ class GatewayRoutesTest {
     routesFor().shouldHaveSize(0)
   }
 
-  private fun routesFor(vararg services: GatewayConfig.GatewayServiceConfig): List<Route> {
+  @Test
+  fun `mcp protocol installs the tool filter and does not proxy the target`() {
+    val routes =
+      routesFor(
+        GatewayConfig.GatewayServiceConfig(
+          id = "itzitzo",
+          baseDomains = listOf("services.acc.itzitzo.nl"),
+          targetUri = "http://127.0.0.1:9090",
+          protocol = "mcp",
+        ),
+        clients = listOf(mockk(relaxed = true)),
+      )
+
+    routes.shouldHaveSize(1)
+    routes.single().uri.toString() shouldBe "no://op"
+    routes.single().filters.count { it.unwrap() is McpToolGatewayFilter } shouldBe 1
+    routes.single().filters.none { it.unwrap() is GatewayForwardFilter } shouldBe true
+    routes.single().matches("http://services.acc.itzitzo.nl/allocation_and_stock_projection") shouldBe true
+  }
+
+  @Test
+  fun `mcp protocol fails when the client list is not exactly one`() {
+    val exception =
+      shouldThrow<IllegalStateException> {
+        routesFor(
+          GatewayConfig.GatewayServiceConfig(
+            id = "itzitzo",
+            baseDomains = listOf("services.acc.itzitzo.nl"),
+            targetUri = "http://127.0.0.1:9090",
+            protocol = "mcp",
+          ),
+        )
+      }
+
+    exception.message shouldBe "MCP route 'itzitzo' requires exactly one McpSyncClient, found 0"
+  }
+
+  private fun routesFor(
+    vararg services: GatewayConfig.GatewayServiceConfig,
+    clients: List<McpSyncClient> = emptyList(),
+  ): List<Route> {
     val context = AnnotationConfigApplicationContext(RouteBuilderConfiguration::class.java)
     return try {
       GatewayRoutes(GatewayConfig.GatewayServices(services.toList()))
-        .routes(RouteLocatorBuilder(context))
+        .routes(RouteLocatorBuilder(context), clientsProvider(clients))
         .routes
         .collectList()
         .block()!!
@@ -56,6 +102,21 @@ class GatewayRoutesTest {
       context.close()
     }
   }
+
+  private fun clientsProvider(clients: List<McpSyncClient>): ObjectProvider<List<McpSyncClient>> =
+    object : ObjectProvider<List<McpSyncClient>> {
+      override fun getObject(): List<McpSyncClient> = clients
+
+      override fun getObject(vararg args: Any?): List<McpSyncClient> = clients
+
+      override fun getIfAvailable(): List<McpSyncClient> = clients
+
+      override fun getIfUnique(): List<McpSyncClient> = clients
+
+      override fun iterator(): MutableIterator<List<McpSyncClient>> = mutableListOf(clients).iterator()
+
+      override fun stream(): Stream<List<McpSyncClient>> = Stream.of(clients)
+    }
 
   private fun service(
     id: String,

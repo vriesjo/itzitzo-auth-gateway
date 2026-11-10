@@ -25,6 +25,8 @@ A test is in the right directory when its package matches the production type it
 - `GatewayForwardFilterIntegrationTest` in `adapter.inbound.filter`
 - `GatewayRoutesTest` in `adapter.inbound.router`
 - `GatewayConfigTest` in `adapter.inbound.router`
+- `McpToolGatewayFilterTest` in `adapter.inbound.filter`
+- `McpChatControllerTest` in `adapter.inbound.api`
 - `UserRepositoryTypeConfigurationTest` in `infra`
 - `UserRepositoryAdaptersIntegrationTest` in `infra` (`UserJooqRepository` and `UserHibernateRepository`)
 - `RedisSessionRepositoryTest` in `infra` (`SessionRedisRepository`)

@@ -22,11 +22,11 @@ A request to the gateway service passes WebFlux filters before a controller or a
 1. `RequestLogFilter` records the exchange after the rest of the chain finishes.
 2. `SessionCookieFilter` creates a session cookie when none is present, or reloads the Redis session when the cookie is present.
 3. `/gateway/**` requests are handled by `UserController` and `SessionController`.
-4. A request whose `Host` matches a configured `gateway.services[].baseDomains` entry is a Spring Cloud Gateway route. `GatewayForwardFilter` copies the session access token into `Authorization` and forwards the call to `targetUri`.
+4. A request whose `Host` matches a configured `gateway.services[].baseDomains` entry is a Spring Cloud Gateway route. `protocol: http` uses `GatewayForwardFilter` to copy the session access token into `Authorization` and forward the call to `targetUri`. `protocol: mcp` uses `McpToolGatewayFilter` to call one MCP tool and does not proxy `targetUri`.
 
 Local controller routes and downstream forwarding are different paths. A call to `localhost:8080/gateway/login` is a controller call. A call whose host is `services.dev.itzitzo.nl` is eligible for forwarding when that host is configured.
 
-This document describes the implemented source. Checked-in dev, acc, and prd profiles name downstream hosts and target URIs. Those files do not prove that DNS, ECS, or the downstream service are deployed.
+This document describes the implemented source. Checked-in dev, acc, and prd profiles name downstream hosts and target URIs. Dev and prd proxy HTTP. Acc calls the Stockio MCP server. Those files do not prove that DNS, ECS, or the downstream service are deployed.
 
 ### Design patterns
 
@@ -76,7 +76,7 @@ Downstream forwarding happens only when the request host matches `gateway.servic
 | Profile | Hosts | Target |
 | --- | --- | --- |
 | `dev` and test | `services.dev.itzitzo.nl`, `services.dev.itzitzo.nl:8080` | `http://localhost:9091/feeds` in dev YAML; `https://services.dev.itzitzo.nl` in test YAML |
-| `acc` | `services.acc.itzitzo.nl`, `services.acc.itzitzo.nl:8080` | `https://services.dev.itzitzo.nl` |
+| `acc` | `services.acc.itzitzo.nl`, `services.acc.itzitzo.nl:8080` | MCP at `http://127.0.0.1:9090/mcp`. `protocol: mcp`. `targetUri` is not proxied. |
 | `prd` | `services.prd.itzitzo.nl`, `services.prd.itzitzo.nl:8080` | `http://10.1.102.157:8081/feeds` |
 
 `application.yaml` does not define `gateway.services`. A profile or other property source must supply that list because `GatewayRoutes` builds routes from it.
@@ -106,7 +106,7 @@ There is no key pool and no key rotation. Both PEM bodies are supplied as Base64
 | `GET /gateway/session/verify` requires `Authorization: Bearer <jwt>` and checks the RS256 signature and expiry. | `SessionController.verifyToken`. It does not read Redis or the user table. |
 | `GET /gateway/users` and `GET /gateway/user/summary` have no session or role check. | `UserController`. |
 | JWT `roles` claims are written as `ROLE_USER`. Validation does not enforce them. | `JwtTokenProvider.validateToken`. |
-| Downstream calls receive `Authorization: Bearer <accessToken>` only when the session document has a non-blank access token. | `GatewayForwardFilter`. A session without a token is forwarded without that header. |
+| Downstream HTTP calls receive `Authorization: Bearer <accessToken>` only when the session document has a non-blank access token. | `GatewayForwardFilter`, used when `protocol` is `http`. A session without a token is forwarded without that header. An `mcp` route does not send the gateway token to the MCP server. |
 
 Access tokens are signed with RS256 and expire 10 seconds after `JwtTokenProvider.createToken` builds them. `security.jwt.token.expire-length` does not change that lifetime. The same property is bound to the refresh lifetime and, when unset, defaults to 10. Refresh tokens expire that many hours after creation, not days. The access-token hour field on the provider is unused.
 
@@ -211,8 +211,10 @@ flowchart LR
 | `SessionService` | Save and reload Redis sessions, format the public key, and rotate an expired access token in memory when the refresh token is still valid. |
 | `JwtTokenProvider` | Parse PKCS#8 and X.509 RSA keys, sign RS256 JWTs, and validate them with the public key. |
 | `UserRepository` | Create, verify, delete, find, count, and paginate users without exposing jOOQ or JPA types. |
-| `GatewayRoutes` | Build one route per configured service, matched by host. |
-| `GatewayForwardFilter` | Add `Authorization: Bearer <accessToken>` when the session has one, then continue the gateway chain. |
+| `GatewayRoutes` | Build one route per configured service, matched by host. `protocol: http` proxies `targetUri`. `protocol: mcp` calls one MCP tool and uses route URI `no://op`. |
+| `GatewayForwardFilter` | Add `Authorization: Bearer <accessToken>` when the session has one, then continue the gateway chain. Used for `http` services. |
+| `McpToolGatewayFilter` | `POST /{toolName}` calls `McpSyncClient.callTool` and does not continue the proxy chain. |
+| `McpChatController` | `POST /gateway/mcp/chat` sends a prompt to `ChatClient`. The model chooses the MCP tool. Requires a session access token. |
 | `UserAdapter` | Call the gateway from the UI with a blocking `WebClient`. |
 | `WebFluxGlobalExceptionHandler` | Map exceptions to `ErrorResponse` (`httpStatus`, `code`, `path`, `error`, `message`, `details`, `timestamp`). |
 
@@ -231,7 +233,9 @@ flowchart LR
 | `GET /gateway/user/summary` | Returns `activeUsers` (verified count) and `expiredSignups` (unverified count). No authentication check. |
 | `GET /gateway/session/public-key` | Returns the configured public key as a PEM string. A blank key fails the request. |
 | `GET /gateway/session/verify` | Requires `Authorization: Bearer <token>`. HTTP 200 when the signature and expiry validate. HTTP 401 when the header is missing, is not a Bearer token, or validation fails. |
-| Host-matched gateway route | Forwards to the configured `targetUri` and deduplicates CORS response headers. Adds the bearer token when the session has an access token. |
+| Host-matched `http` route | Forwards to the configured `targetUri` and deduplicates CORS response headers. Adds the bearer token when the session has an access token. |
+| Host-matched `mcp` route | `POST /{toolName}` calls that MCP tool with the JSON object body. HTTP 204 when the tool returns no content, HTTP 200 with text content, HTTP 502 when the tool reports an error. `generate_excel_report` returns a filesystem path as text. The route does not proxy `targetUri`. |
+| `POST /gateway/mcp/chat` | Body `{ "prompt": "..." }`. HTTP 200 with the model text when the session has an access token. HTTP 401 otherwise. Present when the OpenAI and MCP client beans exist. |
 | Malformed JSON | HTTP 400 `ErrorResponse` from `WebFluxGlobalExceptionHandler`. |
 | Uncaught server error | HTTP 500 `ErrorResponse` with message `An unexpected error occurred`. |
 
@@ -413,20 +417,28 @@ sequenceDiagram
     actor Client
     participant Route as GatewayRoutes
     participant Forward as GatewayForwardFilter
+    participant Mcp as McpToolGatewayFilter
     participant Downstream as targetUri
+    participant Stockio as MCP server
 
     Client->>Route: Request with a configured Host
-    Route->>Forward: Gateway filter chain
-    alt Session access token is non-blank
-        Forward->>Forward: Set Authorization Bearer token
-    else No access token
-        Forward->>Forward: Leave Authorization unchanged
+    alt protocol http
+        Route->>Forward: Gateway filter chain
+        alt Session access token is non-blank
+            Forward->>Forward: Set Authorization Bearer token
+        else No access token
+            Forward->>Forward: Leave Authorization unchanged
+        end
+        Forward->>Downstream: Forwarded request
+        Downstream-->>Client: Downstream response
+    else protocol mcp
+        Route->>Mcp: POST /toolName
+        Mcp->>Stockio: callTool
+        Stockio-->>Client: 204, text, or 502
     end
-    Forward->>Downstream: Forwarded request
-    Downstream-->>Client: Downstream response
 ```
 
-Controller routes under `/gateway` are not this flow. They run when the host does not select a gateway route.
+Controller routes under `/gateway` are not this flow. They run when the host does not select a gateway route. `POST /gateway/mcp/chat` is a controller route. It uses `ChatClient` with the MCP tools and requires a session access token. The model chooses the tool.
 
 ### User list and summary flow
 
@@ -457,7 +469,9 @@ The jOOQ and Hibernate adapters implement the same operations: create, delete, v
 | `security.jwt.token.expire-length` | Unset, refresh default 10 | Refresh token lifetime in hours. Access tokens stay at 10 seconds. |
 | `USER_REPOSITORY_TYPE` | `jooq` | `jooq` or `hibernate`. |
 | `CORS_ALLOWED_ORIGINS` / `CORS_ALLOWED_ORIGIN_PATTERNS` | Required placeholders in YAML | Global CORS. Credentials are allowed. Methods and headers are `*`. |
-| `gateway.services` | Profile YAML | Host list and downstream `targetUri`. |
+| `gateway.services` | Profile YAML | Host list, `protocol` (`http` or `mcp`), and downstream `targetUri`. |
+| `spring.ai.mcp.client` | Disabled outside acc | Acc connects a SYNC streamable-HTTP client to `http://127.0.0.1:9090/mcp`. Startup fails when that server is down. |
+| `SPRING_AI_OPENAI_API_KEY` | Empty unless set | OpenAI key for `POST /gateway/mcp/chat` on acc. Chat, embedding, image, audio, and moderation models are `none` outside acc. |
 | `USER_SERVICE_URL` | `http://localhost:8080` | UI WebClient base URL. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `password123` | UI Spring Security user, not a gateway account. |
 | Session cookie | `cookie-session`, HttpOnly, Secure, SameSite Lax, path `/` | Browser session id. |

@@ -291,11 +291,13 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - HTTP 401 when the header is absent or does not start with `Bearer `.
 - HTTP 401 for a tampered token or an expired token.
 
-## Scenario 10: Forward a host-matched request
+## Scenario 10: Forward a host-matched HTTP request
 
 ### Gherkin
 
 **Given** a request whose `Host` is one of `gateway.services[].baseDomains`
+
+**And** that service's `protocol` is `http`
 
 **And** the session document contains an access token
 
@@ -313,13 +315,14 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 - Route construction: `GatewayRoutes`
 - Filter: `GatewayForwardFilter`
+- `protocol` defaults to `http`. The acc profile sets `protocol: mcp` and is covered by [Scenario 12](#scenario-12-call-a-stockio-mcp-tool).
 - Matching is by host, not by the `/gateway` prefix. `POST /gateway/login` on the service port is handled by `UserController` unless the host itself selects a downstream route.
 - The filter reads `SessionParameters.accessToken` from the exchange. That value was loaded from Redis by `SessionCookieFilter` or set earlier in the request.
 - CORS response headers `Access-Control-Allow-Origin`, `Allow-Methods`, `Allow-Headers`, and `Allow-Credentials` are deduplicated with `RETAIN_UNIQUE`.
 
 ### Acceptance criteria
 
-- A configured host is proxied to that service's `targetUri`.
+- A configured `http` host is proxied to that service's `targetUri`.
 - A session access token is copied into `Authorization`.
 - A session without an access token is forwarded without a new `Authorization` header.
 - A request that does not match a configured host is not forwarded by this route.
@@ -350,3 +353,74 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - `/` shows the dashboard summary and user list returned by the gateway.
 - `/user-signup`, `/user-login`, and `/user-verify` render email and password fields.
 - Signup, verify, and login call `/gateway/sign-up`, `/gateway/verify`, and `/gateway/login`.
+
+## Scenario 12: Call a Stockio MCP tool
+
+### Gherkin
+
+**Given** a service whose `protocol` is `mcp`
+
+**And** the gateway has exactly one SYNC MCP client
+
+**When** a client sends `POST /allocation_and_stock_projection` to one of that service's hosts with a JSON object body
+
+**Then** `McpToolGatewayFilter` calls `McpSyncClient.callTool` with that path segment and those arguments
+
+**And** the gateway does not proxy the request to `targetUri`
+
+**And** an empty tool result is HTTP 204
+
+**And** text content is HTTP 200 with that text
+
+**And** a tool error is HTTP 502 with the text content
+
+### Technical analysis
+
+- Acc configures host `services.acc.itzitzo.nl` with `protocol: mcp` and `targetUri: http://127.0.0.1:9090`.
+- The MCP connection is `spring.ai.mcp.client.streamable-http.connections.stockio`, URL `http://127.0.0.1:9090` and endpoint `/mcp`. The route URI is `no://op`, so Spring Cloud Gateway does not open an HTTP proxy.
+- The tool name is the single path segment. A path with more than one segment is HTTP 404. A method other than POST is HTTP 405.
+- An empty body is an empty argument object. A body that is not a JSON object is HTTP 400.
+- `allocation_and_stock_projection` returns no content, so the response is HTTP 204. `generate_excel_report` returns a filesystem path as text, not a file.
+- The shared MCP session does not receive the gateway access token. A session is not required.
+- `callTool` is blocking and runs on `Schedulers.boundedElastic()`.
+
+### Acceptance criteria
+
+- `POST /{toolName}` on an `mcp` host calls that tool and does not call the gateway proxy chain.
+- Empty tool content is HTTP 204. Text content is HTTP 200. `isError` is HTTP 502.
+- A non-object body is HTTP 400. A non-POST method is HTTP 405. A multi-segment path is HTTP 404.
+- Route construction fails when an `mcp` service does not have exactly one `McpSyncClient`.
+
+## Scenario 13: Ask the model to use an MCP tool
+
+### Gherkin
+
+**Given** the acc profile has created a `ChatClient` with the MCP `ToolCallbackProvider`
+
+**And** the session has an access token
+
+**When** a client sends `POST /gateway/mcp/chat` with `{ "prompt": "allocate this demand" }`
+
+**Then** the gateway returns HTTP 200 and the model text
+
+**And** the model, not the gateway, chooses which MCP tool to call
+
+**Given** the session has no access token
+
+**When** the same request is sent
+
+**Then** the response is HTTP 401 and the model is not called
+
+### Technical analysis
+
+- Controller: `McpChatController`
+- Bean: `McpChatConfig.chatClient`, created only when `ChatClient.Builder` and `ToolCallbackProvider` exist.
+- The OpenAI API key is `SPRING_AI_OPENAI_API_KEY`. It is not stored in the repository.
+- Dev, test, and prd set `spring.ai.model.chat` to `none` and `spring.ai.mcp.client.enabled` to false, so they do not open the MCP client or the OpenAI client.
+- A prompt does not guarantee `allocation_and_stock_projection`.
+
+### Acceptance criteria
+
+- HTTP 200 returns the model text when the session access token is present.
+- HTTP 401 when the session is missing or the access token is blank.
+- The chat call runs on `Schedulers.boundedElastic()`.

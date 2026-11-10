@@ -87,7 +87,7 @@ class JwtTokenProviderTest {
     val (provider, _) = provider()
     val token = provider.createToken("testuser", mapOf("auth" to "ROLE_USER"), TokenType.ACCESS)
     val parts = token.split(".")
-    val signature = parts[2].dropLast(1) + if (parts[2].last() == 'A') "B" else "A"
+    val signature = "A".repeat(parts[2].length).let { if (it == parts[2]) "B".repeat(parts[2].length) else it }
 
     provider.validateToken("${parts[0]}.${parts[1]}.$signature") shouldBe false
   }
