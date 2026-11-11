@@ -1,6 +1,21 @@
-package nl.itzitzo.auth.gateway.domain
+package nl.itzitzo.auth.gateway.util
 
+import java.util.Base64
+import nl.itzitzo.auth.gateway.adapter.inbound.api.CustomException
+import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.bcrypt.BCrypt
+
+// Encodes the input string to Base64 format and returns the encoded string.
+fun encodeBase64(input: String): String = Base64.getEncoder().encodeToString(input.toByteArray())
+
+// Decodes the input Base64 string back to its original format and returns the decoded string.
+fun decodeBase64(input: String): String {
+  try {
+    return String(Base64.getDecoder().decode(input))
+  } catch (_: Exception) {
+    throw CustomException("decode Base64 issue, most likely invalid input", HttpStatus.BAD_REQUEST)
+  }
+}
 
 /**
  * Hashes the provided plain text password using BCrypt.

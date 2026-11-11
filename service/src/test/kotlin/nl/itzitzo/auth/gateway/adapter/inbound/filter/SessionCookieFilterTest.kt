@@ -5,7 +5,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import nl.itzitzo.auth.gateway.domain.factory.CookieSettings
-import nl.itzitzo.auth.gateway.domain.service.SessionService
+import nl.itzitzo.auth.gateway.domain.application.SessionService
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpCookie
 import org.springframework.http.ResponseCookie

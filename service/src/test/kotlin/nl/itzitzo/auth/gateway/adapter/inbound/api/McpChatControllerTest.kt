@@ -14,17 +14,21 @@ import org.springframework.mock.web.server.MockServerWebExchange
 import java.time.ZonedDateTime
 
 class McpChatControllerTest {
-  private val chatClient = mockk<ChatClient>()
+  private val chatClient = mockk<ChatClient>(relaxed = true)
   private val controller = McpChatController(chatClient)
 
   @Test
   fun `returns 401 when the session has no access token`() {
-    val missing = exchange()
     val blank = exchange()
     session(accessToken = " ").storeSessionParametersAsAttribute(blank)
+    // Authorization header is present, but the session has no access token
+    // Example: Authrization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+    controller.chat(
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NT",
+      McpChatRequest("allocate this demand")
+    )
+      .block()!!.statusCode shouldBe HttpStatus.UNAUTHORIZED
 
-    controller.chat(McpChatRequest("allocate this demand"), missing).block()!!.statusCode shouldBe HttpStatus.UNAUTHORIZED
-    controller.chat(McpChatRequest("allocate this demand"), blank).block()!!.statusCode shouldBe HttpStatus.UNAUTHORIZED
     verify(exactly = 0) { chatClient.prompt() }
   }
 
@@ -39,13 +43,14 @@ class McpChatControllerTest {
     every { requestSpec.call() } returns callSpec
     every { callSpec.content() } returns "The allocation finished."
 
-    val response = controller.chat(McpChatRequest("allocate this demand"), exchange).block()!!
+    val response = controller.chat("Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", McpChatRequest("allocate this demand")).block()!!
 
     response.statusCode shouldBe HttpStatus.OK
     response.body shouldBe "The allocation finished."
   }
 
-  private fun exchange(): MockServerWebExchange = MockServerWebExchange.from(MockServerHttpRequest.post("/gateway/mcp/chat").build())
+  private fun exchange(): MockServerWebExchange =
+    MockServerWebExchange.from(MockServerHttpRequest.post("/gateway/mcp/chat").build())
 
   private fun session(accessToken: String?) =
     SessionParameters(

@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.domain
+package nl.itzitzo.auth.gateway.domain.model
 
 import java.time.LocalDateTime
 

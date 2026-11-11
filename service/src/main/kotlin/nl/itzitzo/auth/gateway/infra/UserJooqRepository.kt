@@ -1,15 +1,15 @@
 package nl.itzitzo.auth.gateway.infra
 
 import com.example.jooq.generated.tables.Users
-import nl.itzitzo.auth.gateway.domain.CompositeQuery
-import nl.itzitzo.auth.gateway.domain.CreatedAfterQuery
-import nl.itzitzo.auth.gateway.domain.EmailLikeQuery
-import nl.itzitzo.auth.gateway.domain.EmailUserQuery
-import nl.itzitzo.auth.gateway.domain.QueryOperator
-import nl.itzitzo.auth.gateway.domain.UserIdQuery
-import nl.itzitzo.auth.gateway.domain.UserQuery
-import nl.itzitzo.auth.gateway.domain.VerifiedUserQuery
-import nl.itzitzo.auth.gateway.domain.hashPassword
+import nl.itzitzo.auth.gateway.domain.model.CompositeQuery
+import nl.itzitzo.auth.gateway.domain.model.CreatedAfterQuery
+import nl.itzitzo.auth.gateway.domain.model.EmailLikeQuery
+import nl.itzitzo.auth.gateway.domain.model.EmailUserQuery
+import nl.itzitzo.auth.gateway.domain.model.QueryOperator
+import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
+import nl.itzitzo.auth.gateway.domain.model.UserQuery
+import nl.itzitzo.auth.gateway.domain.model.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.util.hashPassword
 import nl.itzitzo.auth.gateway.domain.model.PaginatedResult
 import nl.itzitzo.auth.gateway.domain.model.User
 import nl.itzitzo.auth.gateway.domain.port.UserRepository

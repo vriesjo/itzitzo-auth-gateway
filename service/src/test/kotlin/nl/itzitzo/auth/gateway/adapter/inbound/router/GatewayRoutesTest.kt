@@ -5,7 +5,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import io.modelcontextprotocol.client.McpSyncClient
-import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayServiceFilter
+import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayForwardFilter
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.McpToolCallFilter
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ObjectProvider
@@ -41,9 +41,9 @@ class GatewayRoutesTest {
     jobs.matches("http://jobs.example:8080/api") shouldBe true
     jobs.matches("http://other.example/api") shouldBe false
     other.matches("http://other.example/api") shouldBe true
-    jobs.filters.count { it.unwrap() is GatewayServiceFilter } shouldBe 1
-    other.filters.count { it.unwrap() is GatewayServiceFilter } shouldBe 1
-    (jobs.filters.first { it.unwrap() is GatewayServiceFilter }.unwrap() as GatewayServiceFilter).protocol shouldBe "http"
+    jobs.filters.count { it.unwrap() is GatewayForwardFilter } shouldBe 1
+    other.filters.count { it.unwrap() is GatewayForwardFilter } shouldBe 1
+    (jobs.filters.first { it.unwrap() is GatewayForwardFilter }.unwrap() as GatewayForwardFilter).protocol shouldBe "http"
   }
 
   @Test
@@ -67,7 +67,7 @@ class GatewayRoutesTest {
     routes.shouldHaveSize(1)
     routes.single().uri.toString() shouldBe "no://op"
     val filters = routes.single().filters.map { it.unwrap() }
-    (filters.first { it is GatewayServiceFilter } as GatewayServiceFilter).protocol shouldBe "mcp"
+    (filters.first { it is GatewayForwardFilter } as GatewayForwardFilter).protocol shouldBe "mcp"
     filters.count { it is McpToolCallFilter } shouldBe 1
     routes.single().matches("http://services.acc.itzitzo.nl/allocation_and_stock_projection") shouldBe true
   }

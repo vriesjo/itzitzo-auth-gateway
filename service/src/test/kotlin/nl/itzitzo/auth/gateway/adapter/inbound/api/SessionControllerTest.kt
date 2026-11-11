@@ -8,7 +8,7 @@ import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.domain.factory.CookieSettings
 import nl.itzitzo.auth.gateway.domain.model.VerifyTokenResult
-import nl.itzitzo.auth.gateway.domain.service.SessionService
+import nl.itzitzo.auth.gateway.domain.application.SessionService
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpCookie
 import org.springframework.http.HttpStatus

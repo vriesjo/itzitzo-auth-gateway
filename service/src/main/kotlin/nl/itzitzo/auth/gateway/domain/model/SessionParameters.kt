@@ -1,6 +1,10 @@
 package nl.itzitzo.auth.gateway.domain.model
 
 import java.time.ZonedDateTime
+import java.util.UUID
+import nl.itzitzo.auth.gateway.ErrorResponse
+import nl.itzitzo.auth.gateway.SessionDetails
+import org.springframework.http.ResponseCookie
 
 /**
  * SessionParameters manages session-related data for a user in the authentication gateway.
@@ -57,5 +61,26 @@ class SessionParameters(
     _userId = -1
     _accessToken = null
     _refreshToken = null
+  }
+
+  fun createSessionDetails() =
+    SessionDetails(
+      sessionKey = "$cookieName:$cookieValue",
+      userId = userId,
+      authenticated = accessToken != null,
+      accessToken = accessToken,
+      refreshToken = refreshToken,
+      csrfToken = csrfToken,
+      sessionCookieExpiresAt = cookieExpiresAt,
+    )
+
+  companion object {
+    fun createSessionParameters(responseCookie: ResponseCookie): SessionParameters =
+      SessionParameters(
+        cookieName = responseCookie.name,
+        cookieValue = responseCookie.value,
+        cookieExpiresAt = ZonedDateTime.now().plus(responseCookie.maxAge),
+        csrfToken = UUID.randomUUID().toString(),
+      )
   }
 }

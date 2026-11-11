@@ -1,7 +1,7 @@
 package nl.itzitzo.auth.gateway.adapter.inbound.router
 
 import io.modelcontextprotocol.client.McpSyncClient
-import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayServiceFilter
+import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayForwardFilter
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.McpToolCallFilter
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -36,7 +36,7 @@ class GatewayRoutes(
         when (service.protocol.lowercase()) {
           HTTP -> {
             route
-              .filters { filters -> filters.serviceFilters(GatewayServiceFilter(HTTP)) }
+              .filters { filters -> filters.serviceFilters(GatewayForwardFilter(HTTP)) }
               .uri(service.targetUri)
           }
 
@@ -44,7 +44,7 @@ class GatewayRoutes(
             route
               .filters { filters ->
                 filters.serviceFilters(
-                  GatewayServiceFilter(MCP),
+                  GatewayForwardFilter(MCP),
                   McpToolCallFilter(requireMcpClient(service.id, mcpSyncClients)),
                 )
               }.uri(MCP_ROUTE_URI)

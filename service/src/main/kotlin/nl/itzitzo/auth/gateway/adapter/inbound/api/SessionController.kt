@@ -3,7 +3,7 @@ package nl.itzitzo.auth.gateway.adapter.inbound.api
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.domain.factory.CookieSettings
 import nl.itzitzo.auth.gateway.domain.model.VerifyTokenResult
-import nl.itzitzo.auth.gateway.domain.service.SessionService
+import nl.itzitzo.auth.gateway.domain.application.SessionService
 import org.springframework.http.HttpHeaders.AUTHORIZATION
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity

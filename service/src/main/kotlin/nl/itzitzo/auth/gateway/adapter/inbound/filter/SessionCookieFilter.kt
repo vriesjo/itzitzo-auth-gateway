@@ -1,7 +1,7 @@
 package nl.itzitzo.auth.gateway.adapter.inbound.filter
 
 import nl.itzitzo.auth.gateway.domain.factory.CookieSettings
-import nl.itzitzo.auth.gateway.domain.service.SessionService
+import nl.itzitzo.auth.gateway.domain.application.SessionService
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange

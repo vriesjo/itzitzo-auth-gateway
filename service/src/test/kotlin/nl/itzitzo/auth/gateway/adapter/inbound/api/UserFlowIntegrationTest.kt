@@ -2,7 +2,7 @@ package nl.itzitzo.auth.gateway.adapter.inbound.api
 
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase
 import nl.itzitzo.auth.gateway.AuthRequest
-import nl.itzitzo.auth.gateway.adapter.inbound.encodeBase64
+import nl.itzitzo.auth.gateway.util.encodeBase64
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

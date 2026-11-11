@@ -36,13 +36,13 @@ import javax.sql.DataSource
 @Configuration
 @ConfigurationPropertiesScan
 @EnableWebFlux
-class Application {
+class AuthGatewayApplication {
   companion object {
     @JvmStatic
     fun main(args: Array<String>) {
       println("DEBUG: Args received in main: " + args.joinToString())
 
-      val app = SpringApplication(Application::class.java)
+      val app = SpringApplication(AuthGatewayApplication::class.java)
       app.setBannerMode(Banner.Mode.OFF)
       val profile = loadVariables(args)
 

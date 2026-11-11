@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.domain.service
+package nl.itzitzo.auth.gateway.domain.application
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -12,8 +12,7 @@ import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.storeSessionParametersAsAttribute
-import nl.itzitzo.auth.gateway.domain.JwtTokenProvider
-import nl.itzitzo.auth.gateway.domain.UserIdQuery
+import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
 import nl.itzitzo.auth.gateway.domain.factory.CookieSettings
 import nl.itzitzo.auth.gateway.domain.factory.SessionCookieFactory
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters

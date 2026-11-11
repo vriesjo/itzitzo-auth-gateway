@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.domain.service
+package nl.itzitzo.auth.gateway.domain.application
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.reactor.awaitSingleOrNull
@@ -7,10 +7,8 @@ import kotlinx.coroutines.withContext
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.storeSessionParametersAsAttribute
-import nl.itzitzo.auth.gateway.domain.JwtTokenProvider
-import nl.itzitzo.auth.gateway.domain.UserIdQuery
-import nl.itzitzo.auth.gateway.domain.converter.createSessionDetails
-import nl.itzitzo.auth.gateway.domain.converter.createSessionParameters
+import nl.itzitzo.auth.gateway.domain.application.JwtTokenProvider
+import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
 import nl.itzitzo.auth.gateway.domain.factory.SessionCookieFactory
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.VerifyTokenResult
@@ -26,6 +24,7 @@ import reactor.core.publisher.Mono
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.UUID
+import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.createSessionParameters
 
 @Component
 class SessionService(
@@ -46,7 +45,7 @@ class SessionService(
     val sessionCookie = sessionCookieFactory.createSessionCookie(cookieValue, sessionDuration)
     exchange.response.addCookie(sessionCookie)
 
-    val sessionParameters = sessionCookie.createSessionParameters()
+    val sessionParameters = createSessionParameters(sessionCookie)
     sessionParameters.storeSessionParametersAsAttribute(exchange)
 
     return saveSession(sessionParameters)
@@ -73,7 +72,7 @@ class SessionService(
       val sessionCookie = sessionCookieFactory.createSessionCookie(session)
       exchange.response.addCookie(sessionCookie)
 
-      val sessionParameters = sessionCookie.createSessionParameters()
+      val sessionParameters = createSessionParameters(sessionCookie)
       sessionParameters.updateSession(
         session.userId ?: error("User ID not found in session details"),
         session.accessToken,

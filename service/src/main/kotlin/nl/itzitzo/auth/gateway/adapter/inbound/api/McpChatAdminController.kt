@@ -7,10 +7,12 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpHeaders.AUTHORIZATION
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ServerWebExchange
 import reactor.core.publisher.Mono
@@ -38,10 +40,10 @@ class McpChatController(
 ) {
   @PostMapping("/gateway/mcp/chat")
   fun chat(
+    @RequestHeader(AUTHORIZATION, required = false) authorizationHeader: String?,
     @RequestBody request: McpChatRequest,
-    exchange: ServerWebExchange,
   ): Mono<ResponseEntity<String>> {
-    if (accessToken(exchange) == null) {
+    if (authorizationHeader.isNullOrBlank() || !authorizationHeader.startsWith("Bearer ")) {
       return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build())
     }
     return Mono

@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.domain.service
+package nl.itzitzo.auth.gateway.domain.application
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.reactor.awaitSingleOrNull
@@ -6,11 +6,10 @@ import kotlinx.coroutines.withContext
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.retrieveSessionParameters
-import nl.itzitzo.auth.gateway.domain.EmailUserQuery
-import nl.itzitzo.auth.gateway.domain.JwtTokenProvider
-import nl.itzitzo.auth.gateway.domain.UserQuery
-import nl.itzitzo.auth.gateway.domain.VerifiedUserQuery
-import nl.itzitzo.auth.gateway.domain.checkPassword
+import nl.itzitzo.auth.gateway.domain.model.EmailUserQuery
+import nl.itzitzo.auth.gateway.domain.model.UserQuery
+import nl.itzitzo.auth.gateway.domain.model.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.util.checkPassword
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.UserAuthentication
 import nl.itzitzo.auth.gateway.domain.model.UserDeleteResult

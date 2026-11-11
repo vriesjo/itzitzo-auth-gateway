@@ -1,8 +1,8 @@
 package nl.itzitzo.auth.gateway.infra
 
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase
-import nl.itzitzo.auth.gateway.domain.EmailLikeQuery
-import nl.itzitzo.auth.gateway.domain.EmailUserQuery
+import nl.itzitzo.auth.gateway.domain.model.EmailLikeQuery
+import nl.itzitzo.auth.gateway.domain.model.EmailUserQuery
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

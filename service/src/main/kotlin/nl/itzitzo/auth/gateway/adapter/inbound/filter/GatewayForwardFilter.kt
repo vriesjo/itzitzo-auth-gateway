@@ -10,7 +10,7 @@ import reactor.core.publisher.Mono
  * `http` adds the session access token and continues the proxy chain.
  * `mcp` continues the chain so the route's tool filter can call the MCP server.
  */
-class GatewayServiceFilter(
+class GatewayForwardFilter(
   val protocol: String,
 ) : GatewayFilter {
   override fun filter(

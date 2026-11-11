@@ -1,9 +1,7 @@
-package nl.itzitzo.auth.gateway.domain
+package nl.itzitzo.auth.gateway.domain.application
 
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.SignatureAlgorithm
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Service
 import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.PublicKey
@@ -12,6 +10,8 @@ import java.security.spec.X509EncodedKeySpec
 import java.time.ZonedDateTime
 import java.util.Base64
 import java.util.Date
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Service
 
 /**
  * This service is responsible for creating and validating JWT tokens.
@@ -27,10 +27,10 @@ import java.util.Date
  */
 @Service
 class JwtTokenProvider(
-  @Value("\${security.jwt.token.private-key-base64}") private val privateKeyBase64: String,
-  @Value("\${security.jwt.token.public-key-base64}") private val publicKeyBase64: String,
-  @Value("\${security.jwt.token.expire-length:4}") private val validityAccessTokenInHours: Long,
-  @Value("\${security.jwt.token.expire-length:10}") private val validityRefreshTokenInDays: Long,
+    @Value("\${security.jwt.token.private-key-base64}") private val privateKeyBase64: String,
+    @Value("\${security.jwt.token.public-key-base64}") private val publicKeyBase64: String,
+    @Value("\${security.jwt.token.expire-length:4}") private val validityAccessTokenInHours: Long,
+    @Value("\${security.jwt.token.expire-length:10}") private val validityRefreshTokenInDays: Long,
 ) {
   private val privateKey: PrivateKey by lazy { parsePrivateKey(privateKeyBase64) }
   private val publicKey: PublicKey by lazy { parsePublicKey(publicKeyBase64) }

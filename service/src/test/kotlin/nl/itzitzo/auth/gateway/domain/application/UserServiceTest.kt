@@ -1,4 +1,4 @@
-package nl.itzitzo.auth.gateway.domain.service
+package nl.itzitzo.auth.gateway.domain.application
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -12,10 +12,9 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import nl.itzitzo.auth.gateway.adapter.inbound.encodeBase64
+import nl.itzitzo.auth.gateway.util.encodeBase64
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.retrieveSessionParameters
-import nl.itzitzo.auth.gateway.domain.JwtTokenProvider
-import nl.itzitzo.auth.gateway.domain.checkPassword
+import nl.itzitzo.auth.gateway.util.checkPassword
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.User
 import nl.itzitzo.auth.gateway.domain.model.UserLoginResult
