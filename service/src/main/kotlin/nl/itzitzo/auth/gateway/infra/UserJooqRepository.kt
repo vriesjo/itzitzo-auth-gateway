@@ -5,14 +5,14 @@ import nl.itzitzo.auth.gateway.domain.model.CompositeQuery
 import nl.itzitzo.auth.gateway.domain.model.CreatedAfterQuery
 import nl.itzitzo.auth.gateway.domain.model.EmailLikeQuery
 import nl.itzitzo.auth.gateway.domain.model.EmailUserQuery
+import nl.itzitzo.auth.gateway.domain.model.PaginatedResult
 import nl.itzitzo.auth.gateway.domain.model.QueryOperator
+import nl.itzitzo.auth.gateway.domain.model.User
 import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
 import nl.itzitzo.auth.gateway.domain.model.UserQuery
 import nl.itzitzo.auth.gateway.domain.model.VerifiedUserQuery
-import nl.itzitzo.auth.gateway.util.hashPassword
-import nl.itzitzo.auth.gateway.domain.model.PaginatedResult
-import nl.itzitzo.auth.gateway.domain.model.User
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
+import nl.itzitzo.auth.gateway.util.hashPassword
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL

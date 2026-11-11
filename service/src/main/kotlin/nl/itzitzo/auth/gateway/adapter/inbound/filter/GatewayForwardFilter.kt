@@ -23,7 +23,7 @@ class GatewayForwardFilter(
       }
 
       MCP -> {
-        chain.filter(withAuthorization(exchange))
+        chain.filter(exchange)
       }
 
       else -> {

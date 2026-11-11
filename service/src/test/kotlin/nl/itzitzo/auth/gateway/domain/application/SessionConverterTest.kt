@@ -2,27 +2,27 @@ package nl.itzitzo.auth.gateway.domain.application
 
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeBlank
-import java.time.Duration
-import java.time.ZonedDateTime
-import java.util.UUID
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import org.junit.jupiter.api.Test
 import org.springframework.http.ResponseCookie
+import java.time.Duration
+import java.time.ZonedDateTime
+import java.util.UUID
 
 class SessionConverterTest {
   @Test
   fun `creates session details from session parameters`() {
     val expiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z")
     val session =
-        SessionParameters(
-            cookieName = "cookie-session",
-            cookieValue = "abc",
-            cookieExpiresAt = expiresAt,
-            accessToken = "access",
-            refreshToken = "refresh",
-            userId = 7,
-            csrfToken = "csrf",
-        )
+      SessionParameters(
+        cookieName = "cookie-session",
+        cookieValue = "abc",
+        cookieExpiresAt = expiresAt,
+        accessToken = "access",
+        refreshToken = "refresh",
+        userId = 7,
+        csrfToken = "csrf",
+      )
 
     val details = session.createSessionDetails()
 
@@ -38,12 +38,12 @@ class SessionConverterTest {
   @Test
   fun `session details are unauthenticated when the access token is absent`() {
     val session =
-        SessionParameters(
-            cookieName = "cookie-session",
-            cookieValue = "abc",
-            cookieExpiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z"),
-            csrfToken = "csrf",
-        )
+      SessionParameters(
+        cookieName = "cookie-session",
+        cookieValue = "abc",
+        cookieExpiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z"),
+        csrfToken = "csrf",
+      )
 
     val details = session.createSessionDetails()
 

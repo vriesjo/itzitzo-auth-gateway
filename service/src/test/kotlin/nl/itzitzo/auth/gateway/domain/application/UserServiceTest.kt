@@ -12,9 +12,7 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import nl.itzitzo.auth.gateway.util.encodeBase64
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.retrieveSessionParameters
-import nl.itzitzo.auth.gateway.util.checkPassword
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.User
 import nl.itzitzo.auth.gateway.domain.model.UserLoginResult
@@ -22,6 +20,8 @@ import nl.itzitzo.auth.gateway.domain.model.UserLogoutResult
 import nl.itzitzo.auth.gateway.domain.model.UserSignupResult
 import nl.itzitzo.auth.gateway.domain.model.UserVerifyResult
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
+import nl.itzitzo.auth.gateway.util.checkPassword
+import nl.itzitzo.auth.gateway.util.encodeBase64
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -70,7 +70,7 @@ class UserServiceTest {
     every { userRepository.findUser(any()) } returns user
     mockkStatic("nl.itzitzo.auth.gateway.adapter.inbound.filter.WebExchangeSessionStoreKt")
     every { retrieveSessionParameters(any()) } returns mockk()
-    mockkStatic("nl.itzitzo.auth.gateway.domain.PasswordHashingKt")
+    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns false
     val result = runBlocking { userService.login("user@example.com", "wrong-password", mockk()) }
     assertTrue(result is UserLoginResult.UserPasswordInvalid)
@@ -95,7 +95,7 @@ class UserServiceTest {
         every { updateSession(any(), any(), any()) } just Runs
       }
     every { sessionService.saveSession(any()) } returns Mono.just(true)
-    mockkStatic("nl.itzitzo.auth.gateway.domain.PasswordHashingKt")
+    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns true
     every { jwtTokenProvider.createToken("user", any(), any()) } returns "jwt-token"
     val result =
@@ -118,7 +118,7 @@ class UserServiceTest {
         createdAt = null,
       )
     every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.domain.PasswordHashingKt")
+    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns true
     val session =
       SessionParameters(
@@ -154,7 +154,7 @@ class UserServiceTest {
         createdAt = null,
       )
     every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.domain.PasswordHashingKt")
+    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns true
     val session =
       SessionParameters(
@@ -208,7 +208,7 @@ class UserServiceTest {
         createdAt = null,
       )
     every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.domain.PasswordHashingKt")
+    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns false
 
     val result = runBlocking { userService.verify("user@example.com", "wrong-password") }
@@ -228,7 +228,7 @@ class UserServiceTest {
         createdAt = null,
       )
     every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.domain.PasswordHashingKt")
+    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns true
     every { userRepository.verifyUser("user@example.com") } returns true
 
@@ -249,7 +249,7 @@ class UserServiceTest {
         createdAt = null,
       )
     every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.domain.PasswordHashingKt")
+    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns true
     every { userRepository.verifyUser("user@example.com") } returns false
 

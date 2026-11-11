@@ -1,9 +1,9 @@
 package nl.itzitzo.auth.gateway.util
 
-import java.util.Base64
 import nl.itzitzo.auth.gateway.adapter.inbound.api.CustomException
 import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.bcrypt.BCrypt
+import java.util.Base64
 
 // Encodes the input string to Base64 format and returns the encoded string.
 fun encodeBase64(input: String): String = Base64.getEncoder().encodeToString(input.toByteArray())

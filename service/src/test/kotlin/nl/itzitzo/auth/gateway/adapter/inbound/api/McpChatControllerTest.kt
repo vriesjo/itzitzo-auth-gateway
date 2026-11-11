@@ -23,11 +23,12 @@ class McpChatControllerTest {
     session(accessToken = " ").storeSessionParametersAsAttribute(blank)
     // Authorization header is present, but the session has no access token
     // Example: Authrization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
-    controller.chat(
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NT",
-      McpChatRequest("allocate this demand")
-    )
-      .block()!!.statusCode shouldBe HttpStatus.UNAUTHORIZED
+    controller
+      .chat(
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NT",
+        McpChatRequest("allocate this demand"),
+      ).block()!!
+      .statusCode shouldBe HttpStatus.UNAUTHORIZED
 
     verify(exactly = 0) { chatClient.prompt() }
   }
@@ -43,14 +44,18 @@ class McpChatControllerTest {
     every { requestSpec.call() } returns callSpec
     every { callSpec.content() } returns "The allocation finished."
 
-    val response = controller.chat("Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", McpChatRequest("allocate this demand")).block()!!
+    val response =
+      controller
+        .chat(
+          "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+          McpChatRequest("allocate this demand"),
+        ).block()!!
 
     response.statusCode shouldBe HttpStatus.OK
     response.body shouldBe "The allocation finished."
   }
 
-  private fun exchange(): MockServerWebExchange =
-    MockServerWebExchange.from(MockServerHttpRequest.post("/gateway/mcp/chat").build())
+  private fun exchange(): MockServerWebExchange = MockServerWebExchange.from(MockServerHttpRequest.post("/gateway/mcp/chat").build())
 
   private fun session(accessToken: String?) =
     SessionParameters(

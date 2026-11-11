@@ -12,11 +12,11 @@ import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.storeSessionParametersAsAttribute
-import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
 import nl.itzitzo.auth.gateway.domain.factory.CookieSettings
 import nl.itzitzo.auth.gateway.domain.factory.SessionCookieFactory
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.User
+import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
 import nl.itzitzo.auth.gateway.domain.model.VerifyTokenResult
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.infra.SessionRedisRepository

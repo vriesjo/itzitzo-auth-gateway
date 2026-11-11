@@ -5,14 +5,14 @@ import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
-import nl.itzitzo.auth.gateway.util.decodeBase64
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.retrieveSessionParameters
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.storeSessionParametersAsAttribute
-import nl.itzitzo.auth.gateway.domain.model.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.domain.application.UserService
 import nl.itzitzo.auth.gateway.domain.model.UserLoginResult
 import nl.itzitzo.auth.gateway.domain.model.UserSignupResult
 import nl.itzitzo.auth.gateway.domain.model.UserVerifyResult
-import nl.itzitzo.auth.gateway.domain.application.UserService
+import nl.itzitzo.auth.gateway.domain.model.VerifiedUserQuery
+import nl.itzitzo.auth.gateway.util.decodeBase64
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping

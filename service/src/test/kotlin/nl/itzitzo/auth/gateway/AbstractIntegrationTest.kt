@@ -25,7 +25,7 @@ abstract class AbstractIntegrationTest {
   companion object {
     @Container
     @ServiceConnection
-    val redis = GenericContainer("redis:7-alpine").withExposedPorts(6380)
+    val redis = GenericContainer("redis:7-alpine").withExposedPorts(6379)
 
     // This ensures the container stays alive until the JVM stops
     init {

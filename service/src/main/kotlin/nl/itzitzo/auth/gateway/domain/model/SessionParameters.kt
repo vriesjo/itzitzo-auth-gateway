@@ -1,10 +1,10 @@
 package nl.itzitzo.auth.gateway.domain.model
 
-import java.time.ZonedDateTime
-import java.util.UUID
 import nl.itzitzo.auth.gateway.ErrorResponse
 import nl.itzitzo.auth.gateway.SessionDetails
 import org.springframework.http.ResponseCookie
+import java.time.ZonedDateTime
+import java.util.UUID
 
 /**
  * SessionParameters manages session-related data for a user in the authentication gateway.
