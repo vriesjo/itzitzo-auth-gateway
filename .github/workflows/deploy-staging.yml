@@ -114,6 +114,7 @@ jobs:
 
   deploy-service:
     name: Deploy Service to ECS
+    if: false # ECS deployment is disabled
     runs-on: ubuntu-latest
     needs: build-and-push
     environment: staging
@@ -157,6 +158,7 @@ jobs:
 
   deploy-ui:
     name: Deploy UI to ECS
+    if: false # ECS deployment is disabled
     runs-on: ubuntu-latest
     needs: [build-and-push, deploy-service]
     environment: staging
@@ -236,7 +238,7 @@ jobs:
     name: Rollback on Failure
     runs-on: ubuntu-latest
     needs: [deploy-service, deploy-ui]
-    if: failure()
+    if: false # ECS deployment is disabled
     environment: staging
     permissions:
       contents: read

@@ -12,3 +12,6 @@
 - Verify third-party GitHub Action tag spelling against upstream before using it; Trivy Action releases use a `v` prefix (for example, `@v0.28.0`).
 - When a GitHub Action reads pull request metadata with the repository `GITHUB_TOKEN`, explicitly grant `pull-requests: read`; explicit job permissions disable all unspecified scopes.
 - When broadening workflow push triggers for selected jobs, explicitly gate ancillary jobs and reports so they retain their intended branch scope.
+- In UI adapters using `WebClient`, prefer suspend functions with `awaitSingleOrNull()` for request paths that need to remain non-blocking, and expose submitting state by awaiting endpoint promises in the view.
+- With Gradle 9.x, Vaadin plugin `24.5.x` can fail in `vaadinPrepareFrontend` with `ResolvedConfiguration.getFiles()`; using `com.vaadin` plugin `24.10.10` resolves it while keeping the application BOM at `24.5.0` avoids Spring Security classpath regressions in UI tests.
+- With Spring Boot 3.4.x, keep `vaadin-bom` on 24.5.x; if the Gradle Vaadin plugin is 24.10.x, explicitly align Hilla engine/runtime dependencies to 24.10.x to avoid startup runner mismatches.

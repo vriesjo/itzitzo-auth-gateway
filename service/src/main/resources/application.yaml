@@ -43,6 +43,18 @@ spring:
         init:
             schema-locations: classpath*:/db/migration/V1__create_users.sql
             mode: always
+    ai:
+        model:
+            chat: none
+            embedding: none
+            image: none
+            moderation: none
+            audio:
+                speech: none
+                transcription: none
+        mcp:
+            client:
+                enabled: false
 
 springdoc:
     swagger-ui:

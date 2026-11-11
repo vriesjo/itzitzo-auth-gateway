@@ -1,3 +1,14 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        mavenLocal()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath "org.jetbrains.kotlin:kotlin-compiler-embeddable:${rootProject.ext.kotlinVersion}"
+    }
+}
+
 plugins {
     id 'io.gatling.gradle' version '3.13.4'
 }
@@ -6,16 +17,30 @@ ext {
     gatlingVersion = "3.13.4"
 }
 
+apply plugin: 'io.spring.dependency-management'
+
+dependencyManagement {
+    imports {
+        // Use the root project's Spring Boot version to import managed dependency versions
+        mavenBom "org.springframework.boot:spring-boot-dependencies:${rootProject.ext.springBootVersion}"
+    }
+}
+
 dependencies {
     gatlingImplementation "org.jetbrains.kotlin:kotlin-stdlib"
     gatlingImplementation "io.gatling:gatling-core-java:${gatlingVersion}"
+    // Provide Kotlin compiler/incremental implementations on the module classpath so Gradle's
+    // classpath-entry-snapshot transformation can access required Kotlin incremental classes.
+    implementation "org.jetbrains.kotlin:kotlin-compiler-embeddable:${rootProject.ext.kotlinVersion}"
     gatlingImplementation "io.gatling:gatling-http-java:${gatlingVersion}"
     gatlingImplementation "io.gatling.highcharts:gatling-charts-highcharts:${gatlingVersion}"
+    gatlingImplementation "org.springframework.security:spring-security-crypto"
 
     testImplementation "org.jetbrains.kotlin:kotlin-stdlib"
     testImplementation "io.gatling:gatling-core-java:${gatlingVersion}"
     testImplementation "io.gatling:gatling-http-java:${gatlingVersion}"
     testImplementation "io.gatling.highcharts:gatling-charts-highcharts:${gatlingVersion}"
+    testImplementation "org.springframework.security:spring-security-crypto"
 }
 
 sourceSets {

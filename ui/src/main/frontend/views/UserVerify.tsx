@@ -18,22 +18,25 @@ interface UserVerifyProps {
 
 export default function UserSignup({user, onSubmit}: UserVerifyProps) {
     const [done, setDone] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const {field, model, submit} = useForm(UserSignupRecordModel, {
         onSubmit: async (values) => {
-                // Use the prop onSubmit if it exists, otherwise use internal call
+            setIsSubmitting(true);
+            try {
                 if (onSubmit) {
                     await onSubmit(values);
                 } else {
-                    UserEndpoint.verify(values)
-                        .then(response => {
-                            setDone(true);
-                            Notification.show("Verify successful!", { theme: "success" });
-                        })
-                        .catch(error => {
-                            Notification.show("Verify failed: " + error.message, { theme: "error" });
-                        });
+                    await UserEndpoint.verify(values);
                 }
+                setDone(true);
+                Notification.show("Verify successful!", { theme: "success" });
+            } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                Notification.show("Verify failed: " + message, { theme: "error" });
+            } finally {
+                setIsSubmitting(false);
+            }
         },
     });
 
@@ -73,8 +76,9 @@ export default function UserSignup({user, onSubmit}: UserVerifyProps) {
             <Button
                 theme="primary"
                 onClick={submit}
+                disabled={isSubmitting}
                 className="w-s lumo-border-primary"
-            > Signup
+            >{isSubmitting ? "Verifying..." : "Verify"}
             </Button>
         </div>
     );

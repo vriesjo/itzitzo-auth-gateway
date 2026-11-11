@@ -27,19 +27,18 @@ Tell us what is the current active context for the agent. This should include:
 - Add focused thread-observability assertions (if desired) to prove no event-loop execution for blocking repository calls under load.
 
 ## Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair
-- Reference: .github/memory/requirements-specification.md##Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair
+- Reference: [docs/specification.md](../../docs/specification.md#feature-switch-from-symmetric-secretkey-used-for-signing-and-verifying-to-an-asymmetric-secretkey-pair)
+- Status: Done
 
 ### Steps worked on
 - Created issue for Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair, including FR, NFR, plan, and architectural context.
-- Updated status to In-progress in requirements-specification.md.
 - Implemented RS256 JWT signing/verification using RSA private/public keys in `JwtTokenProvider`.
 - Updated session public key endpoint flow to return PEM-formatted public key only.
 - Added/updated focused tests for asymmetric JWT behavior and public key exposure.
-- Updated memory docs (`architecture.md`, `scenarios.md`, issue technical implementation) with the new JWT flow.
+- Reconciled `docs/architecture.md`, `docs/scenarios.md`, and `docs/specification.md` with the implemented RS256 flow. Specification status is Done.
 
 ### Next possible steps (suggestions)
-- Run and verify targeted tests for the updated JWT/session components.
-- If all validations pass, finalize the feature and update requirements status.
+- None for this feature. Token lifetime is documented in `docs/architecture.md` and is separate from the signing algorithm.
 
 ## Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
 - Reference: .github/memory/requirements-specification.md##Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
