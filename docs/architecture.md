@@ -478,7 +478,7 @@ The jOOQ and Hibernate adapters implement the same operations: create, delete, v
 
 Local PostgreSQL and Redis come from `service/docker-compose.yml` under the `local` and `dev` profiles. The Compose file also defines MySQL under the `notused` profile. The running gateway dialect and driver are PostgreSQL.
 
-GitHub Actions `ci.yml` runs ktlint on pull requests and `main`, builds with tests skipped in the build job, runs `./gradlew test` against PostgreSQL 17 on the test job, scans the tree with Trivy, and on `main` builds service and UI images. `deploy-staging.yml` and `deploy-production.yml` target ECR repositories and ECS services. Their health URLs in the workflow text are `example.com` placeholders, and the health curls are commented out. Gatling is wired in `cicd/tekton/task-gradle-performance.yaml` and the Tekton pipeline. The GitHub Actions workflows do not run the Gatling task.
+GitHub Actions `ci.yml` runs ktlint on pull requests and `main`, builds with tests skipped in the build job, runs `./gradlew test` against PostgreSQL 17 on the test job, scans the tree with Trivy, and on `main` builds service and UI images. `deploy-staging.yml` and `deploy-production.yml` can build and push images to ECR. Their ECS deploy and rollback jobs are disabled. Their health URLs in the workflow text are `example.com` placeholders, and the health curls are commented out. Gatling is wired in `cicd/tekton/task-gradle-performance.yaml` and the Tekton pipeline. The GitHub Actions workflows do not run the Gatling task.
 
 Useful local commands:
 
