@@ -157,6 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     permissions:
+      actions: read  # For reading workflow metadata during SARIF upload
       contents: read
       security-events: write  # For uploading SARIF results
     
