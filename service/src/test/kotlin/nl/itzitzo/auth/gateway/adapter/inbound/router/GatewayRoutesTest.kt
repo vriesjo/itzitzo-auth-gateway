@@ -5,8 +5,8 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import io.modelcontextprotocol.client.McpSyncClient
-import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayForwardFilter
-import nl.itzitzo.auth.gateway.adapter.inbound.filter.McpToolGatewayFilter
+import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayServiceFilter
+import nl.itzitzo.auth.gateway.adapter.inbound.filter.McpToolCallFilter
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.cloud.gateway.filter.OrderedGatewayFilter
@@ -41,8 +41,9 @@ class GatewayRoutesTest {
     jobs.matches("http://jobs.example:8080/api") shouldBe true
     jobs.matches("http://other.example/api") shouldBe false
     other.matches("http://other.example/api") shouldBe true
-    jobs.filters.count { it.unwrap() is GatewayForwardFilter } shouldBe 1
-    other.filters.count { it.unwrap() is GatewayForwardFilter } shouldBe 1
+    jobs.filters.count { it.unwrap() is GatewayServiceFilter } shouldBe 1
+    other.filters.count { it.unwrap() is GatewayServiceFilter } shouldBe 1
+    (jobs.filters.first { it.unwrap() is GatewayServiceFilter }.unwrap() as GatewayServiceFilter).protocol shouldBe "http"
   }
 
   @Test
@@ -51,7 +52,7 @@ class GatewayRoutesTest {
   }
 
   @Test
-  fun `mcp protocol installs the tool filter and does not proxy the target`() {
+  fun `mcp protocol calls the tool and does not proxy the target`() {
     val routes =
       routesFor(
         GatewayConfig.GatewayServiceConfig(
@@ -65,8 +66,9 @@ class GatewayRoutesTest {
 
     routes.shouldHaveSize(1)
     routes.single().uri.toString() shouldBe "no://op"
-    routes.single().filters.count { it.unwrap() is McpToolGatewayFilter } shouldBe 1
-    routes.single().filters.none { it.unwrap() is GatewayForwardFilter } shouldBe true
+    val filters = routes.single().filters.map { it.unwrap() }
+    (filters.first { it is GatewayServiceFilter } as GatewayServiceFilter).protocol shouldBe "mcp"
+    filters.count { it is McpToolCallFilter } shouldBe 1
     routes.single().matches("http://services.acc.itzitzo.nl/allocation_and_stock_projection") shouldBe true
   }
 

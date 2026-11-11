@@ -1,5 +1,22 @@
 # Active Context
 
+## Feature: Read the Redis session for a cookie
+
+- Reference: [docs/specification.md](../../docs/specification.md#feature-read-the-redis-session-for-a-cookie)
+- Scenario: [Scenario 14](../../docs/scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
+- Issue: [feature-read-redis-session.md](issues/feature-read-redis-session.md)
+- Status: Done
+
+### Steps worked on
+
+- Added `GET /gateway/session`, which reads the `cookie-session` cookie and returns the deserialized Redis `SessionDetails`.
+- `SessionCookieFilter` skips that path so a missing document is HTTP 404 and a missing cookie is HTTP 400.
+- Covered the controller statuses, the Redis key, and the filter skip.
+
+### Next possible steps (suggestions)
+
+- None for this feature.
+
 Tell us what is the current active context for the agent. This should include:
 - Reference to the feature definition in `.github/memory/requirements-specification.md` in the `## Feature` section.
 - Steps worked on, including brief summary of the AGENTS.md `Workflow orchestration` routine in the `### Steps worked on` section.

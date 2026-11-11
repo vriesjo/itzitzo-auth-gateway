@@ -5,8 +5,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import io.modelcontextprotocol.client.McpSyncClient
 import io.modelcontextprotocol.spec.McpSchema
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.cloud.gateway.filter.GatewayFilterChain
 import org.springframework.http.HttpMethod
@@ -19,8 +21,13 @@ import reactor.test.StepVerifier
 
 class McpToolGatewayFilterTest {
   private val client = mockk<McpSyncClient>()
-  private val filter = McpToolGatewayFilter(client)
+  private val filter = McpToolCallFilter(client)
   private val chain = mockk<GatewayFilterChain>()
+
+  @BeforeEach
+  fun setUp() {
+    every { client.isInitialized() } returns true
+  }
 
   @Test
   fun `calls the tool named by the path and returns 204 when the tool has no content`() {
@@ -33,7 +40,24 @@ class McpToolGatewayFilterTest {
     exchange.response.statusCode shouldBe HttpStatus.NO_CONTENT
     request.captured.name() shouldBe "allocation_and_stock_projection"
     request.captured.arguments() shouldBe mapOf("sku" to "a")
+    verify(exactly = 0) { client.initialize() }
     verify(exactly = 0) { chain.filter(any()) }
+  }
+
+  @Test
+  fun `initializes the client once before calling the tool`() {
+    every { client.isInitialized() } returns false
+    every { client.initialize() } returns mockk(relaxed = true)
+    every { client.callTool(any()) } returns toolResult()
+    val exchange = exchange("POST", "/allocation_and_stock_projection", """{"request":{}}""")
+
+    StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
+
+    verifyOrder {
+      client.initialize()
+      client.callTool(any())
+    }
+    verify(exactly = 1) { client.initialize() }
   }
 
   @Test

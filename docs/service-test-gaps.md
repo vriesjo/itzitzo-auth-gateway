@@ -21,11 +21,11 @@ A test is in the right directory when its package matches the production type it
 - `RequestLogFilterTest` in `adapter.inbound.filter`
 - `SessionCookieFilterTest` in `adapter.inbound.filter`
 - `WebExchangeSessionStoreTest` in `adapter.inbound.filter`
-- `GatewayForwardFilterTest` in `adapter.inbound.filter`
+- `GatewayForwardFilterTest` in `adapter.inbound.filter` (`GatewayServiceFilter` with `protocol: http`)
 - `GatewayForwardFilterIntegrationTest` in `adapter.inbound.filter`
 - `GatewayRoutesTest` in `adapter.inbound.router`
 - `GatewayConfigTest` in `adapter.inbound.router`
-- `McpToolGatewayFilterTest` in `adapter.inbound.filter`
+- `McpToolGatewayFilterTest` in `adapter.inbound.filter` (`GatewayServiceFilter` with `protocol: mcp`)
 - `McpChatControllerTest` in `adapter.inbound.api`
 - `UserRepositoryTypeConfigurationTest` in `infra`
 - `UserRepositoryAdaptersIntegrationTest` in `infra` (`UserJooqRepository` and `UserHibernateRepository`)

@@ -180,7 +180,7 @@ Not yet
 - Priority: Not set
 - Parent specs: [architecture.md](./architecture.md)
 - Bounded context: downstream routing
-- Context: The acc host route calls a named Stockio MCP tool. Dev and prd keep the HTTP proxy. A separate chat endpoint lets the model choose a tool.
+- Context: The dev and acc host routes call a named Stockio MCP tool. Prd keeps the HTTP proxy. A separate chat endpoint lets the model choose a tool.
 
 ### Functional requirements (FR)
 
@@ -190,17 +190,17 @@ Not yet
 | FR-02 | MCP services call one tool | `POST /{toolName}` on an `mcp` host calls `McpSyncClient.callTool` with the JSON object body and does not proxy `targetUri`. See [Scenario 12](./scenarios.md#scenario-12-call-a-stockio-mcp-tool). |
 | FR-03 | Tool results map to HTTP | No content is HTTP 204. Text content is HTTP 200. A tool error is HTTP 502. A non-object body is HTTP 400. |
 | FR-04 | Chat uses the model to choose a tool | `POST /gateway/mcp/chat` returns the model text when the session has an access token, and HTTP 401 otherwise. The gateway does not choose the tool. See [Scenario 13](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool). |
-| FR-05 | Other profiles do not open the clients | Dev, test, and prd leave the MCP client disabled and the OpenAI chat model set to `none`. |
+| FR-05 | Other profiles do not open the clients | Test and prd leave the MCP client disabled and the OpenAI chat model set to `none`. Dev and acc enable both. |
 
 ### Non-functional requirements (NFR)
 
-`callTool` and `ChatClient.call()` run on `Schedulers.boundedElastic()`. The acc MCP request timeout is 2 minutes. Acc startup initializes the SYNC client, so the process fails when `http://127.0.0.1:9090` is down.
+`callTool` and `ChatClient.call()` run on `Schedulers.boundedElastic()`. The dev and acc MCP request timeout is 2 minutes. Startup initializes the SYNC client, so the process fails when `http://127.0.0.1:9090` is down.
 
 ### Plan
 
 1. Add the Spring AI 1.1.2 MCP and OpenAI starters.
-2. Configure the stockio streamable-HTTP client and `protocol: mcp` only on acc.
-3. Route `mcp` services through `McpToolGatewayFilter` with route URI `no://op`.
+2. Configure the stockio streamable-HTTP client and `protocol: mcp` on dev and acc.
+3. Route `mcp` services through `GatewayServiceFilter` with route URI `no://op`.
 4. Add `POST /gateway/mcp/chat` with a `ChatClient` that registers the MCP tools.
 5. Cover the route, the tool filter, and the chat endpoint without a live MCP server or OpenAI.
 
@@ -209,3 +209,35 @@ Not yet
 - [Scenario 10: Forward a host-matched HTTP request](./scenarios.md#scenario-10-forward-a-host-matched-http-request)
 - [Scenario 12: Call a Stockio MCP tool](./scenarios.md#scenario-12-call-a-stockio-mcp-tool)
 - [Scenario 13: Ask the model to use an MCP tool](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool)
+
+## Feature: Read the Redis session for a cookie
+
+- Status: Done
+- Priority: Not set
+- Parent specs: [architecture.md](./architecture.md)
+- Bounded context: session lookup
+- Context: A caller can read the Redis session document for the `cookie-session` cookie.
+
+### Functional requirements (FR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| FR-01 | Return the stored session | `GET /gateway/session` reads `cookie-session` and returns the deserialized `SessionDetails` from Redis key `session:cookie-session:<uuid>`. See [Scenario 14](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie). |
+| FR-02 | Missing session and cookie | A present cookie with no Redis document is HTTP 404. A missing or blank cookie is HTTP 400. |
+| FR-03 | Lookup skips the session filter | `SessionCookieFilter` does not create or reload a session for this path. |
+
+### Non-functional requirements (NFR)
+
+Not yet
+
+### Plan
+
+1. Load the cookie value through `SessionService.findSession`.
+2. Expose `GET /gateway/session` on `SessionController`.
+3. Skip `SessionCookieFilter` for that path.
+4. Cover the status codes, the Redis key, and the filter skip.
+
+### Resources
+
+- [Scenario 14: Read the Redis session for a cookie](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
+- [Issue: Read the Redis session for a cookie](../.github/memory/issues/feature-read-redis-session.md)

@@ -1,6 +1,5 @@
 package nl.itzitzo.auth.gateway.adapter.inbound.filter
 
-import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayConstant
 import nl.itzitzo.auth.gateway.domain.factory.CookieSettings
 import nl.itzitzo.auth.gateway.domain.service.SessionService
 import org.springframework.core.annotation.Order
@@ -24,8 +23,14 @@ class SessionCookieFilter(
   override fun filter(
     exchange: ServerWebExchange,
     chain: WebFilterChain,
-  ): Mono<Void?> =
-    if (exchange.request.cookies.keys
+  ): Mono<Void?> {
+    if (exchange.request.path
+        .pathWithinApplication()
+        .value() == "/gateway/session"
+    ) {
+      return chain.filter(exchange)
+    }
+    return if (exchange.request.cookies.keys
         .contains(cookieSettings.name)
     ) {
       sessionService
@@ -43,6 +48,7 @@ class SessionCookieFilter(
         .createSessionCookie(exchange)
         .then(chain.filter(exchange))
     }
+  }
 
   private fun constructSessionId(exchange: ServerWebExchange): String {
     val sessionId =

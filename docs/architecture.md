@@ -20,9 +20,9 @@ The auth gateway is two deployable applications:
 A request to the gateway service passes WebFlux filters before a controller or a gateway route:
 
 1. `RequestLogFilter` records the exchange after the rest of the chain finishes.
-2. `SessionCookieFilter` creates a session cookie when none is present, or reloads the Redis session when the cookie is present.
+2. `SessionCookieFilter` creates a session cookie when none is present, or reloads the Redis session when the cookie is present. `GET /gateway/session` skips this filter.
 3. `/gateway/**` requests are handled by `UserController` and `SessionController`.
-4. A request whose `Host` matches a configured `gateway.services[].baseDomains` entry is a Spring Cloud Gateway route. `protocol: http` uses `GatewayForwardFilter` to copy the session access token into `Authorization` and forward the call to `targetUri`. `protocol: mcp` uses `McpToolGatewayFilter` to call one MCP tool and does not proxy `targetUri`.
+4. A request whose `Host` matches a configured `gateway.services[].baseDomains` entry is a Spring Cloud Gateway route. `GatewayServiceFilter` continues that route. `protocol: http` copies the session access token into `Authorization` and forwards the call to `targetUri`. `protocol: mcp` continues to `McpToolCallFilter`, which calls one MCP tool and does not proxy `targetUri`.
 
 Local controller routes and downstream forwarding are different paths. A call to `localhost:8080/gateway/login` is a controller call. A call whose host is `services.dev.itzitzo.nl` is eligible for forwarding when that host is configured.
 
@@ -34,7 +34,7 @@ This document describes the implemented source. Checked-in dev, acc, and prd pro
 - **Constructor injection:** Spring constructs services, repositories, filters, and controllers. Tests replace collaborators with mocks or test containers.
 - **Runtime adapter selection:** `user.repository.type` selects `jooq` or `hibernate`. Any other value fails startup. jOOQ is the default when the property is missing.
 - **Thin inbound controllers:** Controllers map sealed results to HTTP status codes. Password checks, token creation, and repository calls stay in `UserService` and `SessionService`.
-- **Filter chain:** WebFilters run for every exchange. `GatewayForwardFilter` is a per-route `GatewayFilter`, so it runs only for a matched gateway route.
+- **Filter chain:** WebFilters run for every exchange. `GatewayServiceFilter` is a per-route `GatewayFilter`, so it runs only for a matched gateway route.
 - **Coroutine offload:** Blocking JDBC calls from `UserService`, and the user lookup inside token rotation, run in `withContext(vtDispatcher)`. The dispatcher is a virtual-thread-per-task executor. Redis session I/O stays on the reactive Redis client.
 - **Externalized configuration:** Database, Redis, CORS, JWT keys, cookie flags, and downstream routes come from YAML and environment variables.
 
@@ -75,7 +75,8 @@ Downstream forwarding happens only when the request host matches `gateway.servic
 
 | Profile | Hosts | Target |
 | --- | --- | --- |
-| `dev` and test | `services.dev.itzitzo.nl`, `services.dev.itzitzo.nl:8080` | `http://localhost:9091/feeds` in dev YAML; `https://services.dev.itzitzo.nl` in test YAML |
+| `dev` | `services.dev.itzitzo.nl`, `services.dev.itzitzo.nl:8080` | MCP at `http://127.0.0.1:9090/mcp`. `protocol: mcp`. `targetUri` is not proxied. |
+| test | `services.dev.itzitzo.nl`, `services.dev.itzitzo.nl:8080` | `https://services.dev.itzitzo.nl` in test YAML |
 | `acc` | `services.acc.itzitzo.nl`, `services.acc.itzitzo.nl:8080` | MCP at `http://127.0.0.1:9090/mcp`. `protocol: mcp`. `targetUri` is not proxied. |
 | `prd` | `services.prd.itzitzo.nl`, `services.prd.itzitzo.nl:8080` | `http://10.1.102.157:8081/feeds` |
 
@@ -106,7 +107,7 @@ There is no key pool and no key rotation. Both PEM bodies are supplied as Base64
 | `GET /gateway/session/verify` requires `Authorization: Bearer <jwt>` and checks the RS256 signature and expiry. | `SessionController.verifyToken`. It does not read Redis or the user table. |
 | `GET /gateway/users` and `GET /gateway/user/summary` have no session or role check. | `UserController`. |
 | JWT `roles` claims are written as `ROLE_USER`. Validation does not enforce them. | `JwtTokenProvider.validateToken`. |
-| Downstream HTTP calls receive `Authorization: Bearer <accessToken>` only when the session document has a non-blank access token. | `GatewayForwardFilter`, used when `protocol` is `http`. A session without a token is forwarded without that header. An `mcp` route does not send the gateway token to the MCP server. |
+| Downstream HTTP calls receive `Authorization: Bearer <accessToken>` only when the session document has a non-blank access token. | `GatewayServiceFilter` when `protocol` is `http`. A session without a token is forwarded without that header. An `mcp` route does not send the gateway token to the MCP server. |
 
 Access tokens are signed with RS256 and expire 10 seconds after `JwtTokenProvider.createToken` builds them. `security.jwt.token.expire-length` does not change that lifetime. The same property is bound to the refresh lifetime and, when unset, defaults to 10. Refresh tokens expire that many hours after creation, not days. The access-token hour field on the provider is unused.
 
@@ -144,7 +145,7 @@ flowchart LR
             Users["UserController"]
             Sessions["SessionController"]
             Routes["GatewayRoutes"]
-            Forward["GatewayForwardFilter"]
+            ServiceFilter["GatewayServiceFilter"]
         end
         subgraph UseCases["Application services"]
             UserSvc["UserService"]
@@ -167,7 +168,7 @@ flowchart LR
     Filters --> Users
     Filters --> Sessions
     Filters --> Routes
-    Routes --> Forward
+    Routes --> ServiceFilter
     Users --> UserSvc
     Sessions --> SessionSvc
     UserSvc --> Repo
@@ -178,7 +179,7 @@ flowchart LR
     SessionSvc --> Repo
     Jooq -.->|"user.repository.type=jooq"| Repo
     Hibernate -.->|"user.repository.type=hibernate"| Repo
-    Forward --> Downstream["Downstream targetUri"]
+    ServiceFilter --> Downstream["Downstream targetUri"]
     Jooq --> DB[("PostgreSQL")]
     Hibernate --> DB
     RedisRepo --> Redis[("Redis")]
@@ -189,7 +190,7 @@ flowchart LR
     classDef port fill:#f3e5f5,stroke:#7b1fa2
     classDef adapter fill:#fce4ec,stroke:#ad1457
     classDef external fill:#eeeeee,stroke:#616161
-    class Filters,Users,Sessions,Routes,Forward inbound
+    class Filters,Users,Sessions,Routes,ServiceFilter inbound
     class UserSvc,Jwt usecase
     class SessionSvc domain
     class Repo port
@@ -204,16 +205,16 @@ flowchart LR
 | Component | Responsibility |
 | --- | --- |
 | `RequestLogFilter` | Log method, path, status, duration, remote address, cookies, and headers after the exchange completes. Order is `HIGHEST_PRECEDENCE`. |
-| `SessionCookieFilter` | Create a 10-day session cookie and Redis document when the cookie is absent. When the cookie is present, load Redis and reissue the cookie. Order is `HIGHEST_PRECEDENCE + 200`. |
+| `SessionCookieFilter` | Create a 10-day session cookie and Redis document when the cookie is absent. When the cookie is present, load Redis and reissue the cookie. `GET /gateway/session` skips this filter. Order is `HIGHEST_PRECEDENCE + 200`. |
 | `UserController` | Map signup, login, verify, logout, delete, user list, and summary onto `UserService`. |
-| `SessionController` | Return the PEM public key. Verify a bearer token's signature and expiry. |
+| `SessionController` | Return the Redis session for the `cookie-session` cookie. Return the PEM public key. Verify a bearer token's signature and expiry. |
 | `UserService` | Check credentials, create RS256 tokens on login, and offload repository calls onto `vtDispatcher`. |
-| `SessionService` | Save and reload Redis sessions, format the public key, and rotate an expired access token in memory when the refresh token is still valid. |
+| `SessionService` | Save and reload Redis sessions, return the document for a cookie value, format the public key, and rotate an expired access token in memory when the refresh token is still valid. |
 | `JwtTokenProvider` | Parse PKCS#8 and X.509 RSA keys, sign RS256 JWTs, and validate them with the public key. |
 | `UserRepository` | Create, verify, delete, find, count, and paginate users without exposing jOOQ or JPA types. |
-| `GatewayRoutes` | Build one route per configured service, matched by host. `protocol: http` proxies `targetUri`. `protocol: mcp` calls one MCP tool and uses route URI `no://op`. |
-| `GatewayForwardFilter` | Add `Authorization: Bearer <accessToken>` when the session has one, then continue the gateway chain. Used for `http` services. |
-| `McpToolGatewayFilter` | `POST /{toolName}` calls `McpSyncClient.callTool` and does not continue the proxy chain. |
+| `GatewayRoutes` | Build one route per configured service, matched by host. `protocol: http` proxies `targetUri`. `protocol: mcp` installs `McpToolCallFilter` and uses route URI `no://op`. |
+| `GatewayServiceFilter` | Continue the gateway chain. For `http`, add `Authorization: Bearer <accessToken>` when the session has one. For `mcp`, forward the exchange unchanged. |
+| `McpToolCallFilter` | `POST /{toolName}` calls `McpSyncClient.callTool` and does not continue the proxy chain. |
 | `McpChatController` | `POST /gateway/mcp/chat` sends a prompt to `ChatClient`. The model chooses the MCP tool. Requires a session access token. |
 | `UserAdapter` | Call the gateway from the UI with a blocking `WebClient`. |
 | `WebFluxGlobalExceptionHandler` | Map exceptions to `ErrorResponse` (`httpStatus`, `code`, `path`, `error`, `message`, `details`, `timestamp`). |
@@ -231,6 +232,7 @@ flowchart LR
 | `POST /gateway/user` | Deletes the PostgreSQL user when the session parameters contain a user id. The controller returns HTTP 200 and ignores `UserDeleteResult`. The Redis session is not deleted. |
 | `GET /gateway/users?isVerified=` | Required boolean query parameter. Returns up to 20 `UserResponse` rows for that verification flag. No authentication check. |
 | `GET /gateway/user/summary` | Returns `activeUsers` (verified count) and `expiredSignups` (unverified count). No authentication check. |
+| `GET /gateway/session` | Reads the `cookie-session` cookie and returns the Redis `SessionDetails` stored at `session:cookie-session:<uuid>`. HTTP 404 when that document is missing. HTTP 400 when the cookie is missing or blank. `SessionCookieFilter` does not run for this path. |
 | `GET /gateway/session/public-key` | Returns the configured public key as a PEM string. A blank key fails the request. |
 | `GET /gateway/session/verify` | Requires `Authorization: Bearer <token>`. HTTP 200 when the signature and expiry validate. HTTP 401 when the header is missing, is not a Bearer token, or validation fails. |
 | Host-matched `http` route | Forwards to the configured `targetUri` and deduplicates CORS response headers. Adds the bearer token when the session has an access token. |
@@ -274,6 +276,7 @@ The JWT subject is the user's `username` column, which signup sets to the email.
 | [Login](#login-flow) | `POST /gateway/login` | RS256 token pair stored in Redis and returned in the body, or HTTP 401 / 400. |
 | [Logout](#logout-flow) | `POST /gateway/logout` | HTTP 200. Cookie cleared only when the access token fails validation. |
 | [Delete user](#delete-user-flow) | `POST /gateway/user` | User row deleted when a session user id is present. |
+| [Session lookup](#session-lookup) | `GET /gateway/session` | Stored `SessionDetails`, HTTP 404, or HTTP 400. |
 | [Public key and bearer check](#public-key-and-bearer-check-flow) | `GET /gateway/session/public-key` or `GET /gateway/session/verify` | PEM public key, or token accepted / rejected. |
 | [Downstream forward](#downstream-forward-flow) | Host matches `gateway.services` | Request forwarded, with `Authorization` when a session access token exists. |
 | [User list and summary](#user-list-and-summary-flow) | GET list or summary | Counts and rows from the selected repository. |
@@ -303,6 +306,8 @@ sequenceDiagram
     end
     Filter->>Filter: Continue the filter chain
 ```
+
+`GET /gateway/session` does not pass through this filter. That endpoint reads the cookie and returns the stored document itself.
 
 The first cookie uses a max-age of 10 days. Reloading a session reissues the cookie from the stored expiry. Redis TTL is the duration from slightly before now until `sessionCookieExpiresAt`. A missing Redis document on reload throws `IllegalStateException` from `extendSessionCookie`. The filter's `doOnError` callback calls `createSessionCookie`, which adds a new `Set-Cookie` immediately, and the chain still continues. That callback does not subscribe to the Mono returned by `createSessionCookie`, so the replacement session is not saved to Redis from that error path.
 
@@ -387,6 +392,10 @@ Failed login clears tokens on the in-request session parameters. It does not del
 
 When session parameters contain a user id, `UserService.delete` deletes that id on `vtDispatcher` and then returns `UserDeleteFailed`. The controller ignores the result and responds HTTP 200. When the user id is null, the repository is not called. Redis is left as it was.
 
+### Session lookup
+
+`GET /gateway/session` reads the `cookie-session` cookie and returns the Redis document. The Redis key is `session:` plus `cookie-session:<uuid>`. `SessionCookieFilter` does not run, so a missing document is HTTP 404 from `SessionController` instead of an error from the filter. A missing or blank cookie is HTTP 400.
+
 ### Public key and bearer check flow
 
 ```mermaid
@@ -416,24 +425,25 @@ sequenceDiagram
 sequenceDiagram
     actor Client
     participant Route as GatewayRoutes
-    participant Forward as GatewayForwardFilter
-    participant Mcp as McpToolGatewayFilter
+    participant Filter as GatewayServiceFilter
+    participant Tool as McpToolCallFilter
     participant Downstream as targetUri
     participant Stockio as MCP server
 
     Client->>Route: Request with a configured Host
     alt protocol http
-        Route->>Forward: Gateway filter chain
+        Route->>Filter: Gateway filter chain
         alt Session access token is non-blank
-            Forward->>Forward: Set Authorization Bearer token
+            Filter->>Filter: Set Authorization Bearer token
         else No access token
-            Forward->>Forward: Leave Authorization unchanged
+            Filter->>Filter: Leave Authorization unchanged
         end
-        Forward->>Downstream: Forwarded request
+        Filter->>Downstream: Forwarded request
         Downstream-->>Client: Downstream response
     else protocol mcp
-        Route->>Mcp: POST /toolName
-        Mcp->>Stockio: callTool
+        Route->>Filter: Gateway filter chain
+        Filter->>Tool: chain.filter
+        Tool->>Stockio: callTool
         Stockio-->>Client: 204, text, or 502
     end
 ```
@@ -458,22 +468,22 @@ The jOOQ and Hibernate adapters implement the same operations: create, delete, v
 
 ## Configuration and operations
 
-| Setting | Default / source | Purpose |
-| --- | --- | --- |
-| `SERVER_PORT` | `8080` service, `7070` UI | Listen ports. |
-| `DB_URL` | `jdbc:postgresql://localhost:5434/authgateway` | JDBC URL. Compose publishes PostgreSQL on host port 5434. |
-| `DB_USERNAME` / `DB_PASSWORD` | `authgateway` / `authgateway` | Database credentials. |
-| `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` | Redis. |
-| `JWT_PRIVATE_KEY_BASE64` | Empty unless set | PKCS#8 RSA private key body. Required for signing. |
-| `JWT_PUBLIC_KEY_BASE64` | Empty unless set | X.509 RSA public key body. Required for validation and the public-key endpoint. |
-| `security.jwt.token.expire-length` | Unset, refresh default 10 | Refresh token lifetime in hours. Access tokens stay at 10 seconds. |
-| `USER_REPOSITORY_TYPE` | `jooq` | `jooq` or `hibernate`. |
-| `CORS_ALLOWED_ORIGINS` / `CORS_ALLOWED_ORIGIN_PATTERNS` | Required placeholders in YAML | Global CORS. Credentials are allowed. Methods and headers are `*`. |
-| `gateway.services` | Profile YAML | Host list, `protocol` (`http` or `mcp`), and downstream `targetUri`. |
-| `spring.ai.mcp.client` | Disabled outside acc | Acc connects a SYNC streamable-HTTP client to `http://127.0.0.1:9090/mcp`. Startup fails when that server is down. |
-| `SPRING_AI_OPENAI_API_KEY` | Empty unless set | OpenAI key for `POST /gateway/mcp/chat` on acc. Chat, embedding, image, audio, and moderation models are `none` outside acc. |
-| `USER_SERVICE_URL` | `http://localhost:8080` | UI WebClient base URL. |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `password123` | UI Spring Security user, not a gateway account. |
+| Setting | Default / source                                           | Purpose |
+| --- |------------------------------------------------------------| --- |
+| `SERVER_PORT` | `8080` service, `7070` UI                                  | Listen ports. |
+| `DB_URL` | `jdbc:postgresql://localhost:5434/authgateway`             | JDBC URL. Compose publishes PostgreSQL on host port 5434. |
+| `DB_USERNAME` / `DB_PASSWORD` | `authgateway` / `authgateway`                              | Database credentials. |
+| `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6380`                                       | Redis. |
+| `JWT_PRIVATE_KEY_BASE64` | Empty unless set                                           | PKCS#8 RSA private key body. Required for signing. |
+| `JWT_PUBLIC_KEY_BASE64` | Empty unless set                                           | X.509 RSA public key body. Required for validation and the public-key endpoint. |
+| `security.jwt.token.expire-length` | Unset, refresh default 10                                  | Refresh token lifetime in hours. Access tokens stay at 10 seconds. |
+| `USER_REPOSITORY_TYPE` | `jooq`                                                     | `jooq` or `hibernate`. |
+| `CORS_ALLOWED_ORIGINS` / `CORS_ALLOWED_ORIGIN_PATTERNS` | Required placeholders in YAML                              | Global CORS. Credentials are allowed. Methods and headers are `*`. |
+| `gateway.services` | Profile YAML                                               | Host list, `protocol` (`http` or `mcp`), and downstream `targetUri`. |
+| `spring.ai.mcp.client` | Disabled outside acc                                       | Acc connects a SYNC streamable-HTTP client to `http://127.0.0.1:9090/mcp`. Startup fails when that server is down. |
+| `SPRING_AI_OPENAI_API_KEY` | Empty unless set                                           | OpenAI key for `POST /gateway/mcp/chat` on acc. Chat, embedding, image, audio, and moderation models are `none` outside acc. |
+| `USER_SERVICE_URL` | `http://localhost:8080`                                    | UI WebClient base URL. |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `password123`                                    | UI Spring Security user, not a gateway account. |
 | Session cookie | `cookie-session`, HttpOnly, Secure, SameSite Lax, path `/` | Browser session id. |
 
 Local PostgreSQL and Redis come from `service/docker-compose.yml` under the `local` and `dev` profiles. The Compose file also defines MySQL under the `notused` profile. The running gateway dialect and driver are PostgreSQL.

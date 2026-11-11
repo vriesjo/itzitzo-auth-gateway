@@ -53,6 +53,12 @@ class SessionService(
       .thenReturn(sessionCookie)
   }
 
+  suspend fun findSession(cookieValue: String): SessionDetails? {
+    val sessionKey = sessionKey(cookieValue)
+    val sessionData = redisSessionRepository.findById(sessionKey).awaitSingleOrNull() ?: return null
+    return redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
+  }
+
   fun extendSessionCookie(
     exchange: ServerWebExchange,
     sessionId: String,
@@ -129,4 +135,11 @@ class SessionService(
 
   fun verifyToken(token: String): VerifyTokenResult =
     if (!jwtTokenProvider.validateToken(token)) VerifyTokenResult.VerifyTokenInvalid else VerifyTokenResult.VerifyTokenValid
+
+  private fun sessionKey(cookieValue: String): String =
+    if (cookieValue.contains("cookie-session:")) {
+      cookieValue
+    } else {
+      "cookie-session:$cookieValue"
+    }
 }

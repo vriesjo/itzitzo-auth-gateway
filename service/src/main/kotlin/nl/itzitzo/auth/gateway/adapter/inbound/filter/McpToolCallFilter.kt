@@ -15,16 +15,18 @@ import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
 
 /**
- * Calls one named MCP tool and writes the result. It does not continue the gateway proxy chain.
- * The tool name is the single path segment. The body is a JSON object of tool arguments.
+ * Calls one MCP tool for the request path and writes the result.
+ * It does not continue the gateway chain, so the route URI is not proxied.
  */
-class McpToolGatewayFilter(
-  private val client: McpSyncClient,
+class McpToolCallFilter(
+  private val mcpClient: McpSyncClient,
 ) : GatewayFilter {
   override fun filter(
     exchange: ServerWebExchange,
     chain: GatewayFilterChain,
-  ): Mono<Void> {
+  ): Mono<Void> = callTool(exchange)
+
+  private fun callTool(exchange: ServerWebExchange): Mono<Void> {
     if (exchange.request.method != HttpMethod.POST) {
       return complete(exchange, HttpStatus.METHOD_NOT_ALLOWED, null)
     }
@@ -49,7 +51,10 @@ class McpToolGatewayFilter(
           }
         Mono
           .fromCallable {
-            client.callTool(McpSchema.CallToolRequest(toolName, arguments))
+            if (!mcpClient.isInitialized()) {
+              mcpClient.initialize()
+            }
+            mcpClient.callTool(McpSchema.CallToolRequest(toolName, arguments))
           }.subscribeOn(Schedulers.boundedElastic())
           .flatMap { result -> complete(exchange, status(result), body(result)) }
       }

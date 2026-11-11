@@ -58,6 +58,24 @@ class SessionCookieFilterTest {
   }
 
   @Test
+  fun `skips session creation for the session lookup path`() {
+    val exchange =
+      MockServerWebExchange.from(
+        MockServerHttpRequest
+          .get("/gateway/session")
+          .cookie(HttpCookie("cookie-session", "abc"))
+          .build(),
+      )
+    val chain = chain(exchange)
+
+    StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
+
+    verify(exactly = 0) { sessionService.extendSessionCookie(any(), any()) }
+    verify(exactly = 0) { sessionService.createSessionCookie(any()) }
+    verify(exactly = 1) { chain.filter(exchange) }
+  }
+
+  @Test
   fun `asks for a new cookie when reloading the session fails and does not continue the chain`() {
     val exchange = exchangeWithCookie("abc")
     val chain = mockk<WebFilterChain>()

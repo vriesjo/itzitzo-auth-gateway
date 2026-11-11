@@ -16,7 +16,7 @@ import reactor.test.StepVerifier
 import java.time.ZonedDateTime
 
 class GatewayForwardFilterTest {
-  private val filter = GatewayForwardFilter()
+  private val filter = GatewayServiceFilter("http")
 
   @Test
   fun `forwards the same exchange when the session has no access token`() {
@@ -31,6 +31,22 @@ class GatewayForwardFilterTest {
   fun `forwards the same exchange when the access token is blank`() {
     val exchange = exchangeWith(accessToken = "   ")
     val forwarded = captureForwarded(exchange)
+
+    forwarded.shouldBeSameInstanceAs(exchange)
+    forwarded.request.headers.getFirst(HttpHeaders.AUTHORIZATION) shouldBe null
+  }
+
+  @Test
+  fun `mcp forwards the same exchange`() {
+    val exchange = exchangeWith(accessToken = "access-token")
+    val chain = mockk<GatewayFilterChain>()
+    lateinit var forwarded: ServerWebExchange
+    every { chain.filter(any()) } answers {
+      forwarded = firstArg()
+      Mono.empty()
+    }
+
+    StepVerifier.create(GatewayServiceFilter("mcp").filter(exchange, chain)).verifyComplete()
 
     forwarded.shouldBeSameInstanceAs(exchange)
     forwarded.request.headers.getFirst(HttpHeaders.AUTHORIZATION) shouldBe null

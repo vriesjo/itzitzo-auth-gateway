@@ -1,8 +1,8 @@
 package nl.itzitzo.auth.gateway.adapter.inbound.router
 
 import io.modelcontextprotocol.client.McpSyncClient
-import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayForwardFilter
-import nl.itzitzo.auth.gateway.adapter.inbound.filter.McpToolGatewayFilter
+import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayServiceFilter
+import nl.itzitzo.auth.gateway.adapter.inbound.filter.McpToolCallFilter
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.cloud.gateway.filter.GatewayFilter
@@ -15,8 +15,8 @@ import org.springframework.context.annotation.Configuration
 /**
  * Configures dynamic routing for the Spring Cloud Gateway based on the provided gateway service definitions.
  *
- * An `http` service is proxied to `targetUri` through `GatewayForwardFilter`.
- * An `mcp` service calls one MCP tool through `McpToolGatewayFilter` and does not proxy `targetUri`.
+ * `GatewayServiceFilter` continues the chain. An `http` service proxies `targetUri`.
+ * An `mcp` service then runs `McpToolCallFilter` and does not proxy `targetUri`.
  *
  * @property gatewayServices The configuration object containing the list of services to expose via the gateway.
  */
@@ -32,17 +32,22 @@ class GatewayRoutes(
     val routes = builder.routes()
     gatewayServices.services.forEach { service ->
       routes.route { r ->
-        val route =
-          r
-            .host(*service.baseDomains.toTypedArray())
-            .filters { filters -> filters.serviceFilters(filterFor(service, mcpSyncClients)) }
+        val route = r.host(*service.baseDomains.toTypedArray())
         when (service.protocol.lowercase()) {
           HTTP -> {
-            route.uri(service.targetUri)
+            route
+              .filters { filters -> filters.serviceFilters(GatewayServiceFilter(HTTP)) }
+              .uri(service.targetUri)
           }
 
           MCP -> {
-            route.uri(MCP_ROUTE_URI)
+            route
+              .filters { filters ->
+                filters.serviceFilters(
+                  GatewayServiceFilter(MCP),
+                  McpToolCallFilter(requireMcpClient(service.id, mcpSyncClients)),
+                )
+              }.uri(MCP_ROUTE_URI)
           }
 
           else -> {
@@ -56,26 +61,6 @@ class GatewayRoutes(
     return routes.build()
   }
 
-  private fun filterFor(
-    service: GatewayConfig.GatewayServiceConfig,
-    mcpSyncClients: ObjectProvider<List<McpSyncClient>>,
-  ): GatewayFilter =
-    when (service.protocol.lowercase()) {
-      HTTP -> {
-        GatewayForwardFilter()
-      }
-
-      MCP -> {
-        McpToolGatewayFilter(requireMcpClient(service.id, mcpSyncClients))
-      }
-
-      else -> {
-        error(
-          "Unsupported gateway protocol '${service.protocol}' for service '${service.id}'. Supported values: http, mcp",
-        )
-      }
-    }
-
   private fun requireMcpClient(
     serviceId: String,
     mcpSyncClients: ObjectProvider<List<McpSyncClient>>,
@@ -87,9 +72,9 @@ class GatewayRoutes(
     return clients.single()
   }
 
-  private fun GatewayFilterSpec.serviceFilters(filter: GatewayFilter): GatewayFilterSpec =
-    this
-      .filter(filter)
+  private fun GatewayFilterSpec.serviceFilters(vararg filters: GatewayFilter): GatewayFilterSpec =
+    filters
+      .fold(this) { spec, filter -> spec.filter(filter) }
       .dedupeResponseHeader("Access-Control-Allow-Origin", "RETAIN_UNIQUE")
       .dedupeResponseHeader("Access-Control-Allow-Methods", "RETAIN_UNIQUE")
       .dedupeResponseHeader("Access-Control-Allow-Headers", "RETAIN_UNIQUE")

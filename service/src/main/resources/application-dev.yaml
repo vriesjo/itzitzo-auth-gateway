@@ -3,6 +3,21 @@ spring:
     #      compose:
     #        profiles:
     #            active: dev
+    ai:
+        model:
+            chat: openai
+        openai:
+            api-key: ${SPRING_AI_OPENAI_API_KEY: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}
+        mcp:
+            client:
+                enabled: true
+                type: SYNC
+                request-timeout: 2m
+                streamable-http:
+                    connections:
+                        stockio:
+                            url: http://127.0.0.1:9090
+                            endpoint: /mcp
     datasource:
         url: jdbc:postgresql://localhost:5434/authgateway
         username: authgateway
@@ -10,7 +25,7 @@ spring:
     data:
         redis:
             host: localhost
-            port: 6379
+            port: 6380
     cloud:
         gateway:
             globalcors:
@@ -22,8 +37,8 @@ spring:
 gateway:
     services:
         -   id: itzitzo
+            protocol: mcp
             baseDomains:
                 - services.dev.itzitzo.nl
                 - services.dev.itzitzo.nl:8080
-#            targetUri: http://10.1.102.157:8081/feeds
-            targetUri: http://localhost:9091/feeds
+            targetUri: http://127.0.0.1:9090

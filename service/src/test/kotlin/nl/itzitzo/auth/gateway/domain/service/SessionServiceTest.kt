@@ -226,6 +226,36 @@ class SessionServiceTest {
   }
 
   @Test
+  fun `findSession prefixes a raw cookie and deserializes the Redis document`() =
+    runBlocking {
+      val expiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z")
+      every { redis.findById("cookie-session:abc") } returns Mono.just(sessionJson(4, expiresAt))
+
+      val session = service.findSession("abc")
+
+      session!!.sessionKey shouldBe "cookie-session:abc"
+      session.userId shouldBe 4
+      session.accessToken shouldBe "access"
+      session.refreshToken shouldBe "refresh"
+    }
+
+  @Test
+  fun `findSession keeps a cookie value that already has the session prefix`() =
+    runBlocking {
+      every { redis.findById("cookie-session:abc") } returns Mono.just(sessionJson(4, ZonedDateTime.parse("2026-11-10T12:00:00Z")))
+
+      service.findSession("cookie-session:abc")!!.sessionKey shouldBe "cookie-session:abc"
+    }
+
+  @Test
+  fun `findSession returns null when Redis has no document`() =
+    runBlocking {
+      every { redis.findById("cookie-session:missing") } returns Mono.empty()
+
+      service.findSession("missing") shouldBe null
+    }
+
+  @Test
   fun `verifyToken returns valid or invalid from the token provider`() {
     every { jwt.validateToken("good") } returns true
     every { jwt.validateToken("bad") } returns false
