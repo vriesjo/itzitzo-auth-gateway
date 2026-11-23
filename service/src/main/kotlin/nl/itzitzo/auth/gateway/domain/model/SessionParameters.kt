@@ -1,20 +1,15 @@
 package nl.itzitzo.auth.gateway.domain.model
 
-import nl.itzitzo.auth.gateway.ErrorResponse
 import nl.itzitzo.auth.gateway.SessionDetails
 import org.springframework.http.ResponseCookie
+import org.springframework.web.server.ServerWebExchange
 import java.time.ZonedDateTime
 import java.util.UUID
+import kotlin.collections.set
+import nl.itzitzo.auth.gateway.domain.AuthGatewayException.InvalidSessionException
 
-/**
- * SessionParameters manages session-related data for a user in the authentication gateway.
- *
- * @property cookieName Name of the session cookie.
- * @property cookieValue Value of the session cookie.
- * @property cookieExpiresAt Expiry date and time of the session cookie.
- * @property csrfToken CSRF token associated with the session.
- * @constructor Creates a SessionParameters instance with optional access, refresh tokens and userId.
- */
+private const val AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY: String = "auth-gateway-session-attribute-key-"
+
 class SessionParameters(
   val cookieName: String,
   val cookieValue: String,
@@ -47,7 +42,7 @@ class SessionParameters(
       _userId = value
     }
 
-  fun updateSession(
+  fun refreshSession(
     userId: Int,
     accessToken: String?,
     refreshToken: String?,
@@ -74,13 +69,31 @@ class SessionParameters(
       sessionCookieExpiresAt = cookieExpiresAt,
     )
 
+  fun setSessionParameterAttribute(exchange: ServerWebExchange): SessionParameters {
+    exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY] = this
+    return this
+  }
+
   companion object {
-    fun createSessionParameters(responseCookie: ResponseCookie): SessionParameters =
-      SessionParameters(
-        cookieName = responseCookie.name,
-        cookieValue = responseCookie.value,
-        cookieExpiresAt = ZonedDateTime.now().plus(responseCookie.maxAge),
-        csrfToken = UUID.randomUUID().toString(),
-      )
+    fun getSessionParametersAttribute(exchange: ServerWebExchange): SessionParameters =
+      exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY]
+        ?.takeIf { it is SessionParameters }
+        ?.let { it as SessionParameters }
+        ?: throw InvalidSessionException("No session attribute found in the server web exchange.")
+
+    fun createSessionParameters(
+      responseCookie: ResponseCookie,
+      exchange: ServerWebExchange,
+    ): SessionParameters {
+      val parameters =
+        SessionParameters(
+          cookieName = responseCookie.name,
+          cookieValue = responseCookie.value,
+          cookieExpiresAt = ZonedDateTime.now().plus(responseCookie.maxAge),
+          csrfToken = UUID.randomUUID().toString(),
+        )
+      exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY] = parameters
+      return parameters
+    }
   }
 }

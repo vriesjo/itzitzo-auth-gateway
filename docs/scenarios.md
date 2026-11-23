@@ -251,8 +251,7 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 - Endpoint: `GET /gateway/session/public-key`
 - Controller: `SessionController.getPublicKey`
-- Service: `SessionService.getPublicKey`
-- The configured value is the Base64 key body. The service wraps it with `BEGIN PUBLIC KEY` and `END PUBLIC KEY` and line-breaks every 64 characters.
+- `JwtTokenProvider.getWrappedPublicKey` wraps the configured Base64 key body with `BEGIN PUBLIC KEY` and `END PUBLIC KEY` and line-breaks every 64 characters.
 - Tokens are signed by `JwtTokenProvider` with the PKCS#8 private key and RS256.
 
 ### Acceptance criteria
@@ -281,7 +280,7 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 - Endpoint: `GET /gateway/session/verify`
 - Controller: `SessionController.verifyToken`
-- Service: `SessionService.verifyToken` and `JwtTokenProvider.validateToken`
+- `JwtTokenProvider.validateToken`
 - Validation parses the public key and calls jjwt `parseClaimsJws`. It does not read Redis, does not load the user, and does not check the `roles` claim.
 - Access tokens expire 10 seconds after they are created.
 

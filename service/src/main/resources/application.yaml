@@ -45,16 +45,19 @@ spring:
             mode: always
     ai:
         model:
-            chat: none
-            embedding: none
-            image: none
-            moderation: none
-            audio:
-                speech: none
-                transcription: none
+            chat: openai
+        openai:
+            api-key: ${SPRING_AI_OPENAI_API_KEY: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}
         mcp:
             client:
-                enabled: false
+                enabled: true
+                type: SYNC
+                request-timeout: 2m
+                streamable-http:
+                    connections:
+                        stockio:
+                            url: http://127.0.0.1:9090
+                            endpoint: /mcp
 
 springdoc:
     swagger-ui:
@@ -67,16 +70,24 @@ session-cookie-settings:
     secure: true
     sameSite: Lax
     path: /
+    maxAgeInDays: 7
 
-security:
-    jwt:
-        token:
-            private-key-base64: ${JWT_PRIVATE_KEY_BASE64:}
-            public-key-base64: ${JWT_PUBLIC_KEY_BASE64:}
+security-jwt-token:
+    privateKeyBase64: ${JWT_PRIVATE_KEY_BASE64:}
+    publicKeyBase64: ${JWT_PUBLIC_KEY_BASE64:}
 
 user:
     repository:
         type: ${USER_REPOSITORY_TYPE:jooq}
+
+gateway:
+    services:
+        -   id: itzitzo
+            protocol: mcp
+            baseDomains:
+                - services.dev.itzitzo.nl
+                - services.dev.itzitzo.nl:8080
+            targetUri: http://127.0.0.1:9090
 
 logging:
     level:

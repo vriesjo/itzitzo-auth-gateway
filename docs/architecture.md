@@ -1,4 +1,4 @@
-# Itzitzo Auth Gateway Software Architecture
+# Auth Gateway Software Architecture
 
 ## Stack
 
@@ -221,6 +221,81 @@ flowchart LR
 
 ## Interfaces
 
+Controller routes on the auth gateway service. A call to these paths on the service port is handled by `UserController`, `SessionController`, or `McpChatController`. A request whose host matches `gateway.services` is a separate Spring Cloud Gateway route and is not one of these paths.
+
+```mermaid
+---
+config:
+  look: handDrawn
+  theme: dark
+---
+flowchart LR
+    subgraph ClientGroup["Client"]
+        direction TB
+        HttpClient["HTTP client"]
+        Hilla["Hilla UI"]
+    end
+
+    subgraph API["Auth gateway"]
+        direction TB
+
+        subgraph Account["📁 /gateway"]
+            direction LR
+            SignUp(["POST /sign-up"]):::postMethod
+            Verify(["POST /verify"]):::postMethod
+            Login(["POST /login"]):::postMethod
+            Logout(["POST /logout"]):::postMethod
+        end
+
+        subgraph Users["📁 /gateway/user"]
+            direction LR
+            UserList(["GET /users"]):::getMethod
+            UserSummary(["GET /user/summary"]):::getMethod
+            UserDelete(["POST /user"]):::postMethod
+        end
+
+        subgraph Session["📁 /gateway/session"]
+            direction LR
+            SessionGet(["GET /session"]):::getMethod
+            PublicKey(["GET /public-key"]):::getMethod
+            SessionVerify(["GET /verify"]):::getMethod
+        end
+
+        subgraph Mcp["📁 /gateway/mcp"]
+            Chat(["POST /chat"]):::postMethod
+        end
+    end
+
+    subgraph Outcomes["HTTP status"]
+        direction TB
+        S200(("200")):::successStatus
+        S4XX(("400 · 401 · 404")):::clientErrStatus
+        S500(("500")):::serverErrStatus
+    end
+
+    ClientGroup -- "Request" --> API
+    API -- "Response" --> ClientGroup
+    API --> Outcomes
+
+    classDef default fill:#18181b,stroke:#e4e4e7,stroke-width:2px,color:#f4f4f5;
+    classDef getMethod fill:#18181b,stroke:#4ade80,stroke-width:2px,color:#4ade80;
+    classDef postMethod fill:#18181b,stroke:#38bdf8,stroke-width:2px,color:#38bdf8;
+
+    classDef successStatus fill:#166534,stroke:#4ade80,stroke-width:2px,color:#f4f4f5;
+    classDef clientErrStatus fill:#854d0e,stroke:#facc15,stroke-width:2px,color:#f4f4f5;
+    classDef serverErrStatus fill:#991b1b,stroke:#f87171,stroke-width:2px,color:#f4f4f5;
+
+    style ClientGroup fill:transparent,stroke:none,color:#facc15
+    style API fill:#141618,stroke:#4ade80,stroke-width:3px,color:#facc15
+    style Account fill:#18181b,stroke:#38bdf8,stroke-width:2px,color:#f4f4f5
+    style Users fill:#18181b,stroke:#38bdf8,stroke-width:2px,color:#f4f4f5
+    style Session fill:#18181b,stroke:#38bdf8,stroke-width:2px,color:#f4f4f5
+    style Mcp fill:#18181b,stroke:#38bdf8,stroke-width:2px,color:#f4f4f5
+    style Outcomes fill:#18181b,stroke:#a1a1aa,stroke-width:2px,color:#f4f4f5
+```
+
+Paths in the diagram are suffixes of the group. `POST /sign-up` is `POST /gateway/sign-up`.
+
 ### HTTP endpoints
 
 | Method and path | Behavior |
@@ -402,16 +477,14 @@ When session parameters contain a user id, `UserService.delete` deletes that id 
 sequenceDiagram
     actor Client
     participant API as SessionController
-    participant Sessions as SessionService
     participant JWT as JwtTokenProvider
 
     Client->>API: GET /gateway/session/public-key
-    API->>Sessions: getPublicKey
-    Sessions-->>Client: PEM public key
+    API->>JWT: getWrappedPublicKey
+    API-->>Client: PEM public key
 
     Client->>API: GET /gateway/session/verify, Bearer token
-    API->>Sessions: verifyToken
-    Sessions->>JWT: validateToken
+    API->>JWT: validateToken
     alt Signature and expiry are valid
         API-->>Client: 200
     else Missing header or invalid token

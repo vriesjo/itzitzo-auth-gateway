@@ -3,9 +3,8 @@ package nl.itzitzo.auth.gateway.util
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import nl.itzitzo.auth.gateway.adapter.inbound.api.CustomException
+import nl.itzitzo.auth.gateway.domain.AuthGatewayException.InvalidCrypt
 import org.junit.jupiter.api.Test
-import org.springframework.http.HttpStatus
 
 class CryptTest {
   @Test
@@ -15,9 +14,8 @@ class CryptTest {
 
   @Test
   fun `decodeBase64 rejects input that is not Base64`() {
-    val exception = shouldThrow<CustomException> { decodeBase64("%%%") }
+    val exception = shouldThrow<InvalidCrypt> { decodeBase64("%%%") }
 
-    exception.status shouldBe HttpStatus.BAD_REQUEST
     exception.message shouldBe "decode Base64 issue, most likely invalid input"
   }
 

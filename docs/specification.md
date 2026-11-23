@@ -51,7 +51,7 @@ Not yet
 1. Generate an RSA key pair (private/public) and store securely (e.g., environment variables for now).
 2. Update the JWT library and config to use RS256 for signing (private key) and verification (public key).
 3. Sign JWTs with the private key in `JwtTokenProvider`.
-4. Expose only the public key via `SessionService.getPublicKey`.
+4. Expose only the public key via `SessionController.getPublicKey`.
 5. `GET /gateway/session/public-key` returns only the public key.
 
 `JwtTokenProvider` signs with RS256 and a PKCS#8 private key from `JWT_PRIVATE_KEY_BASE64`. `SessionController` returns the PEM public key. Access-token lifetime is 10 seconds in `createToken` and is described in [architecture.md](./architecture.md#session-cookie-and-tokens). That lifetime is outside this feature's requirements. There is no key pool and no rotation.

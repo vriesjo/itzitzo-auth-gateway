@@ -9,7 +9,7 @@ class SessionParametersTest {
   fun `updateSession replaces the user and both tokens`() {
     val session = sessionParameters(accessToken = "old-access", refreshToken = "old-refresh", userId = 1)
 
-    session.updateSession(userId = 7, accessToken = "access", refreshToken = "refresh")
+    session.refreshSession(userId = 7, accessToken = "access", refreshToken = "refresh")
 
     session.userId shouldBe 7
     session.accessToken shouldBe "access"
