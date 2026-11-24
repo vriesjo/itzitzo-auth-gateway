@@ -20,7 +20,7 @@ The auth gateway is two deployable applications:
 A request to the gateway service passes WebFlux filters before a controller or a gateway route:
 
 1. `RequestLogFilter` records the exchange after the rest of the chain finishes.
-2. `SessionCookieFilter` creates a session cookie when none is present, or reloads the Redis session when the cookie is present. `GET /gateway/session` skips this filter.
+2. `SessionCookieFilter` creates a session cookie when none is present, or reloads the Redis session when the cookie is present. A request with no cookie and `Authorization: Bearer <accessToken>` reissues the existing cookie when the token's `sid` claim names a Redis session whose stored access token is that same token. `GET /gateway/session` and `POST /gateway/verify` skip this filter.
 3. `/gateway/**` requests are handled by `UserController` and `SessionController`.
 4. A request whose `Host` matches a configured `gateway.services[].baseDomains` entry is a Spring Cloud Gateway route. `GatewayServiceFilter` continues that route. `protocol: http` copies the session access token into `Authorization` and forwards the call to `targetUri`. `protocol: mcp` continues to `McpToolCallFilter`, which calls one MCP tool and does not proxy `targetUri`.
 
@@ -205,7 +205,7 @@ flowchart LR
 | Component | Responsibility |
 | --- | --- |
 | `RequestLogFilter` | Log method, path, status, duration, remote address, cookies, and headers after the exchange completes. Order is `HIGHEST_PRECEDENCE`. |
-| `SessionCookieFilter` | Create a 10-day session cookie and Redis document when the cookie is absent. When the cookie is present, load Redis and reissue the cookie. `GET /gateway/session` skips this filter. Order is `HIGHEST_PRECEDENCE + 200`. |
+| `SessionCookieFilter` | Create a 10-day session cookie and Redis document when the cookie is absent. When the cookie is present, load Redis and reissue the cookie. When the cookie is absent and `Authorization` is `Bearer <accessToken>`, reissue the cookie for the Redis session named by the token's `sid` claim if that document still stores the same access token. Otherwise create a new anonymous session. `GET /gateway/session` and `POST /gateway/verify` skip this filter. Order is `HIGHEST_PRECEDENCE + 200`. |
 | `UserController` | Map signup, login, verify, logout, delete, user list, and summary onto `UserService`. |
 | `SessionController` | Return the Redis session for the `cookie-session` cookie. Return the PEM public key. Verify a bearer token's signature and expiry. |
 | `UserService` | Check credentials, create RS256 tokens on login, and offload repository calls onto `vtDispatcher`. |
@@ -382,7 +382,7 @@ sequenceDiagram
     Filter->>Filter: Continue the filter chain
 ```
 
-`GET /gateway/session` does not pass through this filter. That endpoint reads the cookie and returns the stored document itself.
+`GET /gateway/session` does not pass through this filter. That endpoint reads the cookie and returns the stored document itself. `POST /gateway/verify` does not pass through this filter either, so account verification does not set a session cookie. A bearer access token reattaches a session only when `sid` is `cookie-session:<uuid>` and the Redis document's `accessToken` is that token. An invalid token, a missing `sid`, or a token that no longer matches the document creates a new anonymous session.
 
 The first cookie uses a max-age of 10 days. Reloading a session reissues the cookie from the stored expiry. Redis TTL is the duration from slightly before now until `sessionCookieExpiresAt`. A missing Redis document on reload throws `IllegalStateException` from `extendSessionCookie`. The filter's `doOnError` callback calls `createSessionCookie`, which adds a new `Set-Cookie` immediately, and the chain still continues. That callback does not subscribe to the Mono returned by `createSessionCookie`, so the replacement session is not saved to Redis from that error path.
 

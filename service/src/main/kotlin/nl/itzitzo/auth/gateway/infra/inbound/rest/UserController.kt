@@ -93,13 +93,13 @@ class UserController(
   ): ResponseEntity<SignupResponse> =
     when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
       is UserSignupResult.UserUnverifiedSignupSuccess -> {
-        val sessionParameters = getSessionParametersAttribute(exchange)
-        sessionParameters.refreshSession(
-          result.authentication.userId,
-          result.authentication.accessToken,
-          result.authentication.refreshToken,
-        )
-        sessionParameters.setSessionParameterAttribute(exchange)
+//        val sessionParameters = getSessionParametersAttribute(exchange)
+//        sessionParameters.refreshSession(
+//          result.authentication.userId,
+//          result.authentication.accessToken,
+//          result.authentication.refreshToken,
+//        )
+//        sessionParameters.setSessionParameterAttribute(exchange)
 
         ResponseEntity.ok().body(
           SignupResponse(
@@ -125,7 +125,8 @@ class UserController(
     @RequestBody verifyRequest: AuthRequest,
   ): ResponseEntity<Void> =
     when (userService.verify(verifyRequest.email, decodeBase64(verifyRequest.password))) {
-      UserVerifyResult.UserVerifySuccess -> ResponseEntity.ok().build()
+      UserVerifyResult.UserVerifySuccess -> ResponseEntity.status(HttpStatus.OK).build()
+      UserVerifyResult.UserAlreadyVerified -> ResponseEntity.status(HttpStatus.OK).build()
       else -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
     }
 

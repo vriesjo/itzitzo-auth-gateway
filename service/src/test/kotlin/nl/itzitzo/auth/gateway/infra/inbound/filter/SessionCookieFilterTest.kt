@@ -25,6 +25,45 @@ class SessionCookieFilterTest {
   private val filter = WebSessionCookieFilter(sessionService, CookieSettings(name = "cookie-session"))
 
   @Test
+  fun `reissues the existing session when the bearer token matches`() {
+    val exchange =
+      MockServerWebExchange.from(
+        MockServerHttpRequest
+          .get("/gateway/login")
+          .header("Authorization", "Bearer access-token")
+          .build(),
+      )
+    val chain = chain(exchange)
+    coEvery { sessionService.reattachSessionFromBearer(exchange, "access-token") } returns true
+
+    StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
+
+    coVerify(exactly = 1) { sessionService.reattachSessionFromBearer(exchange, "access-token") }
+    coVerify(exactly = 0) { sessionService.createSessionCookie(any()) }
+    coVerify(exactly = 0) { sessionService.extendSessionCookie(any(), any()) }
+    verify(exactly = 1) { chain.filter(exchange) }
+  }
+
+  @Test
+  fun `creates an anonymous session when the bearer token does not reattach`() {
+    val exchange =
+      MockServerWebExchange.from(
+        MockServerHttpRequest
+          .get("/gateway/login")
+          .header("Authorization", "Bearer stale-token")
+          .build(),
+      )
+    val chain = chain(exchange)
+    coEvery { sessionService.reattachSessionFromBearer(exchange, "stale-token") } returns false
+    coEvery { sessionService.createSessionCookie(exchange) } returns sessionCookie("new")
+
+    StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
+
+    coVerify(exactly = 1) { sessionService.createSessionCookie(exchange) }
+    verify(exactly = 1) { chain.filter(exchange) }
+  }
+
+  @Test
   fun `creates a session cookie when the request has none`() {
     val exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/gateway/login").build())
     val chain = chain(exchange)
@@ -80,21 +119,32 @@ class SessionCookieFilterTest {
   }
 
   @Test
-  fun `asks for a new cookie when reloading the session fails and does not continue the chain`() {
+  fun `skips session creation for account verify`() {
+    val exchange = MockServerWebExchange.from(MockServerHttpRequest.post("/gateway/verify").build())
+    val chain = chain(exchange)
+
+    StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
+
+    coVerify(exactly = 0) { sessionService.extendSessionCookie(any(), any()) }
+    coVerify(exactly = 0) { sessionService.createSessionCookie(any()) }
+    verify(exactly = 1) { chain.filter(exchange) }
+  }
+
+  @Test
+  fun `rethrows when reloading the session fails and does not continue the chain`() {
     val exchange = exchangeWithCookie("abc")
     val chain = mockk<WebFilterChain>()
     val chainSubscribed = AtomicBoolean(false)
     every { chain.filter(exchange) } returns Mono.empty<Void>().doOnSubscribe { chainSubscribed.set(true) }
     coEvery { sessionService.extendSessionCookie(exchange, "cookie-session:abc") } throws
       InvalidSessionException("Session not found for sessionId: cookie-session:abc")
-    coEvery { sessionService.createSessionCookie(exchange) } returns sessionCookie("replacement")
 
     StepVerifier
       .create(filter.filter(exchange, chain))
       .expectErrorMatches { it is InvalidSessionException && it.message!!.contains("Session not found") }
       .verify()
 
-    coVerify(exactly = 1) { sessionService.createSessionCookie(exchange) }
+    coVerify(exactly = 0) { sessionService.createSessionCookie(any()) }
     chainSubscribed.get() shouldBe false
   }
 

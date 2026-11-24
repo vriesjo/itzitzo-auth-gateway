@@ -48,6 +48,7 @@ class JwtTokenProvider(
     userName: String,
     userRoles: Map<String, String>,
     tokenType: TokenType,
+    sessionId: String? = null,
   ): String {
     val now = System.currentTimeMillis()
     val expiration =
@@ -64,7 +65,13 @@ class JwtTokenProvider(
           )
         }
       }
-    val claims = mapOf("roles" to userRoles)
+    val claims =
+      buildMap {
+        put("roles", userRoles)
+        if (!sessionId.isNullOrBlank()) {
+          put(SESSION_ID_CLAIM, sessionId)
+        }
+      }
     return Jwts
       .builder()
       .setSubject(userName)
@@ -74,6 +81,23 @@ class JwtTokenProvider(
       .signWith(SignatureAlgorithm.RS256, parsePrivateKey(jwtTokenSettings.privateKeyBase64))
       .compact()
   }
+
+  /**
+   * Returns the `sid` claim after the signature verifies.
+   * A blank claim, a missing claim, or an invalid token returns null.
+   */
+  fun sessionId(token: String): String? =
+    try {
+      val claims =
+        Jwts
+          .parser()
+          .setSigningKey(parsePublicKey(jwtTokenSettings.publicKeyBase64))
+          .parseClaimsJws(token)
+          .body
+      claims[SESSION_ID_CLAIM] as? String
+    } catch (_: Exception) {
+      null
+    }
 
   /**
    * Decode the public key from Base64 and create a PublicKey instance
@@ -131,4 +155,8 @@ class JwtTokenProvider(
     } catch (exception: Exception) {
       throw IllegalArgumentException("Invalid JWT public key format; expected Base64-encoded X.509 RSA key", exception)
     }
+
+  private companion object {
+    const val SESSION_ID_CLAIM = "sid"
+  }
 }

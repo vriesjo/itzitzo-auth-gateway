@@ -16,9 +16,9 @@ class SessionTokenRotatorTest {
   fun `keeps the session when the access token is valid`() {
     every { jwt.validateToken("access") } returns true
 
-    rotator.rotate("user", "access", "refresh") shouldBe RotationResult.NotNeeded
+    rotator.rotate("user", "access", "refresh", "cookie-session:abc") shouldBe RotationResult.NotNeeded
 
-    verify(exactly = 0) { jwt.createToken(any(), any(), any()) }
+    verify(exactly = 0) { jwt.createToken(any(), any(), any(), any()) }
   }
 
   @Test
@@ -26,18 +26,25 @@ class SessionTokenRotatorTest {
     every { jwt.validateToken("old-access") } returns false
     every { jwt.validateToken("refresh") } returns true
     every {
-      jwt.createToken("user", mapOf("auth" to "ROLE_USER"), JwtTokenProvider.TokenType.ACCESS)
+      jwt.createToken(
+        "user",
+        mapOf("auth" to "ROLE_USER"),
+        JwtTokenProvider.TokenType.ACCESS,
+        "cookie-session:abc",
+      )
     } returns "new-access"
 
-    rotator.rotate("user", "old-access", "refresh") shouldBe RotationResult.Rotated("new-access", "refresh")
+    rotator.rotate("user", "old-access", "refresh", "cookie-session:abc") shouldBe
+      RotationResult.Rotated("new-access", "refresh")
   }
 
   @Test
   fun `invalidates the session when both tokens are invalid`() {
     every { jwt.validateToken(any()) } returns false
 
-    rotator.rotate("user", "old-access", "old-refresh") shouldBe RotationResult.SessionInvalid
+    rotator.rotate("user", "old-access", "old-refresh", "cookie-session:abc") shouldBe
+      RotationResult.SessionInvalid
 
-    verify(exactly = 0) { jwt.createToken(any(), any(), any()) }
+    verify(exactly = 0) { jwt.createToken(any(), any(), any(), any()) }
   }
 }

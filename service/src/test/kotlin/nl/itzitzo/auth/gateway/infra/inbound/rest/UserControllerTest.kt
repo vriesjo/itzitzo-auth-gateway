@@ -91,7 +91,7 @@ class UserControllerTest {
   }
 
   @Test
-  fun `signUp returns 200 and stores the new user id without decoding the password`() {
+  fun `signUp returns 200 without decoding the password or changing the session`() {
     val session = sessionParameters(accessToken = "old", refreshToken = "old", userId = 1)
     val exchange = exchangeWith(session)
     coEvery { userService.signup("user@example.com", "c2VjcmV0") } returns
@@ -105,9 +105,9 @@ class UserControllerTest {
     response.statusCode shouldBe HttpStatus.OK
     response.body!!.httpStatus shouldBe 200
     response.body!!.user shouldBe UserResponse(userId = 3, email = "user@example.com")
-    session.userId shouldBe 3
-    session.accessToken shouldBe null
-    session.refreshToken shouldBe null
+    session.userId shouldBe 1
+    session.accessToken shouldBe "old"
+    session.refreshToken shouldBe "old"
   }
 
   @Test

@@ -20,6 +20,7 @@ class SessionTokenRotator(
     userName: String,
     accessToken: String?,
     refreshToken: String?,
+    sessionId: String,
   ): RotationResult {
     val isAccessValid =
       accessToken
@@ -44,6 +45,7 @@ class SessionTokenRotator(
         userName = userName,
         userRoles = mapOf("auth" to "ROLE_USER"),
         tokenType = JwtTokenProvider.TokenType.ACCESS,
+        sessionId = sessionId,
       )
 
     return RotationResult.Rotated(

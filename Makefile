@@ -1,4 +1,4 @@
-.PHONY: run-service run-ui build test up down up-postgres up-redis
+.PHONY: run-service run-ui build test up down up-postgres up-redis redis-cli
 
 COMPOSE = docker compose -f service/docker-compose.yml --profile dev
 
@@ -27,4 +27,4 @@ up-redis:
 	$(COMPOSE) up -d --wait redis
 
 redis-cli:
-	docker compose -f service/docker-compose.yml exec redis redis-cli
+	$(COMPOSE) exec -it redis redis-cli

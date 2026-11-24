@@ -41,6 +41,32 @@ class JwtTokenProviderTest {
     claims.issuedAt.shouldNotBeNull()
     claims.expiration.shouldNotBeNull()
     claims.expiration.after(claims.issuedAt) shouldBe true
+    claims["sid"] shouldBe null
+  }
+
+  @Test
+  fun `createToken stores sid and sessionId reads it back`() {
+    val keyPair = rsaKeyPair()
+    val provider = provider(keyPair)
+    val token =
+      provider.createToken(
+        "testuser",
+        mapOf("auth" to "ROLE_USER"),
+        JwtTokenProvider.TokenType.ACCESS,
+        "cookie-session:abc",
+      )
+
+    provider.sessionId(token) shouldBe "cookie-session:abc"
+  }
+
+  @Test
+  fun `sessionId returns null when the token is invalid or sid is absent`() {
+    val keyPair = rsaKeyPair()
+    val provider = provider(keyPair)
+    val token = provider.createToken("testuser", mapOf("auth" to "ROLE_USER"), JwtTokenProvider.TokenType.ACCESS)
+
+    provider.sessionId(token) shouldBe null
+    provider.sessionId("not-a-jwt") shouldBe null
   }
 
   @Test
