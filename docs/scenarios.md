@@ -459,3 +459,38 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - HTTP 404 when the cookie is present and Redis has no document.
 - HTTP 400 when the cookie is missing or blank.
 - The session cookie filter does not run for this path.
+
+## Scenario 15: Check Kotlin style with ktlint
+
+### Gherkin
+
+**Given** hand-written Kotlin in `:api`, `:service`, `:ui`, and `:performance`
+
+**And** jOOQ-generated Kotlin under `service/build/generated-src`
+
+**When** a developer or CI runs `./gradlew ktlintCheck`
+
+**Then** style violations in hand-written Kotlin fail the check
+
+**And** generated jOOQ sources are not part of the check
+
+**And** the check does not run `jooqCodegen` or Gatling
+
+**And** `./gradlew ktlintFormat` rewrites hand-written Kotlin to the repository EditorConfig
+
+### Technical analysis
+
+- The approved setup declares `org.jlleitschuh.gradle.ktlint` 14.2.0 on the root build with `apply false`. `template-setup.gradle` applies it to every subproject and pins the ktlint engine to 1.8.0. `ktlint_code_style` stays unset, so ktlint 1.8 keeps `ktlint_official` except where EditorConfig disables a rule.
+- The Kotlin EditorConfig section sets 2-space indentation, turns `max_line_length` off, and disables trailing commas on call sites and declaration sites. Import ordering stays enabled. The existing `[*]` and `[*.md]` sections stay.
+- Filters exclude `**/generated/**` and `**/build/**`. Service main ktlint tasks also drop source directories whose path contains `/build/generated/` or `/build/generated-src/`, because jOOQ output is on the main Kotlin source set at `service/build/generated-src/jooq/main`. `ktlintCheck` does not depend on `jooqCodegen`.
+- `ktlintCheck` is part of `check`. CI runs `./gradlew ktlintCheck` for `:api`, `:service`, `:ui`, and `:performance`. That command does not run Gatling. The performance `test` task stays disabled in the root aggregation. Build, test, Trivy, and image jobs stay on `workflow_dispatch` because of the Actions usage pause.
+- Hand-written Kotlin is formatted so the check passes with no baseline file. The format diff is style only. `AuthGatewayException` lives in `AuthGatewayException.kt`.
+
+### Acceptance criteria
+
+- `:api`, `:service`, `:ui`, and `:performance` fail `ktlintCheck` when hand-written Kotlin breaks the EditorConfig or the enabled ktlint rules.
+- Generated jOOQ Kotlin is excluded from both format and check, and `ktlintCheck` does not run `jooqCodegen`.
+- Hand-written Kotlin is formatted to the EditorConfig, and no baseline file is required.
+- CI runs `./gradlew ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. It does not run Gatling. Build, test, Trivy, and image jobs stay manual.
+- Kotlin compilation still succeeds after formatting.
+- The architecture build line and the README name `ktlintCheck` and `ktlintFormat` only after those tasks match this scenario.

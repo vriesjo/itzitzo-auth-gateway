@@ -1,12 +1,12 @@
 package nl.itzitzo.auth.gateway.domain.model
 
 import nl.itzitzo.auth.gateway.SessionDetails
+import nl.itzitzo.auth.gateway.domain.AuthGatewayException.InvalidSessionException
 import org.springframework.http.ResponseCookie
 import org.springframework.web.server.ServerWebExchange
 import java.time.ZonedDateTime
 import java.util.UUID
 import kotlin.collections.set
-import nl.itzitzo.auth.gateway.domain.AuthGatewayException.InvalidSessionException
 
 private const val AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY: String = "auth-gateway-session-attribute-key-"
 

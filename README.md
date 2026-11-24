@@ -77,6 +77,13 @@ coming from the same session identified by the secure cookie.
 
 ## 🛠️ Development
 
+Kotlin style:
+
+```bash
+./gradlew ktlintCheck
+./gradlew ktlintFormat
+```
+
 ## Local Development Setup
 
 ## Running Locally

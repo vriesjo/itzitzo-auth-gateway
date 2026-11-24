@@ -8,7 +8,7 @@
 - **Session store:** Redis, through Spring Data Redis reactive. The browser receives an HttpOnly session cookie. Redis holds the session document, including tokens.
 - **Tokens:** RSA JWTs signed with RS256. The private key signs tokens. `GET /gateway/session/public-key` returns the public key as PEM.
 - **Testing:** JUnit 5, MockK, Testcontainers, and a separate Gatling Kotlin module.
-- **Build:** Gradle Wrapper with modules `api`, `service`, `ui`, and `performance`. GitHub Actions runs ktlint, build, unit tests, and image builds. Tekton can run Gatling.
+- **Build:** Gradle Wrapper with modules `api`, `service`, `ui`, and `performance`. `./gradlew ktlintCheck` and `./gradlew ktlintFormat` check and format hand-written Kotlin. GitHub Actions runs `ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. Build, test, Trivy, and image jobs stay manual. Tekton can run Gatling.
 
 ## Overview
 
@@ -561,7 +561,7 @@ The jOOQ and Hibernate adapters implement the same operations: create, delete, v
 
 Local PostgreSQL and Redis come from `service/docker-compose.yml` under the `local` and `dev` profiles. The Compose file also defines MySQL under the `notused` profile. The running gateway dialect and driver are PostgreSQL.
 
-GitHub Actions `ci.yml` runs ktlint on pull requests and `main`, builds with tests skipped in the build job, runs `./gradlew test` against PostgreSQL 17 on the test job, scans the tree with Trivy, and on `main` builds service and UI images. `deploy-staging.yml` and `deploy-production.yml` can build and push images to ECR. Their ECS deploy and rollback jobs are disabled. Their health URLs in the workflow text are `example.com` placeholders, and the health curls are commented out. Gatling is wired in `cicd/tekton/task-gradle-performance.yaml` and the Tekton pipeline. The GitHub Actions workflows do not run the Gatling task.
+GitHub Actions `ci.yml` runs `./gradlew ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. The build, `./gradlew test` against PostgreSQL 17, and Trivy jobs run only on manual dispatch. The image job is defined for pushes to `main` and does not run while build and test are manual. `deploy-staging.yml` and `deploy-production.yml` can build and push images to ECR. Their ECS deploy and rollback jobs are disabled. Their health URLs in the workflow text are `example.com` placeholders, and the health curls are commented out. Gatling is wired in `cicd/tekton/task-gradle-performance.yaml` and the Tekton pipeline. The GitHub Actions workflows do not run the Gatling task.
 
 Useful local commands:
 
@@ -570,6 +570,8 @@ docker compose -f service/docker-compose.yml --profile dev up postgres redis
 ./gradlew :service:bootRun
 ./gradlew :ui:bootRun
 ./gradlew :service:test
+./gradlew ktlintCheck
+./gradlew ktlintFormat
 ```
 
 Set `JWT_PRIVATE_KEY_BASE64` and `JWT_PUBLIC_KEY_BASE64` before expecting token creation or the public-key endpoint to succeed. Do not commit key material into this document or into profile YAML.
