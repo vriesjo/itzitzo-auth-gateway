@@ -1,8 +1,8 @@
 package nl.itzitzo.auth.gateway.domain.port
 
-import nl.itzitzo.auth.gateway.domain.UserQuery
 import nl.itzitzo.auth.gateway.domain.model.PaginatedResult
 import nl.itzitzo.auth.gateway.domain.model.User
+import nl.itzitzo.auth.gateway.domain.model.UserQuery
 
 interface UserRepository {
   fun deleteUser(userId: Int): Int

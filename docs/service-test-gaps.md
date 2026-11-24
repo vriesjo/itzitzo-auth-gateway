@@ -2,35 +2,21 @@
 
 Checked `service/src/main/kotlin/nl/itzitzo/auth/gateway` against `service/src/test/kotlin/nl/itzitzo/auth/gateway`.
 
-A test is in the right directory when its package matches the production type it targets. `AbstractIntegrationTest` and `TestConfiguration` are test support. They do not mirror a production class and stay where they are.
+A test directory follows the source tree: `application`, `domain`, and `infra` (`inbound` / `outbound`). `AbstractIntegrationTest` is shared test support and stays in the root test package.
 
-## Tests in the right package
+## Tests
 
-- `UserServiceTest` in `domain.service`
-- `JwtTokenProviderTest` in `domain`
-- `PasswordHashingTest` in `domain`
-- `SessionServiceTest` in `domain.service`
-- `SessionParametersTest` in `domain.model`
-- `SessionConverterTest` in `domain.converter`
-- `SessionCookieFactoryTest` in `domain.factory`
-- `UserControllerTest` in `adapter.inbound.api`
-- `SessionControllerTest` in `adapter.inbound.api`
-- `WebFluxGlobalExceptionHandlerTest` in `adapter.inbound.api`
-- `Base64PasswordTest` in `adapter.inbound`
-- `UserFlowIntegrationTest` in `adapter.inbound.api` (disabled; it calls `POST /gateway/login`)
-- `RequestLogFilterTest` in `adapter.inbound.filter`
-- `SessionCookieFilterTest` in `adapter.inbound.filter`
-- `WebExchangeSessionStoreTest` in `adapter.inbound.filter`
-- `GatewayForwardFilterTest` in `adapter.inbound.filter`
-- `GatewayForwardFilterIntegrationTest` in `adapter.inbound.filter`
-- `GatewayRoutesTest` in `adapter.inbound.router`
-- `GatewayConfigTest` in `adapter.inbound.router`
-- `McpToolGatewayFilterTest` in `adapter.inbound.filter`
-- `McpChatControllerTest` in `adapter.inbound.api`
-- `UserRepositoryTypeConfigurationTest` in `infra`
-- `UserRepositoryAdaptersIntegrationTest` in `infra` (`UserJooqRepository` and `UserHibernateRepository`)
-- `RedisSessionRepositoryTest` in `infra` (`SessionRedisRepository`)
-- `RedisConfigTest` in `infra`
+- `UserServiceTest` and `SessionServiceTest` in `application.service`
+- `SessionParametersTest`, `SessionConverterTest`, and `WebExchangeSessionStoreTest` in `domain.model`
+- `JwtTokenProviderTest` and `SessionCookieFactoryTest` in `domain.provider`
+- `SessionTokenRotatorTest` in `domain.rotator`
+- `CryptTest` in `util`
+- `UserControllerTest`, `SessionControllerTest`, `McpChatControllerTest`, and `UserFlowIntegrationTest` in `infra.inbound.rest` (`UserFlowIntegrationTest` is disabled; it calls `POST /gateway/login`)
+- `WebFluxGlobalExceptionHandlerTest` in `infra.inbound.exception`
+- `RequestLogFilterTest`, `SessionCookieFilterTest`, `GatewayForwardFilterTest`, `McpToolGatewayFilterTest`, and `GatewayForwardFilterIntegrationTest` in `infra.inbound.filter`
+- `GatewayRoutesTest` and `GatewayConfigTest` in `infra.inbound.gateway`
+- `RedisSessionRepositoryTest` and `RedisConfigTest` in `infra.outbound.cache`
+- `UserRepositoryTypeConfigurationTest` and `UserRepositoryJooqIntegrationTest` in `infra.outbound.persistence`
 
 ## Still not executed
 

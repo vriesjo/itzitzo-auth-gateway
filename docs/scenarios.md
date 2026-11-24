@@ -251,8 +251,7 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 - Endpoint: `GET /gateway/session/public-key`
 - Controller: `SessionController.getPublicKey`
-- Service: `SessionService.getPublicKey`
-- The configured value is the Base64 key body. The service wraps it with `BEGIN PUBLIC KEY` and `END PUBLIC KEY` and line-breaks every 64 characters.
+- `JwtTokenProvider.getWrappedPublicKey` wraps the configured Base64 key body with `BEGIN PUBLIC KEY` and `END PUBLIC KEY` and line-breaks every 64 characters.
 - Tokens are signed by `JwtTokenProvider` with the PKCS#8 private key and RS256.
 
 ### Acceptance criteria
@@ -281,7 +280,7 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 - Endpoint: `GET /gateway/session/verify`
 - Controller: `SessionController.verifyToken`
-- Service: `SessionService.verifyToken` and `JwtTokenProvider.validateToken`
+- `JwtTokenProvider.validateToken`
 - Validation parses the public key and calls jjwt `parseClaimsJws`. It does not read Redis, does not load the user, and does not check the `roles` claim.
 - Access tokens expire 10 seconds after they are created.
 
@@ -303,7 +302,7 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 **When** the request reaches the gateway
 
-**Then** `GatewayForwardFilter` sets `Authorization` to `Bearer <accessToken>` and forwards the call to `targetUri`
+**Then** `GatewayServiceFilter` sets `Authorization` to `Bearer <accessToken>` and forwards the call to `targetUri`
 
 **Given** the same host match and a session without an access token
 
@@ -314,8 +313,8 @@ The technical map for these flows is [architecture.md](./architecture.md).
 ### Technical analysis
 
 - Route construction: `GatewayRoutes`
-- Filter: `GatewayForwardFilter`
-- `protocol` defaults to `http`. The acc profile sets `protocol: mcp` and is covered by [Scenario 12](#scenario-12-call-a-stockio-mcp-tool).
+- Filter: `GatewayServiceFilter` with `protocol: http`
+- `protocol` defaults to `http`. The dev and acc profiles set `protocol: mcp` and are covered by [Scenario 12](#scenario-12-call-a-stockio-mcp-tool).
 - Matching is by host, not by the `/gateway` prefix. `POST /gateway/login` on the service port is handled by `UserController` unless the host itself selects a downstream route.
 - The filter reads `SessionParameters.accessToken` from the exchange. That value was loaded from Redis by `SessionCookieFilter` or set earlier in the request.
 - CORS response headers `Access-Control-Allow-Origin`, `Allow-Methods`, `Allow-Headers`, and `Allow-Credentials` are deduplicated with `RETAIN_UNIQUE`.
@@ -364,7 +363,7 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 **When** a client sends `POST /allocation_and_stock_projection` to one of that service's hosts with a JSON object body
 
-**Then** `McpToolGatewayFilter` calls `McpSyncClient.callTool` with that path segment and those arguments
+**Then** `GatewayServiceFilter` continues the chain and `McpToolCallFilter` calls `McpSyncClient.callTool` with that path segment and those arguments
 
 **And** the gateway does not proxy the request to `targetUri`
 
@@ -376,7 +375,8 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 ### Technical analysis
 
-- Acc configures host `services.acc.itzitzo.nl` with `protocol: mcp` and `targetUri: http://127.0.0.1:9090`.
+- Dev configures host `services.dev.itzitzo.nl` and acc configures host `services.acc.itzitzo.nl`. Both use `protocol: mcp` and `targetUri: http://127.0.0.1:9090`.
+- `McpToolCallFilter` calls `McpSyncClient.initialize()` only when `isInitialized()` is false, then `callTool`. That initialize sends `notifications/initialized`. The filter does not send it again on a later request. It does not continue the proxy chain.
 - The MCP connection is `spring.ai.mcp.client.streamable-http.connections.stockio`, URL `http://127.0.0.1:9090` and endpoint `/mcp`. The route URI is `no://op`, so Spring Cloud Gateway does not open an HTTP proxy.
 - The tool name is the single path segment. A path with more than one segment is HTTP 404. A method other than POST is HTTP 405.
 - An empty body is an empty argument object. A body that is not a JSON object is HTTP 400.
@@ -416,7 +416,7 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - Controller: `McpChatController`
 - Bean: `McpChatConfig.chatClient`, created only when `ChatClient.Builder` and `ToolCallbackProvider` exist.
 - The OpenAI API key is `SPRING_AI_OPENAI_API_KEY`. It is not stored in the repository.
-- Dev, test, and prd set `spring.ai.model.chat` to `none` and `spring.ai.mcp.client.enabled` to false, so they do not open the MCP client or the OpenAI client.
+- Dev and acc enable the OpenAI chat model and the MCP client. Test and prd set `spring.ai.model.chat` to `none` and `spring.ai.mcp.client.enabled` to false.
 - A prompt does not guarantee `allocation_and_stock_projection`.
 
 ### Acceptance criteria
@@ -424,3 +424,38 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - HTTP 200 returns the model text when the session access token is present.
 - HTTP 401 when the session is missing or the access token is blank.
 - The chat call runs on `Schedulers.boundedElastic()`.
+
+## Scenario 14: Read the Redis session for a cookie
+
+### Gherkin
+
+**Given** Redis holds a session document at `session:cookie-session:<uuid>`
+
+**When** the client calls `GET /gateway/session` with cookie `cookie-session=<uuid>`
+
+**Then** the gateway returns HTTP 200 and the deserialized `SessionDetails`
+
+**When** the cookie is present and Redis has no document
+
+**Then** the gateway returns HTTP 404
+
+**When** the cookie is missing or blank
+
+**Then** the gateway returns HTTP 400
+
+### Technical analysis
+
+- Endpoint: `GET /gateway/session`
+- Controller: `SessionController.getSession`
+- Service: `SessionService.findSession`
+- A raw cookie value `dc3d6afd-ce1b-4953-a515-14fd48bdfacf` is loaded with Redis key `session:cookie-session:dc3d6afd-ce1b-4953-a515-14fd48bdfacf`. `SessionRedisRepository` adds the `session:` prefix.
+- A cookie value that already starts with `cookie-session:` is not prefixed again.
+- `SessionCookieFilter` does not create or reload a session for this path. A missing document is HTTP 404 from the controller.
+- The body is the stored `SessionDetails`, including `accessToken` and `refreshToken` when they are present.
+
+### Acceptance criteria
+
+- HTTP 200 returns the deserialized Redis document for the cookie.
+- HTTP 404 when the cookie is present and Redis has no document.
+- HTTP 400 when the cookie is missing or blank.
+- The session cookie filter does not run for this path.
