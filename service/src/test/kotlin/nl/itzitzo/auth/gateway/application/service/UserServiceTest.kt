@@ -96,6 +96,8 @@ class UserServiceTest {
       mockk<SessionParameters> {
         every { accessToken } returns null
         every { refreshToken } returns null
+        every { cookieName } returns "cookie-session"
+        every { cookieValue } returns "abc"
         every { refreshSession(any(), any(), any()) } just Runs
         every { createSessionDetails() } returns
           SessionDetails(
@@ -111,7 +113,17 @@ class UserServiceTest {
     coEvery { sessionService.saveSessionDetails(any()) } just Runs
     mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns true
-    every { jwtTokenProvider.createToken("user", any(), any()) } returns "jwt-token"
+    every {
+      jwtTokenProvider.createToken(
+        "user",
+        any(),
+        JwtTokenProvider.TokenType.ACCESS,
+        "cookie-session:abc",
+      )
+    } returns "jwt-token"
+    every {
+      jwtTokenProvider.createToken("user", any(), JwtTokenProvider.TokenType.REFRESH)
+    } returns "jwt-token"
     val result =
       runBlocking { userService.login("user@example.com", encodeBase64("correct-password"), sessionParameters) }
     assertTrue(result is UserLoginResult.UserLoginSuccess)
@@ -152,7 +164,7 @@ class UserServiceTest {
     success.authentication.email shouldBe "user@example.com"
     success.authentication.accessToken shouldBe "existing-access"
     success.authentication.refreshToken shouldBe "existing-refresh"
-    verify(exactly = 0) { jwtTokenProvider.createToken(any(), any(), any()) }
+    verify(exactly = 0) { jwtTokenProvider.createToken(any(), any(), any(), any()) }
     coVerify(exactly = 0) { sessionService.saveSessionDetails(any()) }
   }
 

@@ -42,7 +42,8 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - Controller: `UserController.login`
 - Service: `UserService.login`
 - The controller Base64-decodes `password` before the service runs. `UserService` loads the user on `vtDispatcher`, checks BCrypt, and requires `verified == true`.
-- On success, when the session has no access token yet, `JwtTokenProvider` signs an access token and a refresh token with RS256. `SessionService.saveSession` writes `SessionDetails` to Redis. The HTTP body includes that session document, so the tokens are visible to the caller.
+- On success, when the session has no access token yet, `JwtTokenProvider` signs an access token and a refresh token with RS256. The access token carries `sid` set to `cookie-session:<uuid>` for the current session. The refresh token does not. `SessionService.saveSessionDetails` writes `SessionDetails` to Redis. The HTTP body includes that session document, so the tokens are visible to the caller.
+- A later request that sends `Authorization: Bearer <accessToken>` and no `cookie-session` cookie reissues that session's cookie when `sid` names a Redis document whose `accessToken` is the same token. An invalid token, a missing `sid`, or a different stored token creates a new anonymous session. An old access token does not revive a session after rotation.
 - When the session already has an access token, a successful credential check reuses the existing token pair.
 - `UserLoginResult` carries 404 and 403 on some branches. The controller maps every non-success result to HTTP 401.
 - Failed login clears tokens on the request session parameters. It does not delete the Redis session created by `SessionCookieFilter`.
@@ -52,7 +53,8 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - HTTP 200 and a `LoginResponse` whose `sessionDetails.accessToken` and `refreshToken` are non-null for a verified user and a correct Base64 password.
 - HTTP 401 for an unknown user, a wrong password, and an unverified user.
 - HTTP 400 for a password that is not valid Base64.
-- The access token validates with the public key from `GET /gateway/session/public-key`.
+- The access token validates with the public key from `GET /gateway/session/public-key` and contains `sid` for the session that was current at login.
+- A bearer access token whose `sid` matches the stored access token reissues that session cookie. A bearer token that does not match creates a new anonymous session.
 
 ## Scenario 2: User signup
 
@@ -110,6 +112,7 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - Service: `UserService.verify`
 - Repository: `UserRepository.verifyUser`, which updates a row only when `email` matches and `verified` is false.
 - The controller Base64-decodes the password before the BCrypt check. Invalid Base64 returns HTTP 400.
+- `SessionCookieFilter` does not run for `POST /gateway/verify`, so this response does not set a session cookie.
 - The Hilla verify view sends the typed password through `UserEndpoint` without Base64 encoding. A direct HTTP client must send Base64 to satisfy this endpoint.
 
 ### Acceptance criteria

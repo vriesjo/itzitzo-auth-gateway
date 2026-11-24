@@ -46,11 +46,13 @@ class UserService(
     }
 
     return if (sessionParameters.accessToken == null) {
+      val sessionId = "${sessionParameters.cookieName}:${sessionParameters.cookieValue}"
       val accessToken =
         jwtTokenProvider.createToken(
           userByEmail.username,
           mapOf("auth" to "ROLE_USER"),
           JwtTokenProvider.TokenType.ACCESS,
+          sessionId,
         )
       val refreshToken =
         jwtTokenProvider.createToken(
@@ -109,6 +111,9 @@ class UserService(
     password: String,
   ): UserVerifyResult {
     val user = userRepository.findUser(EmailUserQuery(email)) ?: return UserVerifyResult.UserVerifyFailed
+    if (user.verified == true) {
+      return UserVerifyResult.UserAlreadyVerified
+    }
 
     if (!checkPassword(password, user.password)) {
       return UserVerifyResult.UserVerifyFailed

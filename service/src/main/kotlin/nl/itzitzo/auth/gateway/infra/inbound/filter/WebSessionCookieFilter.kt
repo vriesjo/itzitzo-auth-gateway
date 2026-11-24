@@ -1,12 +1,12 @@
 package nl.itzitzo.auth.gateway.adapter.inbound.filter
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.reactor.awaitSingle
 import nl.itzitzo.auth.gateway.application.CookieSettings
 import nl.itzitzo.auth.gateway.domain.AuthGatewayException.InvalidSessionException
 import nl.itzitzo.auth.gateway.domain.application.SessionService
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
+import org.springframework.http.HttpHeaders
 import org.springframework.stereotype.Component
 import org.springframework.web.server.CoWebFilter
 import org.springframework.web.server.CoWebFilterChain
@@ -27,10 +27,11 @@ class WebSessionCookieFilter(
     exchange: ServerWebExchange,
     chain: CoWebFilterChain,
   ) {
-    if (exchange.request.path
+    val path =
+      exchange.request.path
         .pathWithinApplication()
-        .value() == "/gateway/session"
-    ) {
+        .value()
+    if (path == "/gateway/session" || path == "/gateway/sign-up" || path == "/gateway/verify") {
       chain.filter(exchange)
       return
     }
@@ -45,16 +46,25 @@ class WebSessionCookieFilter(
       } catch (error: CancellationException) {
         throw error
       } catch (error: InvalidSessionException) {
-        // TODO: when a session has expired, we should create a new session cookie.
-        //  but this should not be done in the error handler of course.
-        sessionService.createSessionCookie(exchange)
         throw error
       }
       chain.filter(exchange)
     } else {
-      sessionService.createSessionCookie(exchange)
+      val accessToken = bearerAccessToken(exchange)
+      val reattached = accessToken != null && sessionService.reattachSessionFromBearer(exchange, accessToken)
+      if (!reattached) {
+        sessionService.createSessionCookie(exchange)
+      }
       chain.filter(exchange)
     }
+  }
+
+  private fun bearerAccessToken(exchange: ServerWebExchange): String? {
+    val header = exchange.request.headers.getFirst(HttpHeaders.AUTHORIZATION) ?: return null
+    if (!header.startsWith(BEARER_PREFIX)) {
+      return null
+    }
+    return header.removePrefix(BEARER_PREFIX).trim().takeIf { it.isNotEmpty() }
   }
 
   private fun constructSessionId(exchange: ServerWebExchange): String {
@@ -68,5 +78,9 @@ class WebSessionCookieFilter(
     } else {
       "cookie-session:$sessionId"
     }
+  }
+
+  private companion object {
+    const val BEARER_PREFIX = "Bearer "
   }
 }

@@ -5,9 +5,11 @@ import kotlinx.coroutines.reactor.awaitSingleOrNull
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.createSessionParameters
+import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.createSessionParametersFromDetails
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.getSessionParametersAttribute
 import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
+import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
 import nl.itzitzo.auth.gateway.domain.provider.SessionCookieProvider
 import nl.itzitzo.auth.gateway.domain.rotator.SessionTokenRotator
 import nl.itzitzo.auth.gateway.infra.outbound.cache.SessionRedisRepository
@@ -19,7 +21,6 @@ import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange
 import java.time.Duration
 import java.time.ZonedDateTime
-import kotlin.jvm.java
 
 /**
  * Service responsible for managing session cookies and session details in Redis.
@@ -34,6 +35,7 @@ class SessionService(
   private val redisSessionRepository: SessionRedisRepository,
   private val sessionTokenRotator: SessionTokenRotator,
   private val userRepository: UserRepository,
+  private val jwtTokenProvider: JwtTokenProvider,
 ) {
   /**
    * Retrieves the session details from Redis based on the provided cookie value. If the session is not found, it returns null.
@@ -99,12 +101,17 @@ class SessionService(
 
     // Create session parameters from the existing session cookie and rotate tokens
     // and tamper the session parameters in the exchange attributes and save to Redis
-    val sessionParameters = createSessionParameters(sessionCookie, exchange)
+    val sessionParameters = createSessionParametersFromDetails(sessionDetails).setSessionParameterAttribute(exchange)
 
     // Rotate tokens and update session parameters
     when (
       val result =
-        sessionTokenRotator.rotate(userName, sessionParameters.accessToken, sessionParameters.refreshToken)
+        sessionTokenRotator.rotate(
+          userName,
+          sessionParameters.accessToken,
+          sessionParameters.refreshToken,
+          sessionId,
+        )
     ) {
       is SessionTokenRotator.RotationResult.NotNeeded -> {
         // No action needed
@@ -125,6 +132,37 @@ class SessionService(
     }
 
     return sessionCookie
+  }
+
+  /**
+   * Reissues the cookie for the Redis session named by the access token's `sid` claim.
+   *
+   * Returns false when the token is invalid, `sid` is missing, Redis has no document, or the stored
+   * access token is not the presented token. The caller then creates a new anonymous session.
+   */
+  suspend fun reattachSessionFromBearer(
+    exchange: ServerWebExchange,
+    accessToken: String,
+  ): Boolean {
+    val sessionId = jwtTokenProvider.sessionId(accessToken) ?: return false
+    val separator = sessionId.indexOf(':')
+    if (separator <= 0 || separator >= sessionId.lastIndex) {
+      return false
+    }
+    val sessionData = redisSessionRepository.find(sessionId).awaitSingleOrNull() ?: return false
+    val sessionDetails =
+      try {
+        redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
+      } catch (_: Exception) {
+        return false
+      }
+    if (sessionDetails.accessToken != accessToken) {
+      return false
+    }
+
+    sessionCookieProvider.createCookie(sessionDetails, exchange)
+    createSessionParametersFromDetails(sessionDetails).setSessionParameterAttribute(exchange)
+    return true
   }
 
   /**

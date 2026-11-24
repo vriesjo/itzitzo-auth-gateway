@@ -53,6 +53,8 @@ sealed class UserVerifyResult(
 ) {
   object UserVerifySuccess : UserVerifyResult(200)
 
+  object UserAlreadyVerified : UserVerifyResult(200)
+
   object UserVerifyFailed : UserVerifyResult(401)
 }
 

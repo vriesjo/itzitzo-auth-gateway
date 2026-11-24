@@ -75,6 +75,19 @@ class SessionParameters(
   }
 
   companion object {
+    fun createSessionParametersFromDetails(sessionDetails: SessionDetails): SessionParameters {
+      val separator = sessionDetails.sessionKey.indexOf(':')
+      return SessionParameters(
+        cookieName = sessionDetails.sessionKey.substring(0, separator),
+        cookieValue = sessionDetails.sessionKey.substring(separator + 1),
+        cookieExpiresAt = sessionDetails.sessionCookieExpiresAt,
+        accessToken = sessionDetails.accessToken,
+        refreshToken = sessionDetails.refreshToken,
+        userId = sessionDetails.userId,
+        csrfToken = sessionDetails.csrfToken
+      )
+    }
+
     fun getSessionParametersAttribute(exchange: ServerWebExchange): SessionParameters =
       exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY]
         ?.takeIf { it is SessionParameters }
