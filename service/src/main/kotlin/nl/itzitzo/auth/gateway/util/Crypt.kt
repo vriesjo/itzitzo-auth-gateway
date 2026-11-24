@@ -1,10 +1,10 @@
 package nl.itzitzo.auth.gateway.util
 
 import nl.itzitzo.auth.gateway.adapter.inbound.api.WebFluxGlobalException
+import nl.itzitzo.auth.gateway.domain.AuthGatewayException
 import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.bcrypt.BCrypt
 import java.util.Base64
-import nl.itzitzo.auth.gateway.domain.AuthGatewayException
 
 // Encodes the input string to Base64 format and returns the encoded string.
 fun encodeBase64(input: String): String = Base64.getEncoder().encodeToString(input.toByteArray())

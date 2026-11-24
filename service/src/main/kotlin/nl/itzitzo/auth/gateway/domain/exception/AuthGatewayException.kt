@@ -7,15 +7,18 @@ sealed interface AuthGatewayException {
   data class NotNullException(
     override val message: String,
     override val details: Map<String, Any?>? = null,
-  ) : RuntimeException(message), AuthGatewayException
+  ) : RuntimeException(message),
+    AuthGatewayException
 
   data class InvalidSessionException(
     override val message: String,
     override val details: Map<String, Any?>? = null,
-  ) : RuntimeException(message), AuthGatewayException
+  ) : RuntimeException(message),
+    AuthGatewayException
 
   data class InvalidCrypt(
     override val message: String,
     override val details: Map<String, Any?>? = null,
-  ) : RuntimeException(message), AuthGatewayException
+  ) : RuntimeException(message),
+    AuthGatewayException
 }

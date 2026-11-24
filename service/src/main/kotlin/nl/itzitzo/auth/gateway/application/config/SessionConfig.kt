@@ -1,8 +1,8 @@
 package nl.itzitzo.auth.gateway.application
 
-import nl.itzitzo.auth.gateway.domain.rotator.SessionTokenRotator
 import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
 import nl.itzitzo.auth.gateway.domain.provider.SessionCookieProvider
+import nl.itzitzo.auth.gateway.domain.rotator.SessionTokenRotator
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean

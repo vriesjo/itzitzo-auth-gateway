@@ -7,9 +7,9 @@ import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.createSessionParameters
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.getSessionParametersAttribute
 import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
-import nl.itzitzo.auth.gateway.domain.rotator.SessionTokenRotator
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.domain.provider.SessionCookieProvider
+import nl.itzitzo.auth.gateway.domain.rotator.SessionTokenRotator
 import nl.itzitzo.auth.gateway.infra.outbound.cache.SessionRedisRepository
 import nl.itzitzo.auth.gateway.infra.redisJacksonObjectMapper
 import nl.itzitzo.auth.gateway.util.checker

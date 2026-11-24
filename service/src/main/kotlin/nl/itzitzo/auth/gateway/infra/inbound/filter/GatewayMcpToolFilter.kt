@@ -141,8 +141,7 @@ class GatewayMcpToolFilter(
   }
 
   // Checks if a byte is a JSON whitespace character (space, newline, carriage return, or tab).
-  private fun Byte.isJsonWhitespace(): Boolean =
-    this == ' '.code.toByte() || this == '\n'.code.toByte() || this == '\r'.code.toByte() || this == '\t'.code.toByte()
+  private fun Byte.isJsonWhitespace(): Boolean = this == ' '.code.toByte() || this == '\n'.code.toByte() || this == '\r'.code.toByte() || this == '\t'.code.toByte()
 
   private companion object {
     val json = jacksonObjectMapper()

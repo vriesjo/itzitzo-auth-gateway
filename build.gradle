@@ -8,7 +8,7 @@ buildscript {
 plugins {
     id "org.jetbrains.kotlin.jvm" version "${kotlinVersion}" apply false
     id "org.jetbrains.kotlin.plugin.spring" version "${kotlinVersion}" apply false
-    id "org.jlleitschuh.gradle.ktlint" version "13.1.0"
+    id "org.jlleitschuh.gradle.ktlint" version "14.2.0" apply false
     id "org.springframework.boot" version "${springBootVersion}"
     id "io.spring.dependency-management" version "1.1.7"
     id "com.vaadin" version "24.10.10" apply false
@@ -258,8 +258,17 @@ project(":service") {
         dependsOn tasks.named('jooqCodegen')
     }
 
-    tasks.named('runKtlintCheckOverMainSourceSet') {
-        dependsOn tasks.named('jooqCodegen')
+    // jOOQ output is on the main Kotlin source set so the service can compile it.
+    // ktlint must not read that directory or run the generator.
+    tasks.withType(org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask).configureEach { task ->
+        if (task.name.contains('MainSourceSet')) {
+            task.setSource(
+                sourceSets.main.kotlin.srcDirs.findAll { dir ->
+                    def path = dir.absolutePath.replace(File.separator, '/')
+                    !path.contains('/build/generated/') && !path.contains('/build/generated-src/')
+                }
+            )
+        }
     }
 }
 

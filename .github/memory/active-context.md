@@ -1,5 +1,25 @@
 # Active Context
 
+## Feature: Introduce ktlint static analysis
+
+- Reference: [docs/specification.md](../../docs/specification.md#feature-introduce-ktlint-static-analysis)
+- Scenario: [Scenario 15](../../docs/scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
+- Issue: [feature-introduce-ktlint-static-analysis.md](issues/feature-introduce-ktlint-static-analysis.md)
+- Plan: [.cursor/plans/harden-ktlint-setup.plan.md](../../.cursor/plans/harden-ktlint-setup.plan.md)
+- Status: Done
+
+### Steps worked on
+
+- Compared the current Gradle ktlint 13.1.0 setup with stockio's plugin 14.2.0, EditorConfig, and generated-source exclusion.
+- Wrote the approved feature issue, Scenario 15, and the specification entry.
+- Applied plugin 14.2.0, the stockio Kotlin EditorConfig, and jOOQ exclusion. Formatted the Kotlin files ktlint could not leave as they were, including renaming `AuthGatewayException.kt`.
+- CI runs `ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. Build, test, and security stay manual.
+- `./gradlew ktlintCheck` passed. Kotlin compilation passed for api, service, ui, and performance. `:service:ktlintCheck --dry-run` does not run `jooqCodegen`.
+
+### Next possible steps (suggestions)
+
+- None for this feature.
+
 ## Feature: Read the Redis session for a cookie
 
 - Reference: [docs/specification.md](../../docs/specification.md#feature-read-the-redis-session-for-a-cookie)

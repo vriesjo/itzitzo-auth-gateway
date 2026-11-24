@@ -1,13 +1,13 @@
 name: CI
 
-# Temporarily disabled: GitHub Actions usage limit reached.
-# Restore the push and pull_request triggers to run CI again.
+# Automatic CI is lint-only until the Actions usage pause is lifted.
+# Build, test, security, and image jobs stay on workflow_dispatch.
 on:
   workflow_dispatch:
-  # push:
-  #   branches: [ '**' ]
-  # pull_request:
-  #   branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
 
 env:
   JAVA_VERSION: '21'
@@ -18,7 +18,6 @@ jobs:
   lint:
     name: Code Quality Checks
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     permissions:
       contents: read
     
@@ -51,6 +50,7 @@ jobs:
   build:
     name: Build Application
     runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
     
@@ -90,6 +90,7 @@ jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
       checks: write  # For publishing test results
@@ -158,7 +159,7 @@ jobs:
   security:
     name: Security Checks
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     permissions:
       actions: read  # For reading workflow metadata during SARIF upload
       contents: read
@@ -268,9 +269,9 @@ jobs:
           echo "| Security | ${{ needs.security.result }} |" >> $GITHUB_STEP_SUMMARY
           
           if [[ "${{ needs.lint.result }}" != "success" ]] || \
-             [[ "${{ needs.build.result }}" != "success" ]] || \
-             [[ "${{ needs.test.result }}" != "success" ]] || \
-             [[ "${{ needs.security.result }}" != "success" ]]; then
+             [[ "${{ needs.build.result }}" == "failure" ]] || \
+             [[ "${{ needs.test.result }}" == "failure" ]] || \
+             [[ "${{ needs.security.result }}" == "failure" ]]; then
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "⚠️ **Some jobs failed. Please review the logs above.**" >> $GITHUB_STEP_SUMMARY
             exit 1

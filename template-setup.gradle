@@ -26,11 +26,10 @@ subprojects {
     }
 
     ktlint {
-        version = "1.8.0"
-        try {
-            disabledRules = ["import-ordering"]
-        } catch (ignored) {
-            // plugin version may not support disabledRules; ignore
+        version.set("1.8.0")
+        filter {
+            exclude("**/generated/**")
+            exclude("**/build/**")
         }
     }
 }

@@ -241,3 +241,44 @@ Not yet
 
 - [Scenario 14: Read the Redis session for a cookie](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
 - [Issue: Read the Redis session for a cookie](../.github/memory/issues/feature-read-redis-session.md)
+
+## Feature: Introduce ktlint static analysis
+
+- Status: Done
+- Priority: P2
+- Parent specs: [architecture.md](./architecture.md)
+- Bounded context: Build and static analysis
+- Context: Hand-written Kotlin in `:api`, `:service`, `:ui`, and `:performance` uses the same ktlint setup as stockio. Generated jOOQ sources stay out of the check. CI runs `ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. Build, test, Trivy, and image jobs stay manual.
+
+### Functional requirements (FR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| FR-01 | Gradle ktlint plugin | Declare `org.jlleitschuh.gradle.ktlint` 14.2.0 on the root build with `apply false`, apply it to every subproject, and pin the ktlint engine to 1.8.0. |
+| FR-02 | Exclude generated sources | Exclude `**/generated/**` and `**/build/**` from format and check. Service main ktlint tasks also drop source directories under `/build/generated/` and `/build/generated-src/`. `ktlintCheck` does not depend on `jooqCodegen`. |
+| FR-03 | EditorConfig | Keep the existing `[*]` and `[*.md]` sections. For `*.kt`, `*.kts`, and `*.kt.ftl`, set 2-space indent, `max_line_length` off, and disable trailing commas on call sites and declaration sites. Leave `ktlint_code_style` unset. Do not disable `import-ordering`. |
+| FR-04 | Format existing Kotlin | Format hand-written Kotlin in `:api`, `:service`, `:ui`, and `:performance` so `ktlintCheck` passes with no baseline file. Do not format jOOQ output. |
+| FR-05 | CI lint gate | Run `./gradlew ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. That task covers all four modules and does not run Gatling. Build, test, Trivy, and image jobs stay on `workflow_dispatch`. |
+| FR-06 | Document the tasks | After the tasks match this feature, name `ktlintCheck` and `ktlintFormat` in the architecture build line and in the README. |
+
+### Non-functional requirements (NFR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| NFR-01 | Style-only diff | Formatting changes indentation, imports, spacing, wrapping, and trailing commas. It does not change program behavior. |
+| NFR-02 | Stable ktlint release | Use ktlint 1.8.0. Do not adopt a 2.0 alpha. |
+| NFR-03 | Unset code style | Leave `ktlint_code_style` unset so ktlint 1.8 keeps `ktlint_official` for every rule that EditorConfig does not disable. |
+
+### Plan
+
+1. Declare plugin 14.2.0 with `apply false` in `build.gradle`. In `template-setup.gradle`, apply it on every subproject, pin `version.set("1.8.0")`, exclude `**/generated/**` and `**/build/**`, and remove the `disabledRules` try/catch.
+2. On `:service`, remove the `runKtlintCheckOverMainSourceSet` dependency on `jooqCodegen`. Drop `/build/generated/` and `/build/generated-src/` directories from `BaseKtLintCheckTask` tasks whose name contains `MainSourceSet`.
+3. Replace the `[*.{kt,kts}]` EditorConfig section with the stockio Kotlin section. Keep the existing `[*]` and `[*.md]` sections.
+4. Run `ktlintFormat` on `:api`, `:service`, `:ui`, and `:performance`. Fix violations the formatter cannot correct.
+5. Restore pull-request and `main` push triggers for the lint job only. Gate build, test, and security so they stay manual. Make the report job treat those skipped jobs as acceptable.
+6. Update `docs/architecture.md` and `README.md`, then run `ktlintCheck` and compile the Kotlin modules.
+
+### Resources
+
+- [Scenario 15: Check Kotlin style with ktlint](./scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
+- [Issue: Introduce ktlint static analysis](../.github/memory/issues/feature-introduce-ktlint-static-analysis.md)

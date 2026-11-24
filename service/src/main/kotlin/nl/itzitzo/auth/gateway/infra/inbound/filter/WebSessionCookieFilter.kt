@@ -34,7 +34,9 @@ class WebSessionCookieFilter(
       chain.filter(exchange)
       return
     }
-    if (exchange.request.cookies.keys.contains(cookieSettings.name)) {
+    if (exchange.request.cookies.keys
+        .contains(cookieSettings.name)
+    ) {
       try {
         sessionService.extendSessionCookie(
           exchange,
