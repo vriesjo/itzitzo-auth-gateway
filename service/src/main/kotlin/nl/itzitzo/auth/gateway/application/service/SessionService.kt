@@ -3,6 +3,7 @@ package nl.itzitzo.auth.gateway.domain.application
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import nl.itzitzo.auth.gateway.SessionDetails
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.createSessionParameters
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.createSessionParametersFromDetails
@@ -36,6 +37,7 @@ class SessionService(
   private val sessionTokenRotator: SessionTokenRotator,
   private val userRepository: UserRepository,
   private val jwtTokenProvider: JwtTokenProvider,
+  private val telemetry: OperationTelemetry,
 ) {
   /**
    * Retrieves the session details from Redis based on the provided cookie value. If the session is not found, it returns null.
@@ -43,12 +45,15 @@ class SessionService(
    * @param cookieName The name of the cookie to retrieve the session details for.
    * @return The SessionDetails if found, or null if not found.
    */
-  suspend fun getSessionCookieByName(cookieName: String): SessionDetails? {
-    val sessionKey = constructSessionKey(cookieName)
-    val sessionData = redisSessionRepository.find(sessionKey).awaitSingleOrNull() ?: return null
-
-    return redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
-  }
+  suspend fun getSessionCookieByName(cookieName: String): SessionDetails? =
+    telemetry.span("SessionService.getSessionCookieByName") {
+      val sessionKey = constructSessionKey(cookieName)
+      val sessionData =
+        telemetry.span("SessionRedisRepository.find") {
+          redisSessionRepository.find(sessionKey).awaitSingleOrNull()
+        } ?: return@span null
+      redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
+    }
 
   /**
    * Creates a new session cookie,
@@ -58,14 +63,13 @@ class SessionService(
    * @param exchange The ServerWebExchange to store the session parameters in.
    * @return The created ResponseCookie.
    */
-  suspend fun createSessionCookie(exchange: ServerWebExchange): ResponseCookie {
-    val sessionCookie = sessionCookieProvider.createCookie(exchange = exchange)
-
-    val sessionParameters = createSessionParameters(sessionCookie, exchange)
-    saveSessionDetails(sessionParameters.createSessionDetails())
-
-    return sessionCookie
-  }
+  suspend fun createSessionCookie(exchange: ServerWebExchange): ResponseCookie =
+    telemetry.span("SessionService.createSessionCookie") {
+      val sessionCookie = sessionCookieProvider.createCookie(exchange = exchange)
+      val sessionParameters = createSessionParameters(sessionCookie, exchange)
+      saveSessionDetails(sessionParameters.createSessionDetails())
+      sessionCookie
+    }
 
   /**
    * Extends the session cookie by rotating tokens if necessary and updating the session parameters in Redis.
@@ -78,61 +82,64 @@ class SessionService(
   suspend fun extendSessionCookie(
     exchange: ServerWebExchange,
     sessionId: String,
-  ): ResponseCookie {
-    val sessionData =
-      checker(
-        redisSessionRepository.find(sessionId).awaitSingleOrNull(),
-      ) { "Session not found for sessionId: $sessionId" }
+  ): ResponseCookie =
+    telemetry.span("SessionService.extendSessionCookie") {
+      val sessionData =
+        checker(
+          telemetry.span("SessionRedisRepository.find") {
+            redisSessionRepository.find(sessionId).awaitSingleOrNull()
+          },
+        ) { "Session not found for sessionId: $sessionId" }
 
-    val sessionDetails: SessionDetails = redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
-    val userId = checker(sessionDetails.userId) { "User ID not found in session details for sessionId: $sessionId" }
-    val userName =
-      checker(
-        userRepository
-          .findUser(
-            UserIdQuery(
-              userId,
-            ),
-          )?.username,
-      ) { "User not found for userId: $userId" }
+      val sessionDetails: SessionDetails = redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
+      val userId = checker(sessionDetails.userId) { "User ID not found in session details for sessionId: $sessionId" }
+      val userName =
+        checker(
+          userRepository
+            .findUser(
+              UserIdQuery(
+                userId,
+              ),
+            )?.username,
+        ) { "User not found for userId: $userId" }
 
-    // Re-arrange the response cookie with the same session key and max-age as the existing session details
-    val sessionCookie = sessionCookieProvider.createCookie(sessionDetails, exchange)
+      // Re-arrange the response cookie with the same session key and max-age as the existing session details
+      val sessionCookie = sessionCookieProvider.createCookie(sessionDetails, exchange)
 
-    // Create session parameters from the existing session cookie and rotate tokens
-    // and tamper the session parameters in the exchange attributes and save to Redis
-    val sessionParameters = createSessionParametersFromDetails(sessionDetails).setSessionParameterAttribute(exchange)
+      // Create session parameters from the existing session cookie and rotate tokens
+      // and tamper the session parameters in the exchange attributes and save to Redis
+      val sessionParameters = createSessionParametersFromDetails(sessionDetails).setSessionParameterAttribute(exchange)
 
-    // Rotate tokens and update session parameters
-    when (
-      val result =
-        sessionTokenRotator.rotate(
-          userName,
-          sessionParameters.accessToken,
-          sessionParameters.refreshToken,
-          sessionId,
-        )
-    ) {
-      is SessionTokenRotator.RotationResult.NotNeeded -> {
-        // No action needed
+      // Rotate tokens and update session parameters
+      when (
+        val result =
+          sessionTokenRotator.rotate(
+            userName,
+            sessionParameters.accessToken,
+            sessionParameters.refreshToken,
+            sessionId,
+          )
+      ) {
+        is SessionTokenRotator.RotationResult.NotNeeded -> {
+          // No action needed
+        }
+
+        is SessionTokenRotator.RotationResult.Rotated -> {
+          sessionParameters.accessToken = result.accessToken
+          sessionParameters.refreshToken = result.refreshToken
+          saveSessionDetails(sessionParameters.createSessionDetails())
+        }
+
+        is SessionTokenRotator.RotationResult.SessionInvalid -> {
+          sessionParameters.accessToken = null
+          sessionParameters.refreshToken = null
+          saveSessionDetails(sessionParameters.createSessionDetails())
+          sessionCookieProvider.expireCookie(sessionParameters.cookieValue, exchange)
+        }
       }
 
-      is SessionTokenRotator.RotationResult.Rotated -> {
-        sessionParameters.accessToken = result.accessToken
-        sessionParameters.refreshToken = result.refreshToken
-        saveSessionDetails(sessionParameters.createSessionDetails())
-      }
-
-      is SessionTokenRotator.RotationResult.SessionInvalid -> {
-        sessionParameters.accessToken = null
-        sessionParameters.refreshToken = null
-        saveSessionDetails(sessionParameters.createSessionDetails())
-        sessionCookieProvider.expireCookie(sessionParameters.cookieValue, exchange)
-      }
+      sessionCookie
     }
-
-    return sessionCookie
-  }
 
   /**
    * Reissues the cookie for the Redis session named by the access token's `sid` claim.
@@ -143,27 +150,31 @@ class SessionService(
   suspend fun reattachSessionFromBearer(
     exchange: ServerWebExchange,
     accessToken: String,
-  ): Boolean {
-    val sessionId = jwtTokenProvider.sessionId(accessToken) ?: return false
-    val separator = sessionId.indexOf(':')
-    if (separator <= 0 || separator >= sessionId.lastIndex) {
-      return false
-    }
-    val sessionData = redisSessionRepository.find(sessionId).awaitSingleOrNull() ?: return false
-    val sessionDetails =
-      try {
-        redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
-      } catch (_: Exception) {
-        return false
+  ): Boolean =
+    telemetry.span("SessionService.reattachSessionFromBearer") {
+      val sessionId = jwtTokenProvider.sessionId(accessToken) ?: return@span false
+      val separator = sessionId.indexOf(':')
+      if (separator <= 0 || separator >= sessionId.lastIndex) {
+        return@span false
       }
-    if (sessionDetails.accessToken != accessToken) {
-      return false
-    }
+      val sessionData =
+        telemetry.span("SessionRedisRepository.find") {
+          redisSessionRepository.find(sessionId).awaitSingleOrNull()
+        } ?: return@span false
+      val sessionDetails =
+        try {
+          redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
+        } catch (_: Exception) {
+          return@span false
+        }
+      if (sessionDetails.accessToken != accessToken) {
+        return@span false
+      }
 
-    sessionCookieProvider.createCookie(sessionDetails, exchange)
-    createSessionParametersFromDetails(sessionDetails).setSessionParameterAttribute(exchange)
-    return true
-  }
+      sessionCookieProvider.createCookie(sessionDetails, exchange)
+      createSessionParametersFromDetails(sessionDetails).setSessionParameterAttribute(exchange)
+      true
+    }
 
   /**
    * Expires the session cookie and removes the session details from Redis.
@@ -171,8 +182,10 @@ class SessionService(
    * @param exchange The ServerWebExchange to retrieve the session parameters from.
    */
   fun expireCookie(exchange: ServerWebExchange) {
-    val cookieValue = getSessionParametersAttribute(exchange).cookieValue
-    sessionCookieProvider.expireCookie(cookieValue, exchange)
+    telemetry.spanBlocking("SessionService.expireCookie") {
+      val cookieValue = getSessionParametersAttribute(exchange).cookieValue
+      sessionCookieProvider.expireCookie(cookieValue, exchange)
+    }
   }
 
   /**
@@ -181,11 +194,18 @@ class SessionService(
    * @param sessionDetails The session document to store. Callers convert a request-scoped [SessionParameters] with `createSessionDetails`.
    */
   suspend fun saveSessionDetails(sessionDetails: SessionDetails) {
-    redisSessionRepository
-      .save(
-        sessionKey = sessionDetails.sessionKey,
-        sessionData = redisJacksonObjectMapper.writeValueAsString(sessionDetails),
-        ttl = sessionDetails.sessionCookieExpiresAt.let { Duration.between(ZonedDateTime.now().minusSeconds(10), it) },
-      ).awaitSingle()
+    telemetry.span("SessionService.saveSessionDetails") {
+      telemetry.span("SessionRedisRepository.save") {
+        redisSessionRepository
+          .save(
+            sessionKey = sessionDetails.sessionKey,
+            sessionData = redisJacksonObjectMapper.writeValueAsString(sessionDetails),
+            ttl =
+              sessionDetails.sessionCookieExpiresAt.let {
+                Duration.between(ZonedDateTime.now().minusSeconds(10), it)
+              },
+          ).awaitSingle()
+      }
+    }
   }
 }

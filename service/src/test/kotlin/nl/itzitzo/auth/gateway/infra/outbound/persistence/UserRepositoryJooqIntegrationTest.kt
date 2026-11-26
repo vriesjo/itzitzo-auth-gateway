@@ -1,6 +1,8 @@
 package nl.itzitzo.auth.gateway.infra.outbound.persistence
 
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase
+import nl.itzitzo.auth.gateway.application.OpenTelemetryConfig
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.model.EmailLikeQuery
 import nl.itzitzo.auth.gateway.domain.model.EmailUserQuery
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
@@ -48,8 +50,8 @@ private fun assertRepositoryBehavior(userRepository: UserRepository) {
   assertEquals(1, userRepository.count(EmailLikeQuery(emailPattern)))
 }
 
-@JooqTest(properties = ["user.repository.type=jooq"])
-@Import(UserJooqRepository::class)
+@JooqTest(properties = ["user.repository.type=jooq", "otel.sdk.disabled=true"])
+@Import(UserJooqRepository::class, OperationTelemetry::class, OpenTelemetryConfig::class)
 @AutoConfigureEmbeddedDatabase
 @Sql(scripts = ["classpath:db/migration/V1__create_users.sql"])
 class UserRepositoryJooqIntegrationTest {

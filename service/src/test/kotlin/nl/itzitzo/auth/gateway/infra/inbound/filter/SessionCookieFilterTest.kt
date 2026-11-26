@@ -119,6 +119,24 @@ class SessionCookieFilterTest {
   }
 
   @Test
+  fun `skips session handling for the favicon`() {
+    val exchange =
+      MockServerWebExchange.from(
+        MockServerHttpRequest
+          .get("/favicon.ico")
+          .cookie(HttpCookie("cookie-session", "abc"))
+          .build(),
+      )
+    val chain = chain(exchange)
+
+    StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
+
+    coVerify(exactly = 0) { sessionService.extendSessionCookie(any(), any()) }
+    coVerify(exactly = 0) { sessionService.createSessionCookie(any()) }
+    verify(exactly = 1) { chain.filter(exchange) }
+  }
+
+  @Test
   fun `skips session creation for account verify`() {
     val exchange = MockServerWebExchange.from(MockServerHttpRequest.post("/gateway/verify").build())
     val chain = chain(exchange)

@@ -5,6 +5,7 @@ import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.application.UserService
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.getSessionParametersAttribute
 import nl.itzitzo.auth.gateway.domain.model.UserLoginResult
@@ -31,92 +32,93 @@ import org.springframework.web.server.ServerWebExchange
 @RestController
 class UserController(
   val userService: UserService,
+  private val telemetry: OperationTelemetry,
 ) {
   @GetMapping("gateway/users")
   suspend fun getUsers(
     @RequestParam isVerified: Boolean,
-  ): List<UserResponse> = userService.findUsersByQuery(VerifiedUserQuery(isVerified))
+  ): List<UserResponse> =
+    telemetry.span("UserController.getUsers") {
+      userService.findUsersByQuery(VerifiedUserQuery(isVerified))
+    }
 
   @GetMapping("gateway/user/summary")
   suspend fun getUserSummary(): ResponseEntity<UserSummaryResponse?> =
-    ResponseEntity
-      .status(HttpStatus.OK)
-      .body(userService.getUserSummary())
+    telemetry.span("UserController.getUserSummary") {
+      ResponseEntity
+        .status(HttpStatus.OK)
+        .body(userService.getUserSummary())
+    }
 
   @PostMapping("gateway/login")
   suspend fun login(
     @RequestBody authRequest: AuthRequest,
     exchange: ServerWebExchange,
-  ): ResponseEntity<LoginResponse> {
-    val sessionParameters = getSessionParametersAttribute(exchange)
+  ): ResponseEntity<LoginResponse> =
+    telemetry.span("UserController.login") {
+      val sessionParameters = getSessionParametersAttribute(exchange)
 
-    val result = userService.login(authRequest.email, decodeBase64(authRequest.password), sessionParameters)
-    val status = if (result is UserLoginResult.UserLoginSuccess) 200 else 401
-    when (result) {
-      is UserLoginResult.UserLoginSuccess -> {
-        sessionParameters.refreshSession(
-          result.authentication.userId,
-          result.authentication.accessToken,
-          result.authentication.refreshToken,
+      val result = userService.login(authRequest.email, decodeBase64(authRequest.password), sessionParameters)
+      val status = if (result is UserLoginResult.UserLoginSuccess) 200 else 401
+      when (result) {
+        is UserLoginResult.UserLoginSuccess -> {
+          sessionParameters.refreshSession(
+            result.authentication.userId,
+            result.authentication.accessToken,
+            result.authentication.refreshToken,
+          )
+        }
+
+        is UserLoginResult.UserNotFound -> {
+          sessionParameters.invalidateSession()
+        }
+
+        is UserLoginResult.UserPasswordInvalid -> {
+          sessionParameters.invalidateSession()
+        }
+
+        is UserLoginResult.UserNotVerified -> {
+          sessionParameters.invalidateSession()
+        }
+      }
+
+      sessionParameters.setSessionParameterAttribute(exchange)
+
+      ResponseEntity
+        .status(status)
+        .body(
+          LoginResponse(
+            status,
+            getSessionParametersAttribute(exchange).createSessionDetails(),
+          ),
         )
-      }
-
-      is UserLoginResult.UserNotFound -> {
-        sessionParameters.invalidateSession()
-      }
-
-      is UserLoginResult.UserPasswordInvalid -> {
-        sessionParameters.invalidateSession()
-      }
-
-      is UserLoginResult.UserNotVerified -> {
-        sessionParameters.invalidateSession()
-      }
     }
-
-    sessionParameters.setSessionParameterAttribute(exchange)
-
-    return ResponseEntity
-      .status(status)
-      .body(
-        LoginResponse(
-          status,
-          getSessionParametersAttribute(exchange).createSessionDetails(),
-        ),
-      )
-  }
 
   @PostMapping("gateway/sign-up")
   suspend fun signUp(
     @RequestBody signupRequest: AuthRequest,
     exchange: ServerWebExchange,
   ): ResponseEntity<SignupResponse> =
-    when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
-      is UserSignupResult.UserUnverifiedSignupSuccess -> {
-//        val sessionParameters = getSessionParametersAttribute(exchange)
-//        sessionParameters.refreshSession(
-//          result.authentication.userId,
-//          result.authentication.accessToken,
-//          result.authentication.refreshToken,
-//        )
-//        sessionParameters.setSessionParameterAttribute(exchange)
+    telemetry.span("UserController.signUp") {
+      when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
+        is UserSignupResult.UserUnverifiedSignupSuccess -> {
+          ResponseEntity.ok().body(
+            SignupResponse(
+              httpStatus = HttpStatus.OK.value(),
+              user =
+                UserResponse(
+                  userId = result.authentication.userId,
+                  email = result.authentication.email,
+                ),
+            ),
+          )
+        }
 
-        ResponseEntity.ok().body(
-          SignupResponse(
-            httpStatus = HttpStatus.OK.value(),
-            user =
-              UserResponse(
-                userId = result.authentication.userId,
-                email = result.authentication.email,
-              ),
-          ),
-        )
-      }
-
-      is UserSignupResult.UserUnVerifiedSignupFailed -> {
-        ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-          SignupResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()),
-        )
+        is UserSignupResult.UserUnVerifiedSignupFailed -> {
+          ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+            SignupResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()),
+          )
+        }
       }
     }
 
@@ -124,19 +126,25 @@ class UserController(
   suspend fun verify(
     @RequestBody verifyRequest: AuthRequest,
   ): ResponseEntity<Void> =
-    when (userService.verify(verifyRequest.email, decodeBase64(verifyRequest.password))) {
-      UserVerifyResult.UserVerifySuccess -> ResponseEntity.status(HttpStatus.OK).build()
-      UserVerifyResult.UserAlreadyVerified -> ResponseEntity.status(HttpStatus.OK).build()
-      else -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
+    telemetry.span("UserController.verify") {
+      when (userService.verify(verifyRequest.email, decodeBase64(verifyRequest.password))) {
+        UserVerifyResult.UserVerifySuccess -> ResponseEntity.status(HttpStatus.OK).build()
+        UserVerifyResult.UserAlreadyVerified -> ResponseEntity.status(HttpStatus.OK).build()
+        else -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
+      }
     }
 
   @PostMapping("gateway/logout")
   fun logout(exchange: ServerWebExchange) {
-    userService.logout(exchange)
+    telemetry.spanBlocking("UserController.logout") {
+      userService.logout(exchange)
+    }
   }
 
   @PostMapping("gateway/user")
   suspend fun delete(exchange: ServerWebExchange) {
-    userService.delete(getSessionParametersAttribute(exchange))
+    telemetry.span("UserController.delete") {
+      userService.delete(getSessionParametersAttribute(exchange))
+    }
   }
 }

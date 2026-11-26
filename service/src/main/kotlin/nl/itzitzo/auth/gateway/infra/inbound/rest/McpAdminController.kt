@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.adapter.inbound.api
 
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.getSessionParametersAttribute
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.tool.ToolCallbackProvider
@@ -37,6 +38,7 @@ data class McpChatRequest(
 @ConditionalOnBean(ChatClient::class)
 class McpChatController(
   private val chatClient: ChatClient,
+  private val telemetry: OperationTelemetry,
 ) {
   @PostMapping("/gateway/mcp/chat")
   fun chat(
@@ -44,18 +46,24 @@ class McpChatController(
     @RequestBody request: McpChatRequest,
   ): Mono<ResponseEntity<String>> {
     if (authorizationHeader.isNullOrBlank() || !authorizationHeader.startsWith("Bearer ")) {
-      return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build())
+      return Mono.just(
+        telemetry.spanBlocking("McpChatController.chat") {
+          ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
+        },
+      )
     }
     return Mono
       .fromCallable {
-        val text =
-          chatClient
-            .prompt()
-            .user(request.prompt)
-            .call()
-            .content()
-            .orEmpty()
-        ResponseEntity.ok(text)
+        telemetry.spanBlocking("McpChatController.chat") {
+          val text =
+            chatClient
+              .prompt()
+              .user(request.prompt)
+              .call()
+              .content()
+              .orEmpty()
+          ResponseEntity.ok(text)
+        }
       }.subscribeOn(Schedulers.boundedElastic())
   }
 

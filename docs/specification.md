@@ -282,3 +282,54 @@ Not yet
 
 - [Scenario 15: Check Kotlin style with ktlint](./scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
 - [Issue: Introduce ktlint static analysis](../.github/memory/issues/feature-introduce-ktlint-static-analysis.md)
+
+## Feature: Export controller call telemetry
+
+- Status: Done
+- Priority: P2
+- Parent specs: [architecture.md](./architecture.md)
+- Bounded context: Service request path from a controller method through the service method to the repository call. This extension is the collector export to Loki and Tempo.
+- Context: A `/gateway/*` call exports a manual OpenTelemetry trace for the controller, service, and repository chain. A local collector writes traces, metrics, and logs to a file and exposes metrics for Prometheus. FR-01 through FR-07 are implemented. FR-08 and FR-09 add a Loki log exporter and a Tempo trace exporter on that collector. Gateway route filters, the UI, and the obseye stack are out of scope.
+
+### Functional requirements (FR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| FR-01 | Manual spans | Create a custom span for each public method on `UserController`, `SessionController`, `UserService`, `SessionService`, and `UserJooqRepository`, and for `McpChatController.chat`. `logout` and `chat` are blocking. The other controller and service methods are suspending. |
+| FR-02 | Nested call chain | A controller span is the parent of the service span, which is the parent of the repository span. Redis spans are opened in `SessionService` around the `await` of `SessionRedisRepository`, so the span covers the round-trip. |
+| FR-03 | Operation metrics | The same helper records histogram `gateway.operation.duration` and counter `gateway.operation.count`. Attributes are the operation name and whether the call failed. |
+| FR-04 | Log export | Existing Logback events are exported as OTLP logs and carry the active trace id. Console logging stays. |
+| FR-05 | Collector file | `service/otel-collector-config.yaml` receives OTLP over gRPC and HTTP and writes traces, metrics, and logs through the file exporter to `/data/my-telemetry-output.json`, flushed every 5 seconds. |
+| FR-06 | Prometheus scrape | The collector also exposes metrics on `0.0.0.0:8889`. `service/prometheus.yml` scrapes `otel-collector:8889` every 5 seconds. |
+| FR-07 | Local stack | `otel-collector` and `prometheus` run on the `dev` and `local` Compose profiles, on `appnet`, with `4317`, `4318`, and `8889` published. `make up` starts them with Postgres and Redis. The image is `otel/opentelemetry-collector-contrib`. Gateway Prometheus stays on host `6060`. |
+| FR-08 | Loki logs | The logs pipeline exports to the file exporter and to `otlp_http/loki` at `http://host.docker.internal:3100/otlp`. The exporter appends `/v1/logs`. |
+| FR-09 | Tempo traces | The traces pipeline exports to the file exporter and to `otlp_http/tempo` at `http://host.docker.internal:4418`. The exporter appends `/v1/traces`. The `otel-collector` service sets `extra_hosts` so `host.docker.internal` resolves to `host-gateway`. |
+
+### Non-functional requirements (NFR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| NFR-01 | Manual SDK only | Use the OpenTelemetry API and SDK directly. Do not attach the Java agent and do not auto-instrument Spring, JDBC, or Redis. |
+| NFR-02 | No secrets | Span and metric attributes are the operation name and the error flag. Tokens, passwords, emails, and session ids are not recorded. |
+| NFR-03 | Coroutine context | Suspend spans use `Span.asContextElement()` so the parent survives a coroutine thread hop. The function is local because the OpenTelemetry Kotlin extension 1.68 requires Kotlin 2.4. Blocking spans use `makeCurrent()`. |
+| NFR-04 | Tests do not export | The test profile disables the SDK. The helper is tested with an in-memory exporter. |
+| NFR-05 | Remote export is independent | A down Loki or Tempo does not stop the file exporter. Each remote exporter retries on its own. |
+
+### Plan
+
+1. Add the OpenTelemetry BOM, API, SDK, OTLP exporter, Kotlin context extension, and Logback appender to `:service`. Build one `OpenTelemetrySdk` bean from `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://127.0.0.1:4318`) and service name `itzitzo-auth-gateway`. Disable the SDK in `application-test.yml`.
+2. Add the suspend and blocking span helper. Both record the exception, set error status, end the span, and record `gateway.operation.duration` and `gateway.operation.count`.
+3. Wrap the controller, service, and jOOQ methods named in FR-01. Wrap each Redis call in `SessionService` around `await`.
+4. Install `OpenTelemetryAppender` from the SDK bean and add it to `service/src/main/resources/logback-spring.xml`.
+5. Add `service/otel-collector-config.yaml` and `service/prometheus.yml` as specified in FR-05 and FR-06.
+6. Add the Compose services and extend `make up`. Ignore `service/telemetry/*.json`.
+7. When the code matches FR-01 through FR-07, describe the local collector in `docs/architecture.md`. This step is done.
+8. Add `otlp_http/loki` at `http://host.docker.internal:3100/otlp` on the logs pipeline beside `file`, and `otlp_http/tempo` at `http://host.docker.internal:4418` on the traces pipeline beside `file`. Leave the metrics pipeline as `file` plus `prometheus`.
+9. Set `extra_hosts` on the `otel-collector` service so `host.docker.internal` resolves to `host-gateway`.
+10. When the collector config matches FR-08 and FR-09, update the telemetry bullet in `docs/architecture.md`.
+
+### Resources
+
+- [Scenario 16: Export a controller call as OpenTelemetry signals](./scenarios.md#scenario-16-export-a-controller-call-as-opentelemetry-signals)
+- [Issue: Export controller call telemetry](../.github/memory/issues/feature-export-controller-call-telemetry.md)
+- [Plan: export to obseye](../.cursor/plans/export-to-obseye.plan.md)

@@ -7,10 +7,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.opentelemetry.api.OpenTelemetry
 import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.AuthGatewayException.InvalidCrypt
 import nl.itzitzo.auth.gateway.domain.application.UserService
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
@@ -31,7 +33,7 @@ import java.time.ZonedDateTime
 
 class UserControllerTest {
   private val userService: UserService = mockk()
-  private val userController = UserController(userService)
+  private val userController = UserController(userService, OperationTelemetry(OpenTelemetry.noop()))
 
   @Test
   fun `login returns 200 and stores the issued tokens`() {

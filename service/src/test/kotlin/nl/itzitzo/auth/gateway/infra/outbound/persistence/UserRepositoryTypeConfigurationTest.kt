@@ -1,6 +1,8 @@
 package nl.itzitzo.auth.gateway.infra.outbound.persistence
 
 import io.mockk.mockk
+import nl.itzitzo.auth.gateway.application.OpenTelemetryConfig
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.infra.UserJooqRepository
 import nl.itzitzo.auth.gateway.infra.UserRepositoryConfig
@@ -17,8 +19,10 @@ class UserRepositoryTypeConfigurationTest {
       .withUserConfiguration(
         UserRepositoryConfig::class.java,
         UserJooqRepository::class.java,
+        OperationTelemetry::class.java,
+        OpenTelemetryConfig::class.java,
         TestBeans::class.java,
-      )
+      ).withPropertyValues("otel.sdk.disabled=true")
 
   @Test
   fun `defaults to jooq repository`() {

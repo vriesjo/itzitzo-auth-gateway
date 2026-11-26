@@ -1,0 +1,30 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  file:
+    path: /data/my-telemetry-output.json
+    flush_interval: 5s
+  prometheus:
+    endpoint: 0.0.0.0:8889
+  otlp_http/loki:
+    endpoint: http://host.docker.internal:3100/otlp
+  otlp_http/tempo:
+    endpoint: http://host.docker.internal:4418
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [file, otlp_http/tempo]
+    metrics:
+      receivers: [otlp]
+      exporters: [file, prometheus]
+    logs:
+      receivers: [otlp]
+      exporters: [file, otlp_http/loki]

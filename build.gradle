@@ -99,6 +99,7 @@ project(":service") {
             mavenBom "org.springframework.cloud:spring-cloud-dependencies:2024.0.1"
             mavenBom "org.springframework.session:spring-session-bom:2021.2.3"
             mavenBom "org.springframework.ai:spring-ai-bom:1.1.2"
+            mavenBom "io.opentelemetry:opentelemetry-bom:1.68.0"
         }
     }
 
@@ -126,6 +127,11 @@ project(":service") {
         implementation 'javax.xml.bind:jaxb-api:2.3.1'
 
         implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+        implementation "io.opentelemetry:opentelemetry-api"
+        implementation "io.opentelemetry:opentelemetry-sdk"
+        implementation "io.opentelemetry:opentelemetry-exporter-otlp"
+        implementation "io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.34.0-alpha"
+        testImplementation "io.opentelemetry:opentelemetry-sdk-testing"
 
         implementation "org.springdoc:springdoc-openapi-kotlin:1.6.14"
         implementation "org.springdoc:springdoc-openapi-webflux-ui:1.6.14"
@@ -231,6 +237,7 @@ project(":service") {
         useJUnitPlatform()
         // Docker Engine 29 rejects the API version pinned by Testcontainers 1.20.6.
         systemProperty "api.version", "1.44"
+        systemProperty "otel.sdk.disabled", "true"
     }
 
     sourceSets {
