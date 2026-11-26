@@ -8,7 +8,7 @@
 - **Session store:** Redis, through Spring Data Redis reactive. The browser receives an HttpOnly session cookie. Redis holds the session document, including tokens.
 - **Tokens:** RSA JWTs signed with RS256. The private key signs tokens. `GET /gateway/session/public-key` returns the public key as PEM.
 - **Testing:** JUnit 5, MockK, Testcontainers, and a separate Gatling Kotlin module.
-- **Telemetry:** Manual OpenTelemetry spans on controller, service, and repository methods. The service exports OTLP to `http://127.0.0.1:4318` by default. `make up` starts `otel/opentelemetry-collector-contrib`, which writes traces, metrics, and logs to `service/telemetry/my-telemetry-output.json` and exposes metrics on `:8889`. Prometheus on host port `6060` scrapes that endpoint. The logs pipeline also exports to Loki at `http://host.docker.internal:3100/otlp`. The traces pipeline also exports to Tempo at `http://host.docker.internal:4418`. There is no Java agent.
+- **Telemetry:** A server span wraps each exchange. Manual OpenTelemetry spans on controller, service, and repository methods are children of that span. `spring.reactor.context-propagation` is `auto`. Reactor operators also restore the OpenTelemetry context that was current when they subscribed, so a span started after a thread hop stays on that trace. The service exports OTLP to `http://127.0.0.1:4318` by default. `make up` starts `otel/opentelemetry-collector-contrib`, which writes traces, metrics, and logs to `service/telemetry/my-telemetry-output.json` and exposes metrics on `:8889`. Prometheus on host port `6060` scrapes that endpoint. The logs pipeline also exports to Loki at `http://host.docker.internal:3100/otlp`. The traces pipeline also exports to Tempo at `http://host.docker.internal:4418`. There is no Java agent.
 - **Build:** Gradle Wrapper with modules `api`, `service`, `ui`, and `performance`. `./gradlew ktlintCheck` and `./gradlew ktlintFormat` check and format hand-written Kotlin. GitHub Actions runs `ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. Build, test, Trivy, and image jobs stay manual. Tekton can run Gatling.
 
 ## Overview
@@ -20,7 +20,7 @@ The auth gateway is two deployable applications:
 
 A request to the gateway service passes WebFlux filters before a controller or a gateway route:
 
-1. `RequestLogFilter` records the exchange after the rest of the chain finishes.
+1. `RequestTelemetryFilter` starts a server span for the exchange and keeps it current for the rest of the chain. An incoming W3C `traceparent` becomes the parent. The span records the method, path, and response status. When the chain finishes, the same filter logs the method, path, status, duration, remote address, cookies, and headers.
 2. `SessionCookieFilter` creates a session cookie when none is present, or reloads the Redis session when the cookie is present. A request with no cookie and `Authorization: Bearer <accessToken>` reissues the existing cookie when the token's `sid` claim names a Redis session whose stored access token is that same token. `GET /gateway/session`, `POST /gateway/verify`, and `GET /favicon.ico` skip this filter.
 3. `/gateway/**` requests are handled by `UserController` and `SessionController`.
 4. A request whose `Host` matches a configured `gateway.services[].baseDomains` entry is a Spring Cloud Gateway route. `GatewayServiceFilter` continues that route. `protocol: http` copies the session access token into `Authorization` and forwards the call to `targetUri`. `protocol: mcp` continues to `McpToolCallFilter`, which calls one MCP tool and does not proxy `targetUri`.
@@ -142,7 +142,7 @@ flowchart LR
 
     subgraph Core["Gateway service"]
         subgraph Inbound["Inbound adapters"]
-            Filters["RequestLogFilter then SessionCookieFilter"]
+            Filters["RequestTelemetryFilter then SessionCookieFilter"]
             Users["UserController"]
             Sessions["SessionController"]
             Routes["GatewayRoutes"]
@@ -205,7 +205,7 @@ flowchart LR
 
 | Component | Responsibility |
 | --- | --- |
-| `RequestLogFilter` | Log method, path, status, duration, remote address, cookies, and headers after the exchange completes. Order is `HIGHEST_PRECEDENCE`. |
+| `RequestTelemetryFilter` | Start one server span for the exchange and keep it current for the rest of the chain. Log method, path, status, duration, remote address, cookies, and headers after the exchange completes. Order is `HIGHEST_PRECEDENCE`. |
 | `SessionCookieFilter` | Create a 10-day session cookie and Redis document when the cookie is absent. When the cookie is present, load Redis and reissue the cookie. When the cookie is absent and `Authorization` is `Bearer <accessToken>`, reissue the cookie for the Redis session named by the token's `sid` claim if that document still stores the same access token. Otherwise create a new anonymous session. `GET /gateway/session`, `POST /gateway/verify`, and `GET /favicon.ico` skip this filter. Order is `HIGHEST_PRECEDENCE + 200`. |
 | `UserController` | Map signup, login, verify, logout, delete, user list, and summary onto `UserService`. |
 | `SessionController` | Return the Redis session for the `cookie-session` cookie. Return the PEM public key. Verify a bearer token's signature and expiry. |

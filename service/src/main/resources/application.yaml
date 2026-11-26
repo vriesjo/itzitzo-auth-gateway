@@ -3,6 +3,8 @@ otel:
         endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://127.0.0.1:4318}
 
 spring:
+    reactor:
+        context-propagation: auto
     docker:
         compose:
             enabled: false

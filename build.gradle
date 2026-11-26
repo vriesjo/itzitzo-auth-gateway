@@ -46,6 +46,7 @@ project(":ui") {
     dependencies {
         implementation(project(":api"))
         implementation 'org.springframework.boot:spring-boot-starter-security'
+
         implementation 'com.vaadin:vaadin-spring-boot-starter'
         implementation 'com.vaadin:hilla-endpoint:24.10.9'
         implementation 'com.vaadin:hilla-engine-core:24.10.9'
@@ -54,7 +55,10 @@ project(":ui") {
         implementation 'org.jetbrains.kotlin:kotlin-reflect'
         implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8'
         implementation "org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.7.3"
+
         implementation 'com.fasterxml.jackson.module:jackson-module-kotlin'
+
+        implementation 'io.github.oshai:kotlin-logging-jvm:8.0.4'
         implementation 'net.java.dev.jna:jna:5.14.0'
 
         testImplementation 'junit:junit:4.13.2'
@@ -117,7 +121,10 @@ project(":service") {
         implementation("org.springframework.boot:spring-boot-starter-data-jdbc") // TODO r2dbc for reactive
         implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
         implementation 'org.springframework.security:spring-security-crypto'
+
         implementation "org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.7.3"
+
+        implementation 'io.github.oshai:kotlin-logging-jvm:8.0.4'
 
         implementation("org.postgresql:postgresql:42.7.1")
 

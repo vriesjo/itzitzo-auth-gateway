@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.domain.application
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import nl.itzitzo.auth.gateway.SessionDetails
@@ -39,6 +40,8 @@ class SessionService(
   private val jwtTokenProvider: JwtTokenProvider,
   private val telemetry: OperationTelemetry,
 ) {
+  private val logger = KotlinLogging.logger {}
+
   /**
    * Retrieves the session details from Redis based on the provided cookie value. If the session is not found, it returns null.
    *
@@ -51,8 +54,17 @@ class SessionService(
       val sessionData =
         telemetry.span("SessionRedisRepository.find") {
           redisSessionRepository.find(sessionKey).awaitSingleOrNull()
-        } ?: return@span null
-      redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
+        }
+      if (sessionData == null) {
+        logger.debug { "Session document not found for cookieName: $cookieName" }
+        return@span null
+      }
+      try {
+        redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
+      } catch (exception: Exception) {
+        logger.warn(exception) { "Session document could not be read for cookieName: $cookieName" }
+        throw exception
+      }
     }
 
   /**
@@ -68,6 +80,7 @@ class SessionService(
       val sessionCookie = sessionCookieProvider.createCookie(exchange = exchange)
       val sessionParameters = createSessionParameters(sessionCookie, exchange)
       saveSessionDetails(sessionParameters.createSessionDetails())
+      logger.debug { "Created session cookie with cookieName: ${sessionCookie.name}" }
       sessionCookie
     }
 
@@ -121,13 +134,14 @@ class SessionService(
           )
       ) {
         is SessionTokenRotator.RotationResult.NotNeeded -> {
-          // No action needed
+          logger.debug { "Session token rotation not needed" }
         }
 
         is SessionTokenRotator.RotationResult.Rotated -> {
           sessionParameters.accessToken = result.accessToken
           sessionParameters.refreshToken = result.refreshToken
           saveSessionDetails(sessionParameters.createSessionDetails())
+          logger.info { "Rotated session tokens" }
         }
 
         is SessionTokenRotator.RotationResult.SessionInvalid -> {
@@ -135,6 +149,7 @@ class SessionService(
           sessionParameters.refreshToken = null
           saveSessionDetails(sessionParameters.createSessionDetails())
           sessionCookieProvider.expireCookie(sessionParameters.cookieValue, exchange)
+          logger.warn { "Session invalid; cleared tokens and expired cookie" }
         }
       }
 
@@ -152,27 +167,38 @@ class SessionService(
     accessToken: String,
   ): Boolean =
     telemetry.span("SessionService.reattachSessionFromBearer") {
-      val sessionId = jwtTokenProvider.sessionId(accessToken) ?: return@span false
+      val sessionId =
+        jwtTokenProvider.sessionId(accessToken) ?: run {
+          logger.debug { "Bearer session reattach skipped: token has no sid" }
+          return@span false
+        }
       val separator = sessionId.indexOf(':')
       if (separator <= 0 || separator >= sessionId.lastIndex) {
+        logger.debug { "Bearer session reattach skipped: sid is malformed" }
         return@span false
       }
       val sessionData =
         telemetry.span("SessionRedisRepository.find") {
           redisSessionRepository.find(sessionId).awaitSingleOrNull()
-        } ?: return@span false
+        } ?: run {
+          logger.debug { "Bearer session reattach skipped: session document not found" }
+          return@span false
+        }
       val sessionDetails =
         try {
           redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
-        } catch (_: Exception) {
+        } catch (exception: Exception) {
+          logger.warn(exception) { "Bearer session reattach skipped: session document could not be read" }
           return@span false
         }
       if (sessionDetails.accessToken != accessToken) {
+        logger.warn { "Bearer session reattach skipped: stored access token does not match" }
         return@span false
       }
 
       sessionCookieProvider.createCookie(sessionDetails, exchange)
       createSessionParametersFromDetails(sessionDetails).setSessionParameterAttribute(exchange)
+      logger.info { "Reattached session from bearer token" }
       true
     }
 
@@ -185,6 +211,7 @@ class SessionService(
     telemetry.spanBlocking("SessionService.expireCookie") {
       val cookieValue = getSessionParametersAttribute(exchange).cookieValue
       sessionCookieProvider.expireCookie(cookieValue, exchange)
+      logger.debug { "Expired session cookie" }
     }
   }
 
@@ -205,6 +232,10 @@ class SessionService(
                 Duration.between(ZonedDateTime.now().minusSeconds(10), it)
               },
           ).awaitSingle()
+      }
+      logger.debug {
+        "Saved session details authenticated=${sessionDetails.authenticated} " +
+          "accessTokenPresent=${sessionDetails.accessToken != null}"
       }
     }
   }

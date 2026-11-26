@@ -20,6 +20,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import reactor.core.publisher.Hooks
 import java.time.Duration
 
 @Configuration
@@ -70,6 +71,9 @@ class OpenTelemetryConfig {
             ).build(),
         ).build()
     OpenTelemetryAppender.install(sdk)
+    OtelContextAccessor.register()
+    Hooks.enableAutomaticContextPropagation()
+    OtelReactorPropagation.register()
     return sdk
   }
 
