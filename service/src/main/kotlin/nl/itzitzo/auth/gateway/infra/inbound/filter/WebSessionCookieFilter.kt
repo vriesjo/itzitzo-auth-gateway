@@ -31,7 +31,7 @@ class WebSessionCookieFilter(
       exchange.request.path
         .pathWithinApplication()
         .value()
-    if (path == "/gateway/session" || path == "/gateway/sign-up" || path == "/gateway/verify") {
+    if (path == "/gateway/session" || path == "/gateway/sign-up" || path == "/gateway/verify" || path == "/favicon.ico") {
       chain.filter(exchange)
       return
     }

@@ -8,6 +8,8 @@
     <logger name="ch.qos.logback.core.joran" level="WARN" />
     <logger name="nl.itzitzo" level="DEBUG" />
 
+    <appender name="otel" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender"/>
+
     <springProfile name="!local">
         <appender name="jsonAppender" class="ch.qos.logback.core.ConsoleAppender">
             <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
@@ -42,6 +44,7 @@
         <statusListener class="ch.qos.logback.core.status.NopStatusListener" />
         <root level="WARN">
             <appender-ref ref="jsonAppender" />
+            <appender-ref ref="otel" />
         </root>
     </springProfile>
 
@@ -49,6 +52,7 @@
         <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
         <root level="INFO">
             <appender-ref ref="CONSOLE" />
+            <appender-ref ref="otel" />
         </root>
     </springProfile>
 

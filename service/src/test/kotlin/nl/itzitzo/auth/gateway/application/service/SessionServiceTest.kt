@@ -7,9 +7,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.opentelemetry.api.OpenTelemetry
 import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.application.CookieSettings
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.AuthGatewayException.NotNullException
 import nl.itzitzo.auth.gateway.domain.application.SessionService
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
@@ -44,6 +46,7 @@ class SessionServiceTest {
       sessionTokenRotator = rotator,
       userRepository = users,
       jwtTokenProvider = jwt,
+      telemetry = OperationTelemetry(OpenTelemetry.noop()),
     )
 
   @Test

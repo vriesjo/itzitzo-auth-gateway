@@ -497,3 +497,58 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - CI runs `./gradlew ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. It does not run Gatling. Build, test, Trivy, and image jobs stay manual.
 - Kotlin compilation still succeeds after formatting.
 - The architecture build line and the README name `ktlintCheck` and `ktlintFormat` only after those tasks match this scenario.
+
+## Scenario 16: Export a controller call as OpenTelemetry signals
+
+### Gherkin
+
+**Given** the service exports OTLP to the local collector
+
+**And** the collector writes traces, metrics, and logs to `service/telemetry/my-telemetry-output.json`
+
+**And** Prometheus scrapes the collector on port 8889
+
+**And** the collector exports logs to Loki at `http://host.docker.internal:3100/otlp`
+
+**And** the collector exports traces to Tempo at `http://host.docker.internal:4418`
+
+**When** a client posts a login to `/gateway/login`
+
+**Then** the file contains a trace whose spans are `UserController.login`, `UserService.login`, and `UserJooqRepository.findUser`, nested in that order
+
+**And** the file contains `gateway.operation.duration` and `gateway.operation.count` for those operations
+
+**And** log events for that call carry the same trace id
+
+**And** those log events are sent to the Loki endpoint
+
+**And** that trace is sent to the Tempo endpoint
+
+**And** a refused Loki or Tempo export still leaves the file records in place
+
+**And** the spans do not contain the password, token, email, or session id
+
+### Technical analysis
+
+- The service builds one `OpenTelemetrySdk` and exports OTLP. There is no Java agent. Spring, JDBC, and Redis are not auto-instrumented.
+- Controller and service methods are suspending, except `UserController.logout` and `McpChatController.chat`. Suspend spans keep the parent with `Span.asContextElement()`. That function lives in the service because the OpenTelemetry Kotlin extension 1.68 is compiled for a newer Kotlin than 2.2. Blocking jOOQ spans use `makeCurrent()`.
+- `SessionRedisRepository` returns Reactor types. A span around the method return would close before Redis replies, so `SessionService` opens the repository span around `await`.
+- The collector image is `otel/opentelemetry-collector-contrib` because the file exporter and the Prometheus exporter are not in the core image. One file exporter serves the traces, metrics, and logs pipelines. The metrics pipeline also exports to Prometheus on `:8889`. `prometheus.yml` scrapes `otel-collector:8889` every 5 seconds. Gateway Prometheus stays on host `6060`.
+- The logs pipeline exports to the file and to `otlp_http/loki` at `http://host.docker.internal:3100/otlp`. The exporter appends `/v1/logs`, so the request path is `/otlp/v1/logs`. The traces pipeline exports to the file and to `otlp_http/tempo` at `http://host.docker.internal:4418`. The exporter appends `/v1/traces`. The `otel-collector` service maps `host.docker.internal` to `host-gateway`.
+- obseye's Prometheus scrape of `host.docker.internal:8889`, its Grafana datasources, and its Tempo service are outside this repository.
+- The test profile disables export. The span helper is covered with an in-memory exporter.
+
+### Acceptance criteria
+
+- `POST /gateway/login` writes a nested trace for `UserController.login`, `UserService.login`, and `UserJooqRepository.findUser` to `service/telemetry/my-telemetry-output.json` within the 5 second flush.
+- The same file contains the duration histogram and the call counter for those operations, and Prometheus can scrape `localhost:8889`.
+- Log events emitted during that call are in the file and carry the trace id. Console logging still works.
+- A failed operation marks its span as error and increments the counter with the error flag set.
+- Span and metric attributes do not include tokens, passwords, emails, or session ids.
+- `:service:test` does not open an OTLP connection. The helper test proves parentage, error status, and one histogram point without a collector.
+- The logs pipeline exporters are `file` and `otlp_http/loki` with endpoint `http://host.docker.internal:3100/otlp`.
+- The traces pipeline exporters are `file` and `otlp_http/tempo` with endpoint `http://host.docker.internal:4418`.
+- The metrics pipeline stays `file` and `prometheus` on `0.0.0.0:8889`.
+- The `otel-collector` service maps `host.docker.internal` to `host-gateway`.
+- With Loki listening on host port 3100, a login's log lines are accepted there, and the file still contains them.
+- While nothing listens on host port 4418, the file still contains the login trace and the collector retries the Tempo export.

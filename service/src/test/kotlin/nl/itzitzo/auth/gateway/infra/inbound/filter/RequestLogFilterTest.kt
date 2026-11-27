@@ -8,7 +8,8 @@ import io.kotest.matchers.string.shouldContain
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import nl.itzitzo.auth.gateway.adapter.inbound.filter.WebLogFilter
+import io.opentelemetry.api.OpenTelemetry
+import nl.itzitzo.auth.gateway.adapter.inbound.filter.RequestTelemetryFilter
 import org.junit.jupiter.api.Test
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpCookie
@@ -22,7 +23,7 @@ import reactor.core.publisher.Mono
 import java.net.InetSocketAddress
 
 class RequestLogFilterTest {
-  private val filter = WebLogFilter()
+  private val filter = RequestTelemetryFilter(OpenTelemetry.noop())
 
   @Test
   fun `logs the request and the response status after the chain finishes`() {
@@ -93,7 +94,7 @@ class RequestLogFilterTest {
   }
 
   private fun captureLogs(block: () -> Unit): List<ILoggingEvent> {
-    val logger = LoggerFactory.getLogger(WebLogFilter::class.java) as Logger
+    val logger = LoggerFactory.getLogger(RequestTelemetryFilter::class.java) as Logger
     val appender = ListAppender<ILoggingEvent>()
     appender.start()
     logger.addAppender(appender)

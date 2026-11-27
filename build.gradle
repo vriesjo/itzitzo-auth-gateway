@@ -46,6 +46,7 @@ project(":ui") {
     dependencies {
         implementation(project(":api"))
         implementation 'org.springframework.boot:spring-boot-starter-security'
+
         implementation 'com.vaadin:vaadin-spring-boot-starter'
         implementation 'com.vaadin:hilla-endpoint:24.10.9'
         implementation 'com.vaadin:hilla-engine-core:24.10.9'
@@ -54,7 +55,10 @@ project(":ui") {
         implementation 'org.jetbrains.kotlin:kotlin-reflect'
         implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8'
         implementation "org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.7.3"
+
         implementation 'com.fasterxml.jackson.module:jackson-module-kotlin'
+
+        implementation 'io.github.oshai:kotlin-logging-jvm:8.0.4'
         implementation 'net.java.dev.jna:jna:5.14.0'
 
         testImplementation 'junit:junit:4.13.2'
@@ -99,6 +103,7 @@ project(":service") {
             mavenBom "org.springframework.cloud:spring-cloud-dependencies:2024.0.1"
             mavenBom "org.springframework.session:spring-session-bom:2021.2.3"
             mavenBom "org.springframework.ai:spring-ai-bom:1.1.2"
+            mavenBom "io.opentelemetry:opentelemetry-bom:1.68.0"
         }
     }
 
@@ -116,7 +121,10 @@ project(":service") {
         implementation("org.springframework.boot:spring-boot-starter-data-jdbc") // TODO r2dbc for reactive
         implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
         implementation 'org.springframework.security:spring-security-crypto'
+
         implementation "org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.7.3"
+
+        implementation 'io.github.oshai:kotlin-logging-jvm:8.0.4'
 
         implementation("org.postgresql:postgresql:42.7.1")
 
@@ -126,6 +134,11 @@ project(":service") {
         implementation 'javax.xml.bind:jaxb-api:2.3.1'
 
         implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+        implementation "io.opentelemetry:opentelemetry-api"
+        implementation "io.opentelemetry:opentelemetry-sdk"
+        implementation "io.opentelemetry:opentelemetry-exporter-otlp"
+        implementation "io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.34.0-alpha"
+        testImplementation "io.opentelemetry:opentelemetry-sdk-testing"
 
         implementation "org.springdoc:springdoc-openapi-kotlin:1.6.14"
         implementation "org.springdoc:springdoc-openapi-webflux-ui:1.6.14"
@@ -231,6 +244,7 @@ project(":service") {
         useJUnitPlatform()
         // Docker Engine 29 rejects the API version pinned by Testcontainers 1.20.6.
         systemProperty "api.version", "1.44"
+        systemProperty "otel.sdk.disabled", "true"
     }
 
     sourceSets {

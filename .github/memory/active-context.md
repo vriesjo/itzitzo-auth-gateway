@@ -1,5 +1,28 @@
 # Active Context
 
+## Feature: Export controller call telemetry
+
+- Reference: [docs/specification.md](../../docs/specification.md#feature-export-controller-call-telemetry)
+- Scenario: [Scenario 16](../../docs/scenarios.md#scenario-16-export-a-controller-call-as-opentelemetry-signals)
+- Issue: [feature-export-controller-call-telemetry.md](issues/feature-export-controller-call-telemetry.md)
+- Plan: [.cursor/plans/export-to-obseye.plan.md](../../.cursor/plans/export-to-obseye.plan.md)
+- Status: Done
+
+### Steps worked on
+
+- Approved the plan for manual OpenTelemetry spans on the controller, service, and repository chain, a file-exporting collector, and Prometheus.
+- Wrote the feature issue, Scenario 16, and the specification entry.
+- Added a manual OpenTelemetry SDK, spans on the controller, service, jOOQ, and awaited Redis calls, a Logback OTLP appender, and the local collector and Prometheus Compose services.
+- The OpenTelemetry Kotlin extension 1.68 does not compile on Kotlin 2.2, so `Span.asContextElement()` is implemented in the service.
+- `:service:ktlintCheck` and `:service:test` passed. FR-01 through FR-07 are implemented.
+- Approved the plan to export collector logs to obseye Loki and traces to a Tempo endpoint. obseye itself is a later plan.
+- Extended the same feature, Scenario 16, and the specification with FR-08 and FR-09.
+- Added `otlp_http/loki` and `otlp_http/tempo` beside the file exporter, and `host.docker.internal` on the collector service. Collector `validate` and Compose config succeeded. The architecture telemetry bullet now names both exporters.
+
+### Next possible steps (suggestions)
+
+- With `make up` and obseye Loki on port 3100, post a login and confirm the log line arrives in Loki and the JSON file still has the trace. Tempo retries until the obseye plan publishes OTLP HTTP on host port 4418.
+
 ## Feature: Introduce ktlint static analysis
 
 - Reference: [docs/specification.md](../../docs/specification.md#feature-introduce-ktlint-static-analysis)

@@ -4,9 +4,11 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.opentelemetry.api.OpenTelemetry
 import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.SessionDetails
 import nl.itzitzo.auth.gateway.application.CookieSettings
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.application.SessionService
 import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
 import nl.itzitzo.auth.gateway.infra.inbound.SessionController
@@ -20,7 +22,13 @@ import java.time.ZonedDateTime
 class SessionControllerTest {
   private val sessionService = mockk<SessionService>()
   private val jwtTokenProvider = mockk<JwtTokenProvider>()
-  private val controller = SessionController(sessionService, CookieSettings(name = "cookie-session"), jwtTokenProvider)
+  private val controller =
+    SessionController(
+      sessionService,
+      CookieSettings(name = "cookie-session"),
+      jwtTokenProvider,
+      OperationTelemetry(OpenTelemetry.noop()),
+    )
 
   @Test
   fun `getPublicKey returns the PEM body`() {

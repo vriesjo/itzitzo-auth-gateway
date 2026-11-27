@@ -12,8 +12,10 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import io.opentelemetry.api.OpenTelemetry
 import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.SessionDetails
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.application.SessionService
 import nl.itzitzo.auth.gateway.domain.application.UserService
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
@@ -47,7 +49,7 @@ class UserServiceTest {
     userRepository = mockk()
     sessionService = mockk()
     jwtTokenProvider = mockk()
-    userService = UserService(userRepository, sessionService, jwtTokenProvider)
+    userService = UserService(userRepository, sessionService, jwtTokenProvider, OperationTelemetry(OpenTelemetry.noop()))
   }
 
   @AfterEach

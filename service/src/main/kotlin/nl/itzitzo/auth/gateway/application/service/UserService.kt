@@ -2,6 +2,7 @@ package nl.itzitzo.auth.gateway.domain.application
 
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.model.EmailUserQuery
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.getSessionParametersAttribute
@@ -29,142 +30,158 @@ class UserService(
   private val userRepository: UserRepository,
   private val sessionService: SessionService,
   private val jwtTokenProvider: JwtTokenProvider,
+  private val telemetry: OperationTelemetry,
 ) {
   suspend fun login(
     email: String,
     password: String,
     sessionParameters: SessionParameters,
-  ): UserLoginResult {
-    val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return UserLoginResult.UserNotFound
+  ): UserLoginResult =
+    telemetry.span("UserService.login") {
+      val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return@span UserLoginResult.UserNotFound
 
-    if (!checkPassword(password, userByEmail.password)) {
-      return UserLoginResult.UserPasswordInvalid
-    }
+      if (!checkPassword(password, userByEmail.password)) {
+        return@span UserLoginResult.UserPasswordInvalid
+      }
 
-    if (userByEmail.verified == false) {
-      return UserLoginResult.UserNotVerified
-    }
+      if (userByEmail.verified == false) {
+        return@span UserLoginResult.UserNotVerified
+      }
 
-    return if (sessionParameters.accessToken == null) {
-      val sessionId = "${sessionParameters.cookieName}:${sessionParameters.cookieValue}"
-      val accessToken =
-        jwtTokenProvider.createToken(
-          userByEmail.username,
-          mapOf("auth" to "ROLE_USER"),
-          JwtTokenProvider.TokenType.ACCESS,
-          sessionId,
+      if (sessionParameters.accessToken == null) {
+        val sessionId = "${sessionParameters.cookieName}:${sessionParameters.cookieValue}"
+        val accessToken =
+          jwtTokenProvider.createToken(
+            userByEmail.username,
+            mapOf("auth" to "ROLE_USER"),
+            JwtTokenProvider.TokenType.ACCESS,
+            sessionId,
+          )
+        val refreshToken =
+          jwtTokenProvider.createToken(
+            userByEmail.username,
+            mapOf("auth" to "ROLE_USER"),
+            JwtTokenProvider.TokenType.REFRESH,
+          )
+
+        val authentication =
+          UserAuthentication(
+            userId = userByEmail.id,
+            accessToken = accessToken,
+            email = email,
+            refreshToken = refreshToken,
+          )
+
+        sessionParameters.refreshSession(
+          authentication.userId,
+          authentication.accessToken,
+          authentication.refreshToken,
         )
-      val refreshToken =
-        jwtTokenProvider.createToken(
-          userByEmail.username,
-          mapOf("auth" to "ROLE_USER"),
-          JwtTokenProvider.TokenType.REFRESH,
+        sessionService.saveSessionDetails(sessionParameters.createSessionDetails())
+
+        UserLoginResult.UserLoginSuccess(authentication)
+      } else {
+        // If the session already has an access token, we can assume the user is already authenticated
+        // and we just need to update the session with the new user information
+        UserLoginResult.UserLoginSuccess(
+          UserAuthentication(
+            userId = userByEmail.id,
+            accessToken =
+              sessionParameters.accessToken
+                ?: error("Access token not found in session parameters, but should be present at this point"),
+            email = email,
+            refreshToken =
+              sessionParameters.refreshToken
+                ?: error("Refresh token not found in session parameters, but should be present if access token is present"),
+          ),
         )
-
-      val authentication =
-        UserAuthentication(
-          userId = userByEmail.id,
-          accessToken = accessToken,
-          email = email,
-          refreshToken = refreshToken,
-        )
-
-      sessionParameters.refreshSession(
-        authentication.userId,
-        authentication.accessToken,
-        authentication.refreshToken,
-      )
-      sessionService.saveSessionDetails(sessionParameters.createSessionDetails())
-
-      UserLoginResult.UserLoginSuccess(authentication)
-    } else {
-      // If the session already has an access token, we can assume the user is already authenticated
-      // and we just need to update the session with the new user information
-      UserLoginResult.UserLoginSuccess(
-        UserAuthentication(
-          userId = userByEmail.id,
-          accessToken =
-            sessionParameters.accessToken
-              ?: error("Access token not found in session parameters, but should be present at this point"),
-          email = email,
-          refreshToken =
-            sessionParameters.refreshToken
-              ?: error("Refresh token not found in session parameters, but should be present if access token is present"),
-        ),
-      )
+      }
     }
-  }
 
   suspend fun signup(
     email: String,
     password: String,
   ): UserSignupResult =
-    try {
-      val userId = userRepository.createUser(email, password)
-      UserSignupResult.UserUnverifiedSignupSuccess(UserAuthentication(userId = userId, email = email))
-    } catch (_: Exception) {
-      UserSignupResult.UserUnVerifiedSignupFailed
+    telemetry.span("UserService.signup") {
+      try {
+        val userId = userRepository.createUser(email, password)
+        UserSignupResult.UserUnverifiedSignupSuccess(UserAuthentication(userId = userId, email = email))
+      } catch (_: Exception) {
+        UserSignupResult.UserUnVerifiedSignupFailed
+      }
     }
 
   suspend fun verify(
     email: String,
     password: String,
-  ): UserVerifyResult {
-    val user = userRepository.findUser(EmailUserQuery(email)) ?: return UserVerifyResult.UserVerifyFailed
-    if (user.verified == true) {
-      return UserVerifyResult.UserAlreadyVerified
-    }
+  ): UserVerifyResult =
+    telemetry.span("UserService.verify") {
+      val user = userRepository.findUser(EmailUserQuery(email)) ?: return@span UserVerifyResult.UserVerifyFailed
+      if (user.verified == true) {
+        return@span UserVerifyResult.UserAlreadyVerified
+      }
 
-    if (!checkPassword(password, user.password)) {
-      return UserVerifyResult.UserVerifyFailed
-    }
+      if (!checkPassword(password, user.password)) {
+        return@span UserVerifyResult.UserVerifyFailed
+      }
 
-    return try {
-      if (userRepository.verifyUser(email)) {
-        UserVerifyResult.UserVerifySuccess
-      } else {
+      try {
+        if (userRepository.verifyUser(email)) {
+          UserVerifyResult.UserVerifySuccess
+        } else {
+          UserVerifyResult.UserVerifyFailed
+        }
+      } catch (_: Exception) {
         UserVerifyResult.UserVerifyFailed
       }
-    } catch (_: Exception) {
-      UserVerifyResult.UserVerifyFailed
     }
-  }
 
   fun logout(exchange: ServerWebExchange): UserLogoutResult =
-    getSessionParametersAttribute(exchange).accessToken?.let { token ->
-      if (jwtTokenProvider.validateToken(token)) {
-        UserLogoutResult.UserLogoutFailed
-      } else {
-        sessionService.expireCookie(exchange)
-        UserLogoutResult.UserLogoutSuccess
+    telemetry.spanBlocking("UserService.logout") {
+      getSessionParametersAttribute(exchange).accessToken?.let { token ->
+        if (jwtTokenProvider.validateToken(token)) {
+          UserLogoutResult.UserLogoutFailed
+        } else {
+          sessionService.expireCookie(exchange)
+          UserLogoutResult.UserLogoutSuccess
+        }
       }
+        ?: UserLogoutResult.UserLogoutFailed
     }
-      ?: UserLogoutResult.UserLogoutFailed
 
   suspend fun delete(sessionParameters: SessionParameters) {
-    sessionParameters.userId
-      ?.let { id ->
-        userRepository.deleteUser(id)
-        // also remove token from store or blacklist it
-        UserDeleteResult.UserDeleteFailed
-      }
-      ?: UserDeleteResult.UserDeleteSuccess
+    telemetry.span("UserService.delete") {
+      sessionParameters.userId
+        ?.let { id ->
+          userRepository.deleteUser(id)
+          // also remove token from store or blacklist it
+          UserDeleteResult.UserDeleteFailed
+        }
+        ?: UserDeleteResult.UserDeleteSuccess
+    }
   }
 
   suspend fun findUsersByQuery(query: UserQuery): List<UserResponse> =
-    userRepository.findUsersByQuery(query).map { user ->
-      UserResponse(
-        userId = user.id,
-        email = user.email,
-        verified = user.verified ?: false,
-      )
+    telemetry.span("UserService.findUsersByQuery") {
+      userRepository.findUsersByQuery(query).map { user ->
+        UserResponse(
+          userId = user.id,
+          email = user.email,
+          verified = user.verified ?: false,
+        )
+      }
     }
 
-  suspend fun count(query: UserQuery): Int = userRepository.count(query)
+  suspend fun count(query: UserQuery): Int =
+    telemetry.span("UserService.count") {
+      userRepository.count(query)
+    }
 
   suspend fun getUserSummary(): UserSummaryResponse =
-    UserSummaryResponse(
-      activeUsers = userRepository.count(VerifiedUserQuery(true)),
-      expiredSignups = userRepository.count(VerifiedUserQuery(false)),
-    )
+    telemetry.span("UserService.getUserSummary") {
+      UserSummaryResponse(
+        activeUsers = userRepository.count(VerifiedUserQuery(true)),
+        expiredSignups = userRepository.count(VerifiedUserQuery(false)),
+      )
+    }
 }

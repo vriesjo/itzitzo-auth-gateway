@@ -4,8 +4,10 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.opentelemetry.api.OpenTelemetry
 import nl.itzitzo.auth.gateway.adapter.inbound.api.McpChatController
 import nl.itzitzo.auth.gateway.adapter.inbound.api.McpChatRequest
+import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import org.junit.jupiter.api.Test
 import org.springframework.ai.chat.client.ChatClient
@@ -16,7 +18,7 @@ import java.time.ZonedDateTime
 
 class McpChatControllerTest {
   private val chatClient = mockk<ChatClient>(relaxed = true)
-  private val controller = McpChatController(chatClient)
+  private val controller = McpChatController(chatClient, OperationTelemetry(OpenTelemetry.noop()))
 
   @Test
   fun `returns 401 when the session has no access token`() {

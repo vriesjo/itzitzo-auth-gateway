@@ -15,7 +15,7 @@ test:
 	./gradlew test --no-daemon
 
 up:
-	$(COMPOSE) up -d --wait postgres redis
+	$(COMPOSE) up -d --wait postgres redis otel-collector prometheus
 
 down:
 	$(COMPOSE) down
