@@ -5,8 +5,8 @@ import nl.itzitzo.auth.gateway.ErrorResponse
 import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
-import nl.itzitzo.auth.gateway.VerifyResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
+import nl.itzitzo.auth.gateway.VerifyResponse
 import nl.itzitzo.auth.gateway.config.UserClientProperties
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.stereotype.Component
