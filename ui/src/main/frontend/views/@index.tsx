@@ -4,6 +4,7 @@ import type {ViewConfig} from "@vaadin/hilla-file-router/types.js";
 
 export const config: ViewConfig = {
     title: 'Dashboard',
+    loginRequired: false,
     menu: {
         order: 1,  // Show first in navigation
         icon: 'dashboard'  // Optional: add an icon

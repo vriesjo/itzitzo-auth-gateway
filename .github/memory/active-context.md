@@ -1,5 +1,25 @@
 # Active Context
 
+## Feature: Align the Hilla UI with the browser flows
+
+- Reference: [docs/specification.md](../../docs/specification.md#feature-align-the-hilla-ui-with-the-browser-flows)
+- Scenario: [Scenario 11](../../docs/scenarios.md#scenario-11-hilla-user-screens)
+- Issue: [feature-align-hilla-browser-flows.md](issues/feature-align-hilla-browser-flows.md)
+- Plan: [.cursor/plans/align-hilla-browser-flows.plan.md](../../.cursor/plans/align-hilla-browser-flows.plan.md)
+- Status: In-progress
+
+### Steps worked on
+
+- Compared the Hilla screens with Scenarios 1, 2, 3, 4, and 11. Signup and verify reach the gateway. Login sends a plain password and drops `cookie-session` on the server-side client. Logout has no screen.
+- Approved the plan to make the UI a browser client of the existing gateway contracts.
+- Wrote the feature issue, updated Scenario 11, and added the specification entry.
+- Implemented Base64 login, cookie forwarding, signup and verify navigation, layout logout, and the public route permit. Removed the unused Flow route `/sign-up`.
+- `:ui:ktlintCheck` and `:ui:test` cover the adapter contract.
+
+### Next possible steps (suggestions)
+
+- With the UI and gateway running, sign up, follow verify inside the SPA, log in, and log out. Confirm the browser stored `cookie-session` for the UI host.
+
 ## Feature: Separate browser sessions from machine tokens
 
 - Reference: [docs/specification.md](../../docs/specification.md#feature-separate-browser-sessions-from-machine-tokens)

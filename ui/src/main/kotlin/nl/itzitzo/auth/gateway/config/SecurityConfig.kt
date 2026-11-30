@@ -14,6 +14,11 @@ class SecurityConfig : VaadinWebSecurity() {
     http.authorizeHttpRequests { auth ->
       auth
         .requestMatchers(
+          AntPathRequestMatcher("/"),
+          AntPathRequestMatcher("/UserSignup"),
+          AntPathRequestMatcher("/UserLogin"),
+          AntPathRequestMatcher("/UserVerify"),
+          AntPathRequestMatcher("/connect/**"),
           AntPathRequestMatcher("/VAADIN/**"),
           AntPathRequestMatcher("/vaadinServlet/**"),
           AntPathRequestMatcher("/dev-login"),
@@ -24,7 +29,7 @@ class SecurityConfig : VaadinWebSecurity() {
     super.configure(http)
 
     // 3. UI CONFIGURATION LAST
-    setLoginView(http, "/login")
+    setLoginView(http, "/UserLogin")
   }
 
 //  override fun configure(http: HttpSecurity) {

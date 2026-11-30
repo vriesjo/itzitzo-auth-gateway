@@ -6,9 +6,11 @@ import UserSignupRecordModel from '../generated/nl/itzitzo/auth/gateway/UserSign
 import UserSignupRecord from '../generated/nl/itzitzo/auth/gateway/UserSignupRecord';
 import {UserEndpoint} from "../generated/endpoints";
 import {useState} from "react";
+import {useNavigate} from "react-router";
 
 export const config: ViewConfig = {
     title: 'User signup',
+    loginRequired: false,
 };
 
 interface UserSignupProps {
@@ -16,38 +18,50 @@ interface UserSignupProps {
     onSubmit?: (user: UserSignupRecord) => Promise<void>;
 }
 
-export default function UserSignup({user, onSubmit}: UserSignupProps) {
+function tokenFromRedirect(redirectUrl: string | null | undefined): string | null {
+    if (!redirectUrl) {
+        return null;
+    }
+    const queryIndex = redirectUrl.indexOf("?");
+    const query = queryIndex >= 0 ? redirectUrl.substring(queryIndex + 1) : "";
+    return new URLSearchParams(query).get("token");
+}
+
+export default function UserSignup({onSubmit}: UserSignupProps) {
+    const navigate = useNavigate();
     const [done, setDone] = useState(false);
-    const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
 
     const {field, model, submit} = useForm(UserSignupRecordModel, {
         onSubmit: async (values) => {
-                // Use the prop onSubmit if it exists, otherwise use internal call
+            try {
                 if (onSubmit) {
                     await onSubmit(values);
-                } else {
-                    const response = await UserEndpoint.signup(values);
-                    setRedirectUrl(response?.redirectUrl ?? null);
+                    setDone(true);
+                    Notification.show("Signup successful!", { theme: "success" });
+                    return;
                 }
-                setDone(true);
+                const response = await UserEndpoint.signup(values);
+                const token = tokenFromRedirect(response?.redirectUrl);
+                if (!token) {
+                    Notification.show("Signup failed: no verification token", { theme: "error" });
+                    return;
+                }
                 Notification.show("Signup successful!", { theme: "success" });
+                navigate(`/UserVerify?token=${encodeURIComponent(token)}`);
+            } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                Notification.show("Signup failed: " + message, { theme: "error" });
+            }
         },
     });
 
     return (
-        /* Use a div instead of a form to avoid browser default submit behavior */
-        // Use Tailwind spacing and a responsive left padding to avoid overlapping the AppLayout drawer
-        // add top margin so content is not hidden behind AppLayout navbar/drawer
         <div className="flex flex-col gap-4">
             { done && <h1 className="text-2xl text-gray-800">Thank you for signing up!</h1> }
-            { redirectUrl && <p className="text-sm text-gray-600">Verify your account: {redirectUrl}</p> }
 
             <header>
-                {/* Use Tailwind utilities for size and color so text is visible against the background */}
                 <p className="text-lg text-gray-700 mt-1">It will only take a minute to create your account.</p>
             </header>
-
-            {/*<p className="text-lg text-gray-700 mt-1">It will sds only take a minute to create your account.</p>*/}
 
             <TextField
                 label="Email"
@@ -62,7 +76,6 @@ export default function UserSignup({user, onSubmit}: UserSignupProps) {
                 className="max-w-screen-md lumo-border-primary"
                 {...field(model.password)}
             />
-            {/*</div>*/}
 
             <Button
                 theme="primary"

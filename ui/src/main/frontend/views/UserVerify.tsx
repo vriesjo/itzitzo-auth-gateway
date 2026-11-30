@@ -1,26 +1,30 @@
 import type {ViewConfig} from '@vaadin/hilla-file-router/types.js';
 import {TextField, Notification, Button } from '@vaadin/react-components';
 import {UserEndpoint} from "../generated/endpoints";
-import {useState} from "react";
+import {useEffect, useState} from "react";
+import {useNavigate, useSearchParams} from "react-router";
 
 export const config: ViewConfig = {
     title: 'User verify',
+    loginRequired: false,
 };
 
+const startedTokens = new Set<string>();
+
 export default function UserVerify() {
-    const [token, setToken] = useState("");
-    const [done, setDone] = useState(false);
-    const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
+    const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const [token, setToken] = useState(params.get("token") ?? "");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const submit = async () => {
+    const submitToken = async (rawToken: string) => {
         setIsSubmitting(true);
         try {
-            const response = await UserEndpoint.verify(token);
-            setRedirectUrl(response?.redirectUrl ?? "/gateway/login");
-            setDone(true);
+            await UserEndpoint.verify(rawToken);
             Notification.show("Verify successful!", { theme: "success" });
+            navigate("/UserLogin");
         } catch (error) {
+            startedTokens.delete(rawToken);
             const message = error instanceof Error ? error.message : String(error);
             Notification.show("Verify failed: " + message, { theme: "error" });
         } finally {
@@ -28,11 +32,18 @@ export default function UserVerify() {
         }
     };
 
+    useEffect(() => {
+        const queryToken = params.get("token");
+        if (!queryToken || startedTokens.has(queryToken)) {
+            return;
+        }
+        startedTokens.add(queryToken);
+        setToken(queryToken);
+        void submitToken(queryToken);
+    }, [params]);
+
     return (
         <div className="flex flex-col gap-4">
-            { done && <h1 className="text-2xl text-gray-800">Account verified.</h1> }
-            { redirectUrl && <p className="text-sm text-gray-600">Continue at {redirectUrl}</p> }
-
             <header>
                 <p className="text-lg text-gray-700 mt-1">Paste the token from the signup link.</p>
             </header>
@@ -47,8 +58,8 @@ export default function UserVerify() {
 
             <Button
                 theme="primary"
-                onClick={submit}
-                disabled={isSubmitting}
+                onClick={() => void submitToken(token)}
+                disabled={isSubmitting || token.length === 0}
                 className="w-s lumo-border-primary"
             >{isSubmitting ? "Verifying..." : "Verify"}
             </Button>
