@@ -20,6 +20,7 @@
 
 # Environment files
 .env
+.local.env.auth.gateway
 application-local.yaml
 application-dev.yaml
 application-prod.yaml
@@ -27,3 +28,6 @@ secrets/
 **/application-local.properties
 **/application-dev.properties
 **/application-prod.properties
+
+# Local JWT signing key. The public key may stay tracked.
+infra/keys/private_key.pem
