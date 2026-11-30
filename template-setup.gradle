@@ -71,7 +71,7 @@ project(":ui") {
         def args = []
         args.add("-Xdebug")
         args.add("-Dserver.port=${project.findProperty("serverPort") ?: "7070"}")
-        args.add("-Xrunjdwp:transport=dt_socket,server=y,suspend=n,address=${project.rootProject.gradle.startParameter.systemPropertiesArgs['debugPort'] ?: 5005}")
+        args.add("-Xrunjdwp:transport=dt_socket,server=y,suspend=n,address=${project.rootProject.gradle.startParameter.systemPropertiesArgs['debugPort'] ?: 5006}")
         if (project.rootProject.gradle.startParameter.systemPropertiesArgs['profiles']) {
             args.add("-Dspring.profiles.active=${project.rootProject.gradle.startParameter.systemPropertiesArgs['profiles']}")
         }

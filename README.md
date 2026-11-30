@@ -1,198 +1,123 @@
-# Background (inspired by https://jwt.io/):
+# Itzitzo Auth Gateway
 
-A JSON Web Token (JWT) is a compact, URL-safe means of representing claims to be transferred between two parties. 
-JWTs are often used for authentication and authorization in web applications.
+Kotlin and Spring Boot gateway for account signup, email verification, login, and session-backed RS256 tokens. The Hilla UI calls the gateway over HTTP. PostgreSQL stores accounts. Redis stores the session document. The browser receives an HttpOnly session cookie.
 
-A JWT is a string composed of three parts, separated by dots (.). These parts are the header, the payload, and the signature.
+## Stack
 
-1. **Header:** The header is a JSON object that specifies the token's type (which is always JWT) and the signing algorithm used (such as HMAC SHA256 or RSA). 
-   This JSON object is then Base64Url encoded to form the first part of the JWT.
+- Kotlin 2.2 on Java 21, Spring Boot 3.4, Spring WebFlux, and Spring Cloud Gateway
+- Vaadin 24 with Hilla and React in the `ui` module
+- PostgreSQL through JDBC. jOOQ is the default `UserRepository`; Hibernate is selectable with `USER_REPOSITORY_TYPE=hibernate`
+- Redis for session documents
+- RSA JWTs signed with RS256
+- Gradle Wrapper modules: `api`, `service`, `ui`, and `performance`
+- JUnit 5, MockK, Testcontainers, and Gatling
 
-2. **Payload:** The payload is another JSON object that contains the claims. Claims are statements about an entity (typically, the user) and additional data.
-   - Registered claims: Pre-defined claims that are not mandatory but are recommended (e.g., iss for issuer, exp for expiration time).
-   - Public claims: These are custom claims defined by those using JWTs.
-   - Private claims: Custom claims created to share information between parties that agree on using them.
-   The payload is also Base64Url encoded to form the second part of the JWT.
+The service listens on port `8080`. The UI listens on port `7070` and calls `http://localhost:8080` by default. A host-matched request can be forwarded to a configured downstream service. [docs/architecture.md](docs/architecture.md) describes that path.
 
-3. **Signature:** To create the signature, you take the encoded header, the encoded payload, a secret key, and the algorithm specified in the header. 
-   You then sign this combination. This signature is used to verify that the sender of the JWT is who they say they are and to ensure the message wasn't tampered with.
+## Requirements and configuration
 
-### Example JWT
+- JDK 21
+- Docker, for PostgreSQL and Redis
+- The Gradle wrapper in this repository
 
-A typical JWT looks something like this:
+`./run-service.sh` loads [`.local.env.auth.gateway`](.local.env.auth.gateway) when that file is present and exports its assignments. Quote values that contain spaces or `*`. The script then sets `SPRING_PROFILES_ACTIVE` from `SPRING_PROFILE` when Spring's variable is unset, which selects `local,dev` from the checked-in file.
 
-```
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30
-```
+| Variable | Default | Used by | Purpose |
+| --- | --- | --- | --- |
+| `DB_URL` | `jdbc:postgresql://localhost:5434/authgateway` | Service | PostgreSQL JDBC URL |
+| `DB_USERNAME` | `authgateway` | Service | Database user |
+| `DB_PASSWORD` | `authgateway` | Service | Database password |
+| `REDIS_HOST` | `localhost` | Service | Redis host |
+| `REDIS_PORT` | `6380` | Service | Redis port on the host |
+| `JWT_PRIVATE_KEY_BASE64` | empty | Service | Base64 PKCS#8 private key used to sign tokens |
+| `JWT_PUBLIC_KEY_BASE64` | empty | Service | Base64 X.509 public key |
+| `CORS_ALLOWED_ORIGINS` | none | Service | Allowed CORS origins. Required by `application.yaml` |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | none | Service | Allowed CORS origin patterns. Required by `application.yaml` |
+| `SERVER_PORT` | `8080` | Service | Gateway HTTP port |
+| `SPRING_PROFILE` | `local,dev` in the env file | `run-service.sh` | Copied to `SPRING_PROFILES_ACTIVE` when that variable is unset |
+| `USER_SERVICE_URL` | `http://localhost:8080` | UI | Gateway base URL |
+| `ADMIN_USERNAME` | `admin` | UI | Vaadin security username |
+| `ADMIN_PASSWORD` | `password123` | UI | Vaadin security password |
+| `USER_REPOSITORY_TYPE` | `jooq` | Service | `jooq` or `hibernate` |
 
-Using a secret-key: `a-string-secret-at-least-256-bits-long`
+`make run-ui` does not read the env file. Export `USER_SERVICE_URL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` first when you need values other than the defaults.
 
-**Decoded header:**
-```json
-{
-  "alg": "HS256",
-  "typ": "JWT"
-}
-```
+## Run
 
-**Decoded payload:**
-```json
-{
-  "sub": "1234567890",
-  "name": "John Doe",
-  "admin": true,
-  "iat": 1516239022
-}
-```
-
-### When to Use JWT
-
-JWTs are commonly used in a stateless authentication model. 
-When a user logs in, the server creates a JWT, signs it, and sends it back to the client (e.g., a web browser or mobile app). 
-The client then stores this token (e.g., in localStorage or a cookie) and includes it in the header of subsequent requests to the server.
-
-The server can then use the signature to verify the token's authenticity without having to query a database every time. 
-This makes JWTs ideal for stateless microservices and APIs, as any service can validate a JWT as long as it has access to the secret key.
-
-### Stateless Session Management
-
-In a stateless session management system, the server does not store any session information about the user.
-
-#### User Login
-
-A `/login` request is sent with credentials (username/password) to your server.
-
-#### Server Authentication
-
-- The server checks credentials.
-- If valid, the server creates a JWT access token.
-- A unique cookie is added with `httpOnly`, `secure`, `sameSite` set to prevent XSS and CSRF. 
-- Session data is stored including a CSRF token (not the access token).
-
-#### Subsequent Requests
-
-Future requests include this cookie, allowing the server to identify the session and check the CSRF token. 
-CSRF token needs to be sent as a separate header in the request. This way, the server can verify that the request is 
-coming from the same session identified by the secure cookie.
-
-## 🛠️ Development
-
-Kotlin style:
+Start PostgreSQL, Redis, the OpenTelemetry collector, and Prometheus:
 
 ```bash
+make up
+```
+
+PostgreSQL is published on `localhost:5434`. Redis is published on `localhost:6380`. Prometheus is published on `localhost:6060`.
+
+Start the gateway, then the UI:
+
+```bash
+make run-service
+make run-ui
+```
+
+Open the UI at [http://localhost:7070](http://localhost:7070). The gateway is at [http://localhost:8080](http://localhost:8080).
+
+`make run-service` also opens a debugger on port `5005`. `make run-ui` opens a debugger on port `5006`, so both processes can run together. Pass `-DdebugPort=<port>` to either Gradle `bootRun` to choose another port.
+
+Other Make targets:
+
+```bash
+make up-postgres
+make up-redis
+make redis-cli
+make down
+make test
+make build
+```
+
+`./run_bootjar.sh` builds the service jar and starts it with the same env file.
+
+## UI
+
+The drawer is titled **API Gateway**. It opens Dashboard, User login, User signup, and User verify.
+
+The dashboard reads `GET /gateway/user/summary` and `GET /gateway/users`. **Active users** is the verified-account count. **Unverified signups** is the unverified-account count. Recent activity lists each returned account as verified or unverified.
+
+![API Gateway dashboard with active users, unverified signups, and recent activity](docs/ui_snapshot.png)
+
+User login stores the CSRF token returned by the gateway. After that token is present, the drawer shows **Log out**. Signup creates an unverified account and sends the browser to User verify with the token from the signup response. User verify accepts that token from the query string or from the form.
+
+## Gateway API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/gateway/login` | Check email and password, then store a session and tokens |
+| `POST` | `/gateway/sign-up` | Create an unverified account and a verify token |
+| `GET` | `/gateway/verify` | Consume a verify token and mark the account verified |
+| `POST` | `/gateway/logout` | Delete the Redis session and expire the cookie |
+| `POST` | `/gateway/token` | Issue an access token without a browser session |
+| `POST` | `/gateway/user` | Delete the user on the current session |
+| `GET` | `/gateway/users` | List accounts by the `isVerified` query flag |
+| `GET` | `/gateway/user/summary` | Return verified and unverified counts |
+| `GET` | `/gateway/session` | Read the current session |
+| `GET` | `/gateway/session/public-key` | Return the PEM public key |
+| `GET` | `/gateway/session/verify` | Accept or reject an `Authorization: Bearer` token |
+
+Login and token requests send the password as Base64. Signup sends the password as entered. The supported flows are in [docs/scenarios.md](docs/scenarios.md).
+
+## Tests
+
+```bash
+./gradlew test
 ./gradlew ktlintCheck
 ./gradlew ktlintFormat
 ```
 
-## Local Development Setup
+Gatling signup, verify, and login simulations live in `performance/`. See [performance/README.md](performance/README.md).
 
-## Running Locally
+## Further reading
 
-The application is configured with sensible defaults that allow it to run locally without any environment variables:
-
-First the required services using Docker Compose:
-
-```bash
-# Start PostgreSQL database
-docker compose up postgres
-```
-
-## 📝 License
-
-This project is licensed under the terms specified in the repository.
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-# Start Redis for session persistence (optional)
-docker compose up redis
-
-# Start both PostgreSQL and Redis
-docker compose up postgres redis
-```
-
-### Using Environment Variables
-
-For local development with custom configuration:
-
-1. **Copy the `.local.env.auth.gateway` environment file:**
-   ```bash
-   cp .local.env.auth.gateway .env
-   ```
-
-2. **Edit `.env` with your local values:**
-   ```bash
-   # Edit with your preferred editor
-   vi .env
-   ```
-
-3. **Export environment variables:**
-   ```bash
-   # On Linux/Mac
-   export $(cat .env | xargs)
-   ```
-
-4. **Run the application:**
-   ```bash
-   ./gradlew :service:bootRun
-   ./gradlew :ui:bootRun
-   ```
-
-### Using Spring Profiles
-
-You can create profile-specific configuration files:
-
-```bash
-# service/src/main/resources/application-dev.yaml
-# ui/src/main/resources/application-dev.properties
-```
-
-Run with profile:
-```bash
-SPRING_PROFILES_ACTIVE=dev ./gradlew :service:bootRun
-```
-
-**Note:** Profile-specific files are gitignored to prevent committing sensitive data.
-
----
-
-## Environment Variables
-
-### Required Environment Variables
-
-| Variable | Description | Default Value | Service |
-|----------|-------------|---------------|---------|
-| `DB_URL` | PostgreSQL database JDBC URL | `jdbc:postgresql://localhost:5434/authgateway` | Service |
-| `DB_USERNAME` | Database username | `authgateway` | Service |
-| `DB_PASSWORD` | Database password | `authgateway` | Service |
-| `JWT_SECRET_KEY` | Base64-encoded JWT signing key | See `.env.example` | Service |
-| `ADMIN_USERNAME` | UI admin username | `admin` | UI |
-| `ADMIN_PASSWORD` | UI admin password | `password123` | UI |
-| `USER_SERVICE_URL` | Backend service URL | `http://localhost:8081` | UI |
-
-### Optional Environment Variables
-
-| Variable | Description | Default Value | Service |
-|----------|-------------|---------------|---------|
-| `CORS_ALLOWED_ORIGINS` | Comma-separated list of allowed CORS origins | `http://localhost:7070` | Service |
-| `CORS_ALLOWED_ORIGIN_PATTERNS` | Comma-separated list of allowed CORS origin patterns | `http://localhost:*` | Service |
-| `SERVER_PORT` | Server port | `8080` (Service), `7070` (UI) | Both |
-| `SPRING_PROFILES_ACTIVE` | Active Spring profiles | `local` | Both |
-
-```bash
-# Service (Gateway)
-./gradlew :service:bootRun
-
-# UI (Frontend)
-./gradlew :ui:bootRun
-```
-
-How to get into the redis container:
-
-```bash
-  docker exec -it 26be7a4999a2_itzitzo_redis redis-cli
-```
-
-
-
+- [Architecture](docs/architecture.md)
+- [Scenarios](docs/scenarios.md)
+- [Specifications](docs/specification.md)
+- [UI module](ui/README.md)
+- [Kubernetes notes](infra/k8s/README.md)
