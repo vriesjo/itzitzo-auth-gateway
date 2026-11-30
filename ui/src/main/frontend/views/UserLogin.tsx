@@ -27,6 +27,7 @@ export default function UserLogin({user, onSubmit}: UserLoginProps) {
             } else {
                 UserEndpoint.login(values)
                     .then(response => {
+                        setLoginResponse(response ?? null);
                         setDone(true);
                         Notification.show("Login successful!", { theme: "success" });
                     })
@@ -64,8 +65,8 @@ export default function UserLogin({user, onSubmit}: UserLoginProps) {
             >Log In
             </Button>
 
-            {loginResponse && (
-                <p className="text-sm text-gray-600">Response: {JSON.stringify(loginResponse)}</p>
+            {loginResponse?.csrfToken && (
+                <p className="text-sm text-gray-600">CSRF token: {loginResponse.csrfToken}</p>
             )}
 
         </div>

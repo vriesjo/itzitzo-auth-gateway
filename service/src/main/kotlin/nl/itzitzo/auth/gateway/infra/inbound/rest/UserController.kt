@@ -3,8 +3,10 @@ package nl.itzitzo.auth.gateway.infra.inbound
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupResponse
+import nl.itzitzo.auth.gateway.TokenResponse
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
+import nl.itzitzo.auth.gateway.VerifyResponse
 import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.application.UserService
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.getSessionParametersAttribute
@@ -56,42 +58,54 @@ class UserController(
     exchange: ServerWebExchange,
   ): ResponseEntity<LoginResponse> =
     telemetry.span("UserController.login") {
-      val sessionParameters = getSessionParametersAttribute(exchange)
-
-      val result = userService.login(authRequest.email, decodeBase64(authRequest.password), sessionParameters)
-      val status = if (result is UserLoginResult.UserLoginSuccess) 200 else 401
+      val result = userService.login(authRequest.email, decodeBase64(authRequest.password), exchange)
       when (result) {
         is UserLoginResult.UserLoginSuccess -> {
-          sessionParameters.refreshSession(
-            result.authentication.userId,
-            result.authentication.accessToken,
-            result.authentication.refreshToken,
+          val session = getSessionParametersAttribute(exchange)
+          ResponseEntity.ok(
+            LoginResponse(
+              httpStatus = HttpStatus.OK.value(),
+              user =
+                UserResponse(
+                  userId = result.authentication.userId,
+                  email = result.authentication.email,
+                  verified = true,
+                ),
+              csrfToken = session.csrfToken,
+              sessionCookieExpiresAt = session.cookieExpiresAt,
+            ),
           )
         }
 
-        is UserLoginResult.UserNotFound -> {
-          sessionParameters.invalidateSession()
-        }
-
-        is UserLoginResult.UserPasswordInvalid -> {
-          sessionParameters.invalidateSession()
-        }
-
-        is UserLoginResult.UserNotVerified -> {
-          sessionParameters.invalidateSession()
+        else -> {
+          ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(LoginResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()))
         }
       }
+    }
 
-      sessionParameters.setSessionParameterAttribute(exchange)
+  @PostMapping("gateway/token")
+  suspend fun token(
+    @RequestBody authRequest: AuthRequest,
+  ): ResponseEntity<TokenResponse> =
+    telemetry.span("UserController.token") {
+      when (val result = userService.issueAccessToken(authRequest.email, decodeBase64(authRequest.password))) {
+        is UserLoginResult.UserLoginSuccess -> {
+          ResponseEntity.ok(
+            TokenResponse(
+              httpStatus = HttpStatus.OK.value(),
+              userId = result.authentication.userId,
+              authenticated = true,
+              accessToken = result.authentication.accessToken,
+            ),
+          )
+        }
 
-      ResponseEntity
-        .status(status)
-        .body(
-          LoginResponse(
-            status,
-            getSessionParametersAttribute(exchange).createSessionDetails(),
-          ),
-        )
+        else -> {
+          ResponseEntity
+            .status(HttpStatus.UNAUTHORIZED)
+            .body(TokenResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()))
+        }
+      }
     }
 
   @PostMapping("gateway/sign-up")
@@ -105,10 +119,12 @@ class UserController(
           ResponseEntity.ok().body(
             SignupResponse(
               httpStatus = HttpStatus.OK.value(),
+              redirectUrl = result.redirectUrl,
               user =
                 UserResponse(
                   userId = result.authentication.userId,
                   email = result.authentication.email,
+                  verified = false,
                 ),
             ),
           )
@@ -122,15 +138,25 @@ class UserController(
       }
     }
 
-  @PostMapping("gateway/verify")
+  @GetMapping("gateway/verify")
   suspend fun verify(
-    @RequestBody verifyRequest: AuthRequest,
-  ): ResponseEntity<Void> =
+    @RequestParam token: String,
+  ): ResponseEntity<VerifyResponse> =
     telemetry.span("UserController.verify") {
-      when (userService.verify(verifyRequest.email, decodeBase64(verifyRequest.password))) {
-        UserVerifyResult.UserVerifySuccess -> ResponseEntity.status(HttpStatus.OK).build()
-        UserVerifyResult.UserAlreadyVerified -> ResponseEntity.status(HttpStatus.OK).build()
-        else -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
+      when (userService.verify(token)) {
+        UserVerifyResult.UserVerifySuccess -> {
+          ResponseEntity.ok(
+            VerifyResponse(
+              status = "verified",
+              message = "Account verified. Please log in.",
+              redirectUrl = "/gateway/login",
+            ),
+          )
+        }
+
+        else -> {
+          ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
+        }
       }
     }
 

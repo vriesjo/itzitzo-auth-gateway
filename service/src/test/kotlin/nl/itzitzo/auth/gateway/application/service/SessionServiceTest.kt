@@ -19,7 +19,6 @@ import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.getSessi
 import nl.itzitzo.auth.gateway.domain.model.User
 import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
-import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
 import nl.itzitzo.auth.gateway.domain.provider.SessionCookieProvider
 import nl.itzitzo.auth.gateway.domain.rotator.SessionTokenRotator
 import nl.itzitzo.auth.gateway.infra.outbound.cache.SessionRedisRepository
@@ -35,7 +34,6 @@ class SessionServiceTest {
   private val redis = mockk<SessionRedisRepository>()
   private val rotator = mockk<SessionTokenRotator>()
   private val users = mockk<UserRepository>()
-  private val jwt = mockk<JwtTokenProvider>()
   private val service =
     SessionService(
       sessionCookieProvider =
@@ -45,7 +43,6 @@ class SessionServiceTest {
       redisSessionRepository = redis,
       sessionTokenRotator = rotator,
       userRepository = users,
-      jwtTokenProvider = jwt,
       telemetry = OperationTelemetry(OpenTelemetry.noop()),
     )
 
@@ -160,62 +157,6 @@ class SessionServiceTest {
     shouldThrow<NotNullException> {
       runBlocking { service.extendSessionCookie(exchange, "cookie-session:abc") }
     }.message shouldBe "User not found for userId: 7"
-  }
-
-  @Test
-  fun `reattachSessionFromBearer reissues the cookie for the session named by sid`() {
-    val exchange = exchange()
-    val expiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z")
-    every { jwt.sessionId("access") } returns "cookie-session:abc"
-    every { redis.find("cookie-session:abc") } returns Mono.just(sessionJson(userId = 4, expiresAt = expiresAt))
-
-    val reattached = runBlocking { service.reattachSessionFromBearer(exchange, "access") }
-
-    reattached shouldBe true
-    exchange.response.cookies
-      .getFirst("cookie-session")!!
-      .value shouldBe "cookie-session:abc"
-    val stored = getSessionParametersAttribute(exchange)
-    stored.cookieName shouldBe "cookie-session"
-    stored.cookieValue shouldBe "abc"
-    stored.userId shouldBe 4
-    stored.accessToken shouldBe "access"
-    stored.refreshToken shouldBe "refresh"
-    stored.csrfToken shouldBe "csrf"
-    verify(exactly = 0) { redis.save(any(), any(), any()) }
-  }
-
-  @Test
-  fun `reattachSessionFromBearer creates nothing when the token has no sid`() {
-    val exchange = exchange()
-    every { jwt.sessionId("access") } returns null
-
-    val reattached = runBlocking { service.reattachSessionFromBearer(exchange, "access") }
-
-    reattached shouldBe false
-    exchange.response.cookies.isEmpty() shouldBe true
-    verify(exactly = 0) { redis.find(any()) }
-  }
-
-  @Test
-  fun `reattachSessionFromBearer creates nothing when Redis has no document`() {
-    val exchange = exchange()
-    every { jwt.sessionId("access") } returns "cookie-session:missing"
-    every { redis.find("cookie-session:missing") } returns Mono.empty()
-
-    runBlocking { service.reattachSessionFromBearer(exchange, "access") } shouldBe false
-    exchange.response.cookies.isEmpty() shouldBe true
-  }
-
-  @Test
-  fun `reattachSessionFromBearer creates nothing when the stored token differs`() {
-    val exchange = exchange()
-    every { jwt.sessionId("other-access") } returns "cookie-session:abc"
-    every { redis.find("cookie-session:abc") } returns
-      Mono.just(sessionJson(userId = 4, expiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z")))
-
-    runBlocking { service.reattachSessionFromBearer(exchange, "other-access") } shouldBe false
-    exchange.response.cookies.isEmpty() shouldBe true
   }
 
   @Test

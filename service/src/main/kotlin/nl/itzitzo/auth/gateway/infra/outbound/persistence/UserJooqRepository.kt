@@ -64,7 +64,10 @@ class UserJooqRepository(
         .set(Users.USERS.PASSWORD, hashPassword(password))
         .set(Users.USERS.VERIFIED, false)
         .set(Users.USERS.CREATED_AT, LocalDateTime.now())
-        .execute()
+        .returningResult(Users.USERS.ID)
+        .fetchOne()
+        ?.get(Users.USERS.ID)
+        ?: error("User insert did not return an id")
     }
 
   override fun findUser(query: UserQuery): User? =

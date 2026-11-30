@@ -11,6 +11,7 @@ import io.modelcontextprotocol.client.McpSyncClient
 import io.modelcontextprotocol.spec.McpSchema
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayMcpToolFilter
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
+import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.cloud.gateway.filter.GatewayFilterChain
@@ -26,7 +27,8 @@ import reactor.test.StepVerifier
 import java.time.ZonedDateTime
 
 class GatewayForwardFilterTest {
-  private val filter = GatewayForwardFilter("http")
+  private val jwt = mockk<JwtTokenProvider>(relaxed = true)
+  private val filter = GatewayForwardFilter("http", jwt)
 
   @Test
   fun `forwards the same exchange when the session has no access token`() {
@@ -56,7 +58,7 @@ class GatewayForwardFilterTest {
       Mono.empty()
     }
 
-    StepVerifier.create(GatewayForwardFilter("mcp").filter(exchange, chain)).verifyComplete()
+    StepVerifier.create(GatewayForwardFilter("mcp", jwt).filter(exchange, chain)).verifyComplete()
 
     forwarded.request.headers.getFirst(HttpHeaders.AUTHORIZATION) shouldBe "Bearer access-token"
   }

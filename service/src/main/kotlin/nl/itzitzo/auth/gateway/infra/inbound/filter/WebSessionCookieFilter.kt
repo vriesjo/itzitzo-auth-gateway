@@ -31,7 +31,13 @@ class WebSessionCookieFilter(
       exchange.request.path
         .pathWithinApplication()
         .value()
-    if (path == "/gateway/session" || path == "/gateway/sign-up" || path == "/gateway/verify" || path == "/favicon.ico") {
+    if (
+      path == "/gateway/session" ||
+      path == "/gateway/sign-up" ||
+      path == "/gateway/verify" ||
+      path == "/gateway/token" ||
+      path == "/favicon.ico"
+    ) {
       chain.filter(exchange)
       return
     }
@@ -49,12 +55,10 @@ class WebSessionCookieFilter(
         throw error
       }
       chain.filter(exchange)
+    } else if (bearerAccessToken(exchange) != null) {
+      chain.filter(exchange)
     } else {
-      val accessToken = bearerAccessToken(exchange)
-      val reattached = accessToken != null && sessionService.reattachSessionFromBearer(exchange, accessToken)
-      if (!reattached) {
-        sessionService.createSessionCookie(exchange)
-      }
+      sessionService.createSessionCookie(exchange)
       chain.filter(exchange)
     }
   }

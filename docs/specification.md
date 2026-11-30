@@ -16,7 +16,7 @@ Functional requirements use stable `FR-01`, `FR-02`, ... identifiers. Behavior f
 - Priority: P0
 - Parent specs: [architecture.md](./architecture.md)
 - Bounded context: user verification
-- Context: After signup, the user can verify the unverified account through `POST /gateway/verify`.
+- Context: After signup, the user can verify the unverified account through `POST /gateway/verify`. The verify contract is superseded by [Feature: Separate browser sessions from machine tokens](#feature-separate-browser-sessions-from-machine-tokens).
 
 ### Functional requirements (FR)
 
@@ -333,3 +333,58 @@ Not yet
 - [Scenario 16: Export a controller call as OpenTelemetry signals](./scenarios.md#scenario-16-export-a-controller-call-as-opentelemetry-signals)
 - [Issue: Export controller call telemetry](../.github/memory/issues/feature-export-controller-call-telemetry.md)
 - [Plan: export to obseye](../.cursor/plans/export-to-obseye.plan.md)
+
+## Feature: Separate browser sessions from machine tokens
+
+- Status: Done
+- Priority: P1
+- Parent specs: [architecture.md](./architecture.md)
+- Bounded context: Gateway authentication and the host-matched forward path. Signup, verify, browser login, machine login, CSRF on cookie mutations, browser logout, and the downstream `Authorization` header. The Hilla signup, verify, and login views follow the same contracts.
+- Context: Browser and machine clients stop sharing `POST /gateway/login`. A browser is authenticated by `cookie-session` and `X-CSRF-Token` on mutating calls. A machine client is authenticated by a bearer access token with no Redis session. A bearer token does not become a cookie. Signup returns a one-time verify link. `GET /gateway/verify?token=` consumes it. The approved plan is [separate-machine-to-machine-spa-webapp-flow-concerns.md](../.cursor/plans/separate-machine-to-machine-spa-webapp-flow-concerns.md).
+
+### Functional requirements (FR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| FR-01 | Signup verify link | `POST /gateway/sign-up` still inserts an unverified BCrypt user and returns `redirectUrl` with a raw 32-byte token. Redis stores `verify:<sha256>` for 900 seconds with `userId`, purpose `verify`, and `createdAt`. See [Scenario 2](./scenarios.md#scenario-2-user-signup). |
+| FR-02 | Consume the verify token | `GET /gateway/verify?token=` GETDEL's that key and sets `verified = true`. A missing, expired, or reused token is HTTP 401. `POST /gateway/verify` is removed. See [Scenario 3](./scenarios.md#scenario-3-verify-account). |
+| FR-03 | Browser login | `POST /gateway/login` creates a new Redis session id and `csrfToken`, stores the access and refresh tokens there, sets the HttpOnly cookie, and returns the user, `csrfToken`, and `sessionCookieExpiresAt` only. See [Scenario 1](./scenarios.md#scenario-1-user-login). |
+| FR-04 | Machine token | `POST /gateway/token` returns an access token with no `sid`, no cookie, no refresh token, and no Redis session. See [Scenario 17](./scenarios.md#scenario-17-issue-a-machine-access-token). |
+| FR-05 | CSRF on cookie mutations | `POST`, `PUT`, `PATCH`, and `DELETE` with `cookie-session` require `X-CSRF-Token` equal to the Redis `csrfToken`. A mismatch is HTTP 403. Safe methods and the login POST do not require the header. |
+| FR-06 | Forward the matching credential | A browser forward attaches the Redis access token after FR-05. A machine forward validates the incoming bearer and forwards that token. `reattachSessionFromBearer` is removed. See [Scenario 10](./scenarios.md#scenario-10-forward-a-host-matched-http-request). |
+| FR-07 | Browser logout | `POST /gateway/logout` deletes the Redis session and clears the cookie. A machine token is discarded by the client until `validityAccessTokenInHours`. See [Scenario 4](./scenarios.md#scenario-4-user-logout). |
+| FR-08 | Session read hides tokens | `GET /gateway/session` omits `accessToken`, `refreshToken`, and `sessionKey`. See [Scenario 14](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie). |
+| FR-09 | Hilla follows the contracts | Signup uses `redirectUrl`, verify calls `GET /gateway/verify?token=`, and login keeps `csrfToken` without reading a bearer token from the body. See [Scenario 11](./scenarios.md#scenario-11-hilla-user-screens). |
+
+### Non-functional requirements (NFR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| NFR-01 | Secrets stay out of logs | Logs and span attributes do not include the raw verify token, access token, refresh token, session id, password, or email. |
+| NFR-02 | Token lifetime | Access tokens use `validityAccessTokenInHours`. Refresh tokens stay in the browser Redis session only. |
+| NFR-03 | Verify token storage | Redis stores the SHA-256 of the raw token. The raw token is not the key. |
+
+### Plan
+
+1. Add the verify-token Redis record on signup and return `redirectUrl`.
+2. Replace `POST /gateway/verify` with `GET /gateway/verify?token=` and GETDEL.
+3. Split `POST /gateway/login` and `POST /gateway/token`. Skip the session filter for `/gateway/token`.
+4. Require `X-CSRF-Token` on mutating cookie requests, including host-matched routes, before the session access token is attached. Forward a valid incoming bearer when no session cookie is present.
+5. Remove `reattachSessionFromBearer`.
+6. Delete the Redis session and clear the cookie on browser logout.
+7. Omit tokens and `sessionKey` from `GET /gateway/session`.
+8. Point the Hilla views and the Gatling signup, verify, and login simulations at the new contracts.
+9. When the code matches these requirements, update `docs/architecture.md`.
+
+### Resources
+
+- [Scenario 1: User login](./scenarios.md#scenario-1-user-login)
+- [Scenario 2: User signup](./scenarios.md#scenario-2-user-signup)
+- [Scenario 3: Verify account](./scenarios.md#scenario-3-verify-account)
+- [Scenario 4: User logout](./scenarios.md#scenario-4-user-logout)
+- [Scenario 10: Forward a host-matched HTTP request](./scenarios.md#scenario-10-forward-a-host-matched-http-request)
+- [Scenario 11: Hilla user screens](./scenarios.md#scenario-11-hilla-user-screens)
+- [Scenario 14: Read the Redis session for a cookie](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
+- [Scenario 17: Issue a machine access token](./scenarios.md#scenario-17-issue-a-machine-access-token)
+- [Issue: Separate browser sessions from machine tokens](../.github/memory/issues/feature-separate-browser-sessions-from-machine-tokens.md)
+- [Plan: separate machine and browser flows](../.cursor/plans/separate-machine-to-machine-spa-webapp-flow-concerns.md)

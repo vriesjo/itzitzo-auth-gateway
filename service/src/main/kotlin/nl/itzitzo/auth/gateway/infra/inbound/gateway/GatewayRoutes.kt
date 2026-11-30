@@ -2,6 +2,7 @@ package nl.itzitzo.auth.gateway.adapter.inbound.router
 
 import io.modelcontextprotocol.client.McpSyncClient
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayMcpToolFilter
+import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
 import nl.itzitzo.auth.gateway.infra.inbound.filter.GatewayForwardFilter
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -28,6 +29,7 @@ class GatewayRoutes(
   fun routes(
     builder: RouteLocatorBuilder,
     mcpSyncClients: ObjectProvider<List<McpSyncClient>>,
+    jwtTokenProvider: JwtTokenProvider,
   ): RouteLocator {
     val routes = builder.routes()
     gatewayServices.services.forEach { service ->
@@ -39,7 +41,7 @@ class GatewayRoutes(
             route
               .filters { filters ->
                 filters.serviceFilters(
-                  GatewayForwardFilter(HTTP),
+                  GatewayForwardFilter(HTTP, jwtTokenProvider),
                 )
               }.uri(service.targetUri)
           }
@@ -49,7 +51,7 @@ class GatewayRoutes(
             route
               .filters { filters ->
                 filters.serviceFilters(
-                  GatewayForwardFilter(MCP),
+                  GatewayForwardFilter(MCP, jwtTokenProvider),
                   GatewayMcpToolFilter(requireMcpClient(service.id, mcpSyncClients)),
                 )
               }.uri(MCP_ROUTE_URI)

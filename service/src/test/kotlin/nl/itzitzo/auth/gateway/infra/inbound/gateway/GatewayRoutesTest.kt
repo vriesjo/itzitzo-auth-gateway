@@ -8,6 +8,7 @@ import io.modelcontextprotocol.client.McpSyncClient
 import nl.itzitzo.auth.gateway.adapter.inbound.filter.GatewayMcpToolFilter
 import nl.itzitzo.auth.gateway.adapter.inbound.router.GatewayConfig
 import nl.itzitzo.auth.gateway.adapter.inbound.router.GatewayRoutes
+import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
 import nl.itzitzo.auth.gateway.infra.inbound.filter.GatewayForwardFilter
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ObjectProvider
@@ -98,7 +99,7 @@ class GatewayRoutesTest {
     val context = AnnotationConfigApplicationContext(RouteBuilderConfiguration::class.java)
     return try {
       GatewayRoutes(GatewayConfig.GatewayServices(services.toList()))
-        .routes(RouteLocatorBuilder(context), clientsProvider(clients))
+        .routes(RouteLocatorBuilder(context), clientsProvider(clients), mockk<JwtTokenProvider>(relaxed = true))
         .routes
         .collectList()
         .block()!!

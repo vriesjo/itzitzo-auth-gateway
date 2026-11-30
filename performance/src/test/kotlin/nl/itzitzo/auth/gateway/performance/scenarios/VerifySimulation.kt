@@ -1,6 +1,7 @@
 package nl.itzitzo.auth.gateway.performance.scenarios
 
 import io.gatling.javaapi.core.CoreDsl.StringBody
+import io.gatling.javaapi.core.CoreDsl.jsonPath
 import io.gatling.javaapi.core.CoreDsl.scenario
 import io.gatling.javaapi.http.HttpDsl.http
 import io.gatling.javaapi.http.HttpDsl.status
@@ -17,13 +18,14 @@ class VerifySimulation : BaseSimulation() {
           .post("/gateway/sign-up")
           .body(StringBody("""{"email":"#{email}","password":"#{password}"}"""))
           .asJson()
-          .check(status().`is`(200)),
+          .check(status().`is`(200))
+          .check(jsonPath("$.redirectUrl").transform { url -> url.substringAfter("token=") }.saveAs("verifyToken")),
       ).exec(
         http("verify")
-          .post("/gateway/verify")
-          .body(StringBody("""{"email":"#{email}","password":"#{passwordBase64}"}"""))
-          .asJson()
-          .check(status().`is`(200)),
+          .get("/gateway/verify")
+          .queryParam("token", "#{verifyToken}")
+          .check(status().`is`(200))
+          .check(jsonPath("$.redirectUrl").`is`("/gateway/login")),
       ).exec { session ->
         SessionHelper.requireAttributes(session, "email")
       }

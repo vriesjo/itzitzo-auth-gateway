@@ -105,14 +105,13 @@ class UserAdapterTest {
       """
       {
         "httpStatus": 200,
-        "sessionDetails": {
-          "sessionKey": "just-a-key",
-          "userId": "1",
-          "authenticated": true,
-          "accessToken": "jwt-token",
-          "csrfToken": "csrf-token",
-          "sessionCookieExpiresAt": "2026-10-01T14:00:00.000+0000"
-        }
+        "user": {
+          "userId": 1,
+          "email": "test@example.com",
+          "verified": true
+        },
+        "csrfToken": "csrf-token",
+        "sessionCookieExpiresAt": "2026-10-01T14:00:00.000+0000"
       }
       """.trimIndent()
 
@@ -130,8 +129,8 @@ class UserAdapterTest {
     // Then
     assertNotNull(result)
     assertEquals(200, result.httpStatus)
-    assertEquals(1, result.sessionDetails?.userId)
-    assertEquals(true, result.sessionDetails?.authenticated)
+    assertEquals(1, result.user?.userId)
+    assertEquals("csrf-token", result.csrfToken)
   }
 
   @Test
@@ -170,15 +169,17 @@ class UserAdapterTest {
     runBlocking {
       mockWebServer.enqueue(
         MockResponse()
-          .setResponseCode(200),
+          .setResponseCode(200)
+          .setHeader("Content-Type", "application/json")
+          .setBody("""{"status":"verified","message":"Account verified. Please log in.","redirectUrl":"/gateway/login"}"""),
       )
 
-      val result = userAdapter.verify(AuthRequest("test@example.com", "password"))
+      val result = userAdapter.verify("raw-token")
 
-      assertEquals(null, result)
+      assertEquals("/gateway/login", result?.redirectUrl)
       val request = mockWebServer.takeRequest()
-      assertEquals("POST", request.method)
-      assertEquals("/gateway/verify", request.path)
+      assertEquals("GET", request.method)
+      assertEquals("/gateway/verify?token=raw-token", request.path)
     }
 
   @Test

@@ -18,6 +18,7 @@ interface UserSignupProps {
 
 export default function UserSignup({user, onSubmit}: UserSignupProps) {
     const [done, setDone] = useState(false);
+    const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
 
     const {field, model, submit} = useForm(UserSignupRecordModel, {
         onSubmit: async (values) => {
@@ -25,7 +26,8 @@ export default function UserSignup({user, onSubmit}: UserSignupProps) {
                 if (onSubmit) {
                     await onSubmit(values);
                 } else {
-                    await UserEndpoint.signup(values);
+                    const response = await UserEndpoint.signup(values);
+                    setRedirectUrl(response?.redirectUrl ?? null);
                 }
                 setDone(true);
                 Notification.show("Signup successful!", { theme: "success" });
@@ -38,6 +40,7 @@ export default function UserSignup({user, onSubmit}: UserSignupProps) {
         // add top margin so content is not hidden behind AppLayout navbar/drawer
         <div className="flex flex-col gap-4">
             { done && <h1 className="text-2xl text-gray-800">Thank you for signing up!</h1> }
+            { redirectUrl && <p className="text-sm text-gray-600">Verify your account: {redirectUrl}</p> }
 
             <header>
                 {/* Use Tailwind utilities for size and color so text is visible against the background */}

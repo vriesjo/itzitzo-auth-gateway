@@ -7,6 +7,7 @@ object SessionHelper {
   const val EMAIL = "email"
   const val ACCESS_TOKEN = "accessToken"
   const val SESSION_KEY = "sessionKey"
+  const val CSRF_TOKEN = "csrfToken"
 
   fun requireAttributes(
     session: Session,

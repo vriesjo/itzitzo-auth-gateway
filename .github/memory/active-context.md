@@ -1,5 +1,24 @@
 # Active Context
 
+## Feature: Separate browser sessions from machine tokens
+
+- Reference: [docs/specification.md](../../docs/specification.md#feature-separate-browser-sessions-from-machine-tokens)
+- Scenarios: [Scenario 1](../../docs/scenarios.md#scenario-1-user-login), [Scenario 2](../../docs/scenarios.md#scenario-2-user-signup), [Scenario 3](../../docs/scenarios.md#scenario-3-verify-account), [Scenario 4](../../docs/scenarios.md#scenario-4-user-logout), [Scenario 10](../../docs/scenarios.md#scenario-10-forward-a-host-matched-http-request), [Scenario 17](../../docs/scenarios.md#scenario-17-issue-a-machine-access-token)
+- Issue: [feature-separate-browser-sessions-from-machine-tokens.md](issues/feature-separate-browser-sessions-from-machine-tokens.md)
+- Plan: [.cursor/plans/separate-machine-to-machine-spa-webapp-flow-concerns.md](../../.cursor/plans/separate-machine-to-machine-spa-webapp-flow-concerns.md)
+- Status: Done
+
+### Steps worked on
+
+- Approved the plan that splits browser cookie sessions from machine bearer tokens.
+- Wrote the feature issue, updated Scenarios 1, 2, 3, 4, 10, 11, 12, 13, and 14, added Scenario 17, and added the specification entry.
+- Approved the feature and implemented FR-01 through FR-09.
+- `:service:test` passed. `:ui:compileKotlin` and `:performance:compileTestKotlin` passed. `docs/architecture.md` now describes the split.
+
+### Next possible steps (suggestions)
+
+- Run the Gatling signup, verify, and login simulations against a live gateway when a load target is available.
+
 ## Feature: Export controller call telemetry
 
 - Reference: [docs/specification.md](../../docs/specification.md#feature-export-controller-call-telemetry)

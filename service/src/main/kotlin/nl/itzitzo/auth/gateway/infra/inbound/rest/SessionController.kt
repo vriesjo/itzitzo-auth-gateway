@@ -1,6 +1,6 @@
 package nl.itzitzo.auth.gateway.infra.inbound
 
-import nl.itzitzo.auth.gateway.SessionDetails
+import nl.itzitzo.auth.gateway.SessionView
 import nl.itzitzo.auth.gateway.application.CookieSettings
 import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.application.SessionService
@@ -21,7 +21,7 @@ class SessionController(
   private val telemetry: OperationTelemetry,
 ) {
   @GetMapping("/gateway/session")
-  suspend fun getSession(exchange: ServerWebExchange): ResponseEntity<SessionDetails> =
+  suspend fun getSession(exchange: ServerWebExchange): ResponseEntity<SessionView> =
     telemetry.span("SessionController.getSession") {
       val cookieValue =
         exchange.request.cookies[cookieSettings.name]
@@ -31,7 +31,14 @@ class SessionController(
         return@span ResponseEntity.badRequest().build()
       }
       val session = sessionService.getSessionCookieByName(cookieValue) ?: return@span ResponseEntity.notFound().build()
-      ResponseEntity.ok(session)
+      ResponseEntity.ok(
+        SessionView(
+          userId = session.userId,
+          authenticated = session.authenticated,
+          csrfToken = session.csrfToken,
+          sessionCookieExpiresAt = session.sessionCookieExpiresAt,
+        ),
+      )
     }
 
   @GetMapping("/gateway/session/public-key")

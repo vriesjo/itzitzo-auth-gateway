@@ -7,6 +7,7 @@ import io.mockk.mockk
 import io.opentelemetry.api.OpenTelemetry
 import kotlinx.coroutines.runBlocking
 import nl.itzitzo.auth.gateway.SessionDetails
+import nl.itzitzo.auth.gateway.SessionView
 import nl.itzitzo.auth.gateway.application.CookieSettings
 import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.application.SessionService
@@ -72,7 +73,13 @@ class SessionControllerTest {
       val response = controller.getSession(exchange("dc3d6afd-ce1b-4953-a515-14fd48bdfacf"))
 
       response.statusCode shouldBe HttpStatus.OK
-      response.body shouldBe session
+      response.body shouldBe
+        SessionView(
+          userId = session.userId,
+          authenticated = session.authenticated,
+          csrfToken = session.csrfToken,
+          sessionCookieExpiresAt = session.sessionCookieExpiresAt,
+        )
     }
 
   @Test

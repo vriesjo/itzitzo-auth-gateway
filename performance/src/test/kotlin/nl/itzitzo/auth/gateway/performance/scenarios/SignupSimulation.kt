@@ -23,7 +23,8 @@ class SignupSimulation : BaseSimulation() {
           ).asJson()
           .check(status().`is`(200))
           .check(jsonPath("$.user.userId").saveAs(SessionHelper.USER_ID))
-          .check(jsonPath("$.user.email").saveAs(SessionHelper.EMAIL)),
+          .check(jsonPath("$.user.email").saveAs(SessionHelper.EMAIL))
+          .check(jsonPath("$.redirectUrl").saveAs("verifyUrl")),
       )
 
   init {

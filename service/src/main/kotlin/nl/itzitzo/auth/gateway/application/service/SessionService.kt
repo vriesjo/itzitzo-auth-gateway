@@ -8,10 +8,10 @@ import nl.itzitzo.auth.gateway.application.OperationTelemetry
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.createSessionParameters
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.createSessionParametersFromDetails
+import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.findSessionParametersAttribute
 import nl.itzitzo.auth.gateway.domain.model.SessionParameters.Companion.getSessionParametersAttribute
 import nl.itzitzo.auth.gateway.domain.model.UserIdQuery
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
-import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
 import nl.itzitzo.auth.gateway.domain.provider.SessionCookieProvider
 import nl.itzitzo.auth.gateway.domain.rotator.SessionTokenRotator
 import nl.itzitzo.auth.gateway.infra.outbound.cache.SessionRedisRepository
@@ -37,7 +37,6 @@ class SessionService(
   private val redisSessionRepository: SessionRedisRepository,
   private val sessionTokenRotator: SessionTokenRotator,
   private val userRepository: UserRepository,
-  private val jwtTokenProvider: JwtTokenProvider,
   private val telemetry: OperationTelemetry,
 ) {
   private val logger = KotlinLogging.logger {}
@@ -157,50 +156,31 @@ class SessionService(
     }
 
   /**
-   * Reissues the cookie for the Redis session named by the access token's `sid` claim.
-   *
-   * Returns false when the token is invalid, `sid` is missing, Redis has no document, or the stored
-   * access token is not the presented token. The caller then creates a new anonymous session.
+   * Drops the anonymous Redis session for this request and stores a new session id and csrf token.
    */
-  suspend fun reattachSessionFromBearer(
-    exchange: ServerWebExchange,
-    accessToken: String,
-  ): Boolean =
-    telemetry.span("SessionService.reattachSessionFromBearer") {
-      val sessionId =
-        jwtTokenProvider.sessionId(accessToken) ?: run {
-          logger.debug { "Bearer session reattach skipped: token has no sid" }
-          return@span false
+  suspend fun replaceAnonymousSession(exchange: ServerWebExchange): SessionParameters =
+    telemetry.span("SessionService.replaceAnonymousSession") {
+      val existing = findSessionParametersAttribute(exchange)
+      if (existing != null) {
+        telemetry.span("SessionRedisRepository.delete") {
+          redisSessionRepository.delete("${existing.cookieName}:${existing.cookieValue}").awaitSingleOrNull()
         }
-      val separator = sessionId.indexOf(':')
-      if (separator <= 0 || separator >= sessionId.lastIndex) {
-        logger.debug { "Bearer session reattach skipped: sid is malformed" }
-        return@span false
       }
-      val sessionData =
-        telemetry.span("SessionRedisRepository.find") {
-          redisSessionRepository.find(sessionId).awaitSingleOrNull()
-        } ?: run {
-          logger.debug { "Bearer session reattach skipped: session document not found" }
-          return@span false
-        }
-      val sessionDetails =
-        try {
-          redisJacksonObjectMapper.readValue(sessionData, SessionDetails::class.java)
-        } catch (exception: Exception) {
-          logger.warn(exception) { "Bearer session reattach skipped: session document could not be read" }
-          return@span false
-        }
-      if (sessionDetails.accessToken != accessToken) {
-        logger.warn { "Bearer session reattach skipped: stored access token does not match" }
-        return@span false
-      }
-
-      sessionCookieProvider.createCookie(sessionDetails, exchange)
-      createSessionParametersFromDetails(sessionDetails).setSessionParameterAttribute(exchange)
-      logger.info { "Reattached session from bearer token" }
-      true
+      createSessionCookie(exchange)
+      getSessionParametersAttribute(exchange)
     }
+
+  /**
+   * Deletes the Redis session and clears the cookie.
+   */
+  fun deleteSession(exchange: ServerWebExchange) {
+    telemetry.spanBlocking("SessionService.deleteSession") {
+      val session = getSessionParametersAttribute(exchange)
+      redisSessionRepository.delete("${session.cookieName}:${session.cookieValue}").block()
+      sessionCookieProvider.expireCookie(session.cookieValue, exchange)
+      logger.info { "Deleted session" }
+    }
+  }
 
   /**
    * Expires the session cookie and removes the session details from Redis.

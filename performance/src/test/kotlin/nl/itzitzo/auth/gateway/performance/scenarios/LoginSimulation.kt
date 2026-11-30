@@ -18,12 +18,12 @@ class LoginSimulation : BaseSimulation() {
           .post("/gateway/sign-up")
           .body(StringBody("""{"email":"#{email}","password":"#{password}"}"""))
           .asJson()
-          .check(status().`is`(200)),
+          .check(status().`is`(200))
+          .check(jsonPath("$.redirectUrl").transform { url -> url.substringAfter("token=") }.saveAs("verifyToken")),
       ).exec(
         http("verify-setup")
-          .post("/gateway/verify")
-          .body(StringBody("""{"email":"#{email}","password":"#{passwordBase64}"}"""))
-          .asJson()
+          .get("/gateway/verify")
+          .queryParam("token", "#{verifyToken}")
           .check(status().`is`(200)),
       ).exec(
         http("login")
@@ -31,10 +31,9 @@ class LoginSimulation : BaseSimulation() {
           .body(StringBody("""{"email":"#{email}","password":"#{passwordBase64}"}"""))
           .asJson()
           .check(status().`is`(200))
-          .check(jsonPath("$.sessionDetails.accessToken").saveAs(SessionHelper.ACCESS_TOKEN))
-          .check(jsonPath("$.sessionDetails.sessionKey").saveAs(SessionHelper.SESSION_KEY)),
+          .check(jsonPath("$.csrfToken").saveAs(SessionHelper.CSRF_TOKEN)),
       ).exec { session ->
-        SessionHelper.requireAttributes(session, SessionHelper.ACCESS_TOKEN, SessionHelper.SESSION_KEY)
+        SessionHelper.requireAttributes(session, SessionHelper.CSRF_TOKEN)
       }
 
   init {

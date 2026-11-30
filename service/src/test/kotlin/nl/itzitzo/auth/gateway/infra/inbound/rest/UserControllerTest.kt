@@ -46,7 +46,7 @@ class UserControllerTest {
         accessToken = "access",
         refreshToken = "refresh",
       )
-    coEvery { userService.login("user@example.com", "secret", session) } returns UserLoginResult.UserLoginSuccess(authentication)
+    coEvery { userService.login("user@example.com", "secret", exchange) } returns UserLoginResult.UserLoginSuccess(authentication)
 
     val response =
       runBlocking {
@@ -55,13 +55,8 @@ class UserControllerTest {
 
     response.statusCode shouldBe HttpStatus.OK
     response.body!!.httpStatus shouldBe 200
-    response.body!!.sessionDetails!!.authenticated shouldBe true
-    response.body!!.sessionDetails!!.userId shouldBe 7
-    response.body!!.sessionDetails!!.accessToken shouldBe "access"
-    response.body!!.sessionDetails!!.refreshToken shouldBe "refresh"
-    session.userId shouldBe 7
-    session.accessToken shouldBe "access"
-    session.refreshToken shouldBe "refresh"
+    response.body!!.user shouldBe UserResponse(userId = 7, email = "user@example.com", verified = true)
+    response.body!!.csrfToken shouldBe "csrf"
   }
 
   @Test
@@ -97,7 +92,10 @@ class UserControllerTest {
     val session = sessionParameters(accessToken = "old", refreshToken = "old", userId = 1)
     val exchange = exchangeWith(session)
     coEvery { userService.signup("user@example.com", "c2VjcmV0") } returns
-      UserSignupResult.UserUnverifiedSignupSuccess(UserAuthentication(userId = 3, email = "user@example.com"))
+      UserSignupResult.UserUnverifiedSignupSuccess(
+        UserAuthentication(userId = 3, email = "user@example.com"),
+        redirectUrl = "/gateway/verify?token=raw",
+      )
 
     val response =
       runBlocking {
@@ -106,7 +104,8 @@ class UserControllerTest {
 
     response.statusCode shouldBe HttpStatus.OK
     response.body!!.httpStatus shouldBe 200
-    response.body!!.user shouldBe UserResponse(userId = 3, email = "user@example.com")
+    response.body!!.redirectUrl shouldBe "/gateway/verify?token=raw"
+    response.body!!.user shouldBe UserResponse(userId = 3, email = "user@example.com", verified = false)
     session.userId shouldBe 1
     session.accessToken shouldBe "old"
     session.refreshToken shouldBe "old"
@@ -128,18 +127,20 @@ class UserControllerTest {
 
   @Test
   fun `verify returns 200 when verification succeeds`() {
-    coEvery { userService.verify("user@example.com", "password") } returns UserVerifyResult.UserVerifySuccess
+    coEvery { userService.verify("raw-token") } returns UserVerifyResult.UserVerifySuccess
 
-    val response = runBlocking { userController.verify(AuthRequest("user@example.com", encodeBase64("password"))) }
+    val response = runBlocking { userController.verify("raw-token") }
 
     response.statusCode shouldBe HttpStatus.OK
+    response.body!!.redirectUrl shouldBe "/gateway/login"
+    response.body!!.status shouldBe "verified"
   }
 
   @Test
   fun `verify returns 401 when verification fails`() {
-    coEvery { userService.verify("user@example.com", "password") } returns UserVerifyResult.UserVerifyFailed
+    coEvery { userService.verify("raw-token") } returns UserVerifyResult.UserVerifyFailed
 
-    val response = runBlocking { userController.verify(AuthRequest("user@example.com", encodeBase64("password"))) }
+    val response = runBlocking { userController.verify("raw-token") }
 
     response.statusCode shouldBe HttpStatus.UNAUTHORIZED
   }
@@ -187,7 +188,7 @@ class UserControllerTest {
   private fun assertLoginRejected(result: UserLoginResult) {
     val session = sessionParameters(accessToken = "old", refreshToken = "old", userId = 9)
     val exchange = exchangeWith(session)
-    coEvery { userService.login("user@example.com", "secret", session) } returns result
+    coEvery { userService.login("user@example.com", "secret", exchange) } returns result
 
     val response =
       runBlocking {
@@ -196,11 +197,8 @@ class UserControllerTest {
 
     response.statusCode shouldBe HttpStatus.UNAUTHORIZED
     response.body!!.httpStatus shouldBe 401
-    response.body!!.sessionDetails!!.authenticated shouldBe false
-    response.body!!.sessionDetails!!.userId shouldBe -1
-    session.userId shouldBe -1
-    session.accessToken shouldBe null
-    session.refreshToken shouldBe null
+    response.body!!.user shouldBe null
+    response.body!!.csrfToken shouldBe null
   }
 
   private fun exchangeWith(session: SessionParameters): MockServerWebExchange {

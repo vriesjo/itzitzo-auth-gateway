@@ -3,7 +3,9 @@ package nl.itzitzo.auth.gateway.adapter
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.ErrorResponse
 import nl.itzitzo.auth.gateway.LoginResponse
+import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
+import nl.itzitzo.auth.gateway.VerifyResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.config.UserClientProperties
 import org.springframework.core.ParameterizedTypeReference
@@ -70,31 +72,26 @@ class UserAdapter(
     }
   }
 
-  fun signup(signupRequest: AuthRequest): ErrorResponse? {
-    val response =
-      webClient
-        .post()
-        .uri("/gateway/sign-up")
-        .bodyValue(signupRequest)
-        .retrieve()
-        .bodyToMono(ErrorResponse::class.java)
-        .block()
+  fun signup(signupRequest: AuthRequest): SignupResponse? =
+    webClient
+      .post()
+      .uri("/gateway/sign-up")
+      .bodyValue(signupRequest)
+      .retrieve()
+      .bodyToMono(SignupResponse::class.java)
+      .block()
 
-    return response
-  }
-
-  fun verify(signupRequest: AuthRequest): ErrorResponse? {
-    val response =
-      webClient
-        .post()
-        .uri("/gateway/verify")
-        .bodyValue(signupRequest)
-        .retrieve()
-        .bodyToMono(ErrorResponse::class.java)
-        .block()
-
-    return response
-  }
+  fun verify(token: String): VerifyResponse? =
+    webClient
+      .get()
+      .uri { builder ->
+        builder
+          .path("/gateway/verify")
+          .queryParam("token", token)
+          .build()
+      }.retrieve()
+      .bodyToMono(VerifyResponse::class.java)
+      .block()
 
   fun logout() {
     webClient
