@@ -577,6 +577,8 @@ docker compose -f service/docker-compose.yml --profile dev up postgres redis
 ./gradlew ktlintFormat
 ```
 
+MicroK8s on the Multipass VM uses `kubectl --kubeconfig="$HOME/.kube/microk8s-config"`. `infra/k8s/deployment.yaml` runs the gateway, Redis, and the OpenTelemetry collector in one pod. They share localhost. PostgreSQL is the StatefulSet in namespace `datastores`. `infra/k8s/kustomization.yaml` mounts `gateway-config.yaml` and `otel-collector-config.yaml`. The collector exports logs and traces to `obseye` and exposes metrics on port `8889`. The JWT signing secret is created from `infra/keys/*.pem` and is not stored in the manifest. Apply with `kubectl apply -k infra/k8s`, then port-forward `service/itzitzo-auth-gateway` `8080:8080`. The cluster image is `docker.io/library/itzitzo-auth-gateway:local` with `imagePullPolicy: Never`. `gateway-config.yaml` turns the MCP client off so the pod can start without Stockio on `127.0.0.1:9090`.
+
 Set `JWT_PRIVATE_KEY_BASE64` and `JWT_PUBLIC_KEY_BASE64` before expecting token creation or the public-key endpoint to succeed. Do not commit key material into this document or into profile YAML.
 
 ## Tests

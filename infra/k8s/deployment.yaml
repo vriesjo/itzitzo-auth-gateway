@@ -1,0 +1,216 @@
+# Auth gateway on the local MicroK8s cluster.
+#
+# One pod, same idea as obseye: the app, Redis, and the OpenTelemetry collector
+# share localhost. PostgreSQL stays the StatefulSet in namespace datastores.
+#
+# Referenced files, wired by infra/k8s/kustomization.yaml:
+#   gateway-config.yaml          -> /config/application.yaml
+#   otel-collector-config.yaml   -> collector config
+#   infra/keys/private_key.pem   -> secret itzitzo-auth-gateway-jwt (not in this file)
+#   infra/keys/public_key.pem
+#
+# Image docker.io/library/itzitzo-auth-gateway:local is built from the repo Dockerfile
+# and imported into MicroK8s. It is not pulled from a registry.
+#
+#   JWT_PRIVATE_KEY_BASE64=$(grep -v '^-' infra/keys/private_key.pem | tr -d '\n')
+#   JWT_PUBLIC_KEY_BASE64=$(grep -v '^-' infra/keys/public_key.pem | tr -d '\n')
+#   kubectl --kubeconfig="$HOME/.kube/microk8s-config" create secret generic itzitzo-auth-gateway-jwt \
+#     --from-literal=JWT_PRIVATE_KEY_BASE64="$JWT_PRIVATE_KEY_BASE64" \
+#     --from-literal=JWT_PUBLIC_KEY_BASE64="$JWT_PUBLIC_KEY_BASE64" \
+#     --dry-run=client -o yaml | kubectl --kubeconfig="$HOME/.kube/microk8s-config" apply -f -
+#   kubectl --kubeconfig="$HOME/.kube/microk8s-config" apply -k infra/k8s
+#
+#   kubectl --kubeconfig="$HOME/.kube/microk8s-config" port-forward service/itzitzo-auth-gateway 8080:8080
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: itzitzo-auth-gateway-redis-data
+  labels:
+    app: itzitzo-auth-gateway
+    component: redis
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: itzitzo-auth-gateway
+  labels:
+    app: itzitzo-auth-gateway
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: itzitzo-auth-gateway
+  template:
+    metadata:
+      labels:
+        app: itzitzo-auth-gateway
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z postgres.datastores.svc.cluster.local 5432; do
+                echo "waiting for postgres.datastores"
+                sleep 2
+              done
+      volumes:
+        - name: config
+          configMap:
+            name: itzitzo-auth-gateway-config
+        - name: redis-data
+          persistentVolumeClaim:
+            claimName: itzitzo-auth-gateway-redis-data
+        - name: telemetry
+          emptyDir: {}
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          args: ["redis-server", "--appendonly", "yes"]
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 2
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+        - name: otel-collector
+          image: otel/opentelemetry-collector-contrib:0.165.0
+          args: ["--config=/etc/otelcol-contrib/config.yaml"]
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+              protocol: TCP
+            - name: otlp-http
+              containerPort: 4318
+              protocol: TCP
+            - name: metrics
+              containerPort: 8889
+              protocol: TCP
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otelcol-contrib/config.yaml
+              subPath: otel-collector-config.yaml
+            - name: telemetry
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+        - name: auth-gateway
+          image: docker.io/library/itzitzo-auth-gateway:local
+          imagePullPolicy: Never
+          command: ["java", "-Xms256m", "-Xmx512m", "-jar", "app.jar"]
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            # Image ENV is local,acc. An empty value is rejected, and the comma is one illegal profile name.
+            - name: SPRING_PROFILES_ACTIVE
+              value: k8s
+            - name: SPRING_CONFIG_ADDITIONAL_LOCATION
+              value: file:/config/application.yaml
+            - name: DB_URL
+              value: jdbc:postgresql://postgres.datastores.svc.cluster.local:5432/authgateway
+            - name: DB_USERNAME
+              value: authgateway
+            - name: DB_PASSWORD
+              value: authgateway
+            - name: REDIS_HOST
+              value: "127.0.0.1"
+            - name: REDIS_PORT
+              value: "6379"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://127.0.0.1:4318
+            - name: CORS_ALLOWED_ORIGINS
+              value: http://localhost:7070
+            - name: CORS_ALLOWED_ORIGIN_PATTERNS
+              value: http://localhost:*
+            - name: JWT_PRIVATE_KEY_BASE64
+              valueFrom:
+                secretKeyRef:
+                  name: itzitzo-auth-gateway-jwt
+                  key: JWT_PRIVATE_KEY_BASE64
+            - name: JWT_PUBLIC_KEY_BASE64
+              valueFrom:
+                secretKeyRef:
+                  name: itzitzo-auth-gateway-jwt
+                  key: JWT_PUBLIC_KEY_BASE64
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+            timeoutSeconds: 3
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: config
+              mountPath: /config/application.yaml
+              subPath: application.yaml
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: itzitzo-auth-gateway
+  labels:
+    app: itzitzo-auth-gateway
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+    - name: metrics
+      port: 8889
+      targetPort: metrics
+      protocol: TCP
+  selector:
+    app: itzitzo-auth-gateway

@@ -256,7 +256,7 @@ project(":service") {
     }
 
     application {
-        mainClass = 'nl.itzitzo.auth.gateway.Application'
+        mainClass = 'nl.itzitzo.auth.gateway.AuthGatewayApplication'
     }
 
     tasks.named("compileKotlin") {

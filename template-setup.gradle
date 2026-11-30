@@ -120,4 +120,8 @@ project(":service") {
         }
         setJvmArgs(args)
     }
+
+    bootJar {
+        archiveFileName = "service.jar"
+    }
 }

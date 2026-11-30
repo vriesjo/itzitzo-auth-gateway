@@ -1,0 +1,18 @@
+# Mounted over the packaged application.yaml via spring.config.additional-location.
+# Login, signup, session, and user routes stay as packaged.
+# The packaged MCP client dials 127.0.0.1:9090 at startup and fails when Stockio is absent.
+# Set spring.ai.mcp.client.enabled back to true and protocol back to mcp when Stockio is reachable.
+spring:
+  ai:
+    mcp:
+      client:
+        enabled: false
+
+gateway:
+  services:
+    - id: itzitzo
+      protocol: http
+      baseDomains:
+        - services.dev.itzitzo.nl
+        - services.dev.itzitzo.nl:8080
+      targetUri: http://127.0.0.1:9090

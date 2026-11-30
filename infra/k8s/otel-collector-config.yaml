@@ -1,0 +1,33 @@
+# Cluster copy of service/otel-collector-config.yaml.
+# Logs and traces go to the obseye service in the default namespace.
+# Metrics stay on :8889 for the obseye Prometheus job itzitzo-auth-gateway.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  file:
+    path: /data/my-telemetry-output.json
+    flush_interval: 5s
+  prometheus:
+    endpoint: 0.0.0.0:8889
+  otlp_http/loki:
+    endpoint: http://obseye.default.svc.cluster.local:3100/otlp
+  otlp_http/tempo:
+    endpoint: http://obseye.default.svc.cluster.local:4318
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [file, otlp_http/tempo]
+    metrics:
+      receivers: [otlp]
+      exporters: [file, prometheus]
+    logs:
+      receivers: [otlp]
+      exporters: [file, otlp_http/loki]
