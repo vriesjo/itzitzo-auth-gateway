@@ -392,6 +392,8 @@ Scenarios 1, 2, 3, 4, 10, 11, 12, 13, 14, and 17 are the browser and machine aut
 
 **And** logout posts `/gateway/logout` with that cookie and `X-CSRF-Token`
 
+**And** signup follows `redirectUrl`, verify calls `GET /gateway/verify?token=`, and login keeps `csrfToken` from the login JSON
+
 ### Technical analysis
 
 - Routes come from the Hilla file router: `@index.tsx`, `UserSignup.tsx`, `UserLogin.tsx`, and `UserVerify.tsx`.
