@@ -115,16 +115,16 @@ Access tokens are signed with RS256 and expire after `validityAccessTokenInHours
 
 ### UI authentication
 
-The UI `SecurityConfig` extends `VaadinWebSecurity` and calls `setLoginView(http, "/login")`. The Hilla views in the repository are file routes, not that path:
+The UI `SecurityConfig` extends `VaadinWebSecurity`, permits `/`, `/UserSignup`, `/UserLogin`, and `/UserVerify`, and calls `setLoginView(http, "/UserLogin")`. Those Hilla views set `loginRequired: false`.
 
 | Route | View |
 | --- | --- |
 | `/` | `@index.tsx`, which renders `DashboardView` |
-| `/user-login` | `UserLogin.tsx` |
-| `/user-signup` | `UserSignup.tsx` |
-| `/user-verify` | `UserVerify.tsx` |
+| `/UserLogin` | `UserLogin.tsx` |
+| `/UserSignup` | `UserSignup.tsx` |
+| `/UserVerify` | `UserVerify.tsx` |
 
-`UserEndpoint` is annotated `@AnonymousAllowed`. There is no `/users` route and no `/user/:id` route. Spring Security's in-memory user is `ADMIN_USERNAME` / `ADMIN_PASSWORD`, defaulting to `admin` / `password123`, and is separate from gateway accounts in PostgreSQL.
+`UserEndpoint` is annotated `@AnonymousAllowed`. Signup posts the typed password and the view opens `/UserVerify?token=` from `redirectUrl`. Verify calls `GET /gateway/verify?token=` and opens `/UserLogin`. Login Base64-encodes the typed password. The endpoint copies the gateway `cookie-session` value onto the UI host as `HttpOnly`, `SameSite=Lax`, `Path=/`, and sets `Secure` only when the browser request is HTTPS. The view stores `csrfToken` in `sessionStorage` and does not render it. The layout logout sends that cookie and `X-CSRF-Token` to `POST /gateway/logout`, then clears both. There is no delete-user view, no `/users` route, and no `/user/:id` route. Spring Security's in-memory user is `ADMIN_USERNAME` / `ADMIN_PASSWORD`, defaulting to `admin` / `password123`, and is separate from gateway accounts in PostgreSQL.
 
 ## C4 - level 3 component diagram
 
@@ -339,7 +339,7 @@ The JWT subject is the user's `username` column, which signup sets to the email.
 
 ### Hilla endpoint
 
-`UserEndpoint` exposes `getUserSummary`, `getUsers`, `signup`, `verify`, and `login` to the browser. Signup returns `SignupResponse`, including `redirectUrl`. Verify takes the raw token and calls `GET /gateway/verify`. Login returns `LoginResponse` with `csrfToken` or throws when the status is not 200. The views send the password characters typed into the form. They do not Base64-encode them before calling the endpoint. Login on the gateway still expects Base64.
+`UserEndpoint` exposes `getUserSummary`, `getUsers`, `signup`, `verify`, `login`, and `logout` to the browser. Signup returns `SignupResponse`, including `redirectUrl`, and the view navigates to `/UserVerify?token=`. Verify takes the raw token and calls `GET /gateway/verify`, then the view navigates to `/UserLogin`. Login Base64-encodes the typed password, returns `LoginResponse` with `csrfToken`, and throws when the status is not 200. The view stores `csrfToken` in `sessionStorage`. `logout` forwards the browser `cookie-session` and that token as `X-CSRF-Token`.
 
 ## Supported flows
 

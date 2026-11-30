@@ -3,12 +3,13 @@ import {Button, Notification, PasswordField, TextField} from "@vaadin/react-comp
 import {useForm} from "@vaadin/hilla-react-form";
 import UserSignupRecordModel from "../generated/nl/itzitzo/auth/gateway/UserSignupRecordModel";
 import {UserEndpoint} from "../generated/endpoints";
-import {useState} from "react";
-import LoginResponse from "../generated/nl/itzitzo/auth/gateway/LoginResponse";
 import UserSignupRecord from "../generated/nl/itzitzo/auth/gateway/UserSignupRecord";
+import {useNavigate} from "react-router";
+import {storeCsrfToken} from "../authSession";
 
 export const config: ViewConfig = {
     title: 'User login',
+    loginRequired: false,
 };
 
 interface UserLoginProps {
@@ -16,24 +17,25 @@ interface UserLoginProps {
     onSubmit?: (user: UserSignupRecord) => Promise<void>;
 }
 
-export default function UserLogin({user, onSubmit}: UserLoginProps) {
-    const [done, setDone] = useState(false);
-    const [loginResponse, setLoginResponse] = useState<LoginResponse | null>(null);
+export default function UserLogin({onSubmit}: UserLoginProps) {
+    const navigate = useNavigate();
 
     const {field, model, submit} = useForm(UserSignupRecordModel, {
         onSubmit: async (values) => {
-            if (onSubmit) {
-                await onSubmit(values);
-            } else {
-                UserEndpoint.login(values)
-                    .then(response => {
-                        setLoginResponse(response ?? null);
-                        setDone(true);
-                        Notification.show("Login successful!", { theme: "success" });
-                    })
-                    .catch(error => {
-                        Notification.show("Login failed: " + error.message, { theme: "error" });
-                    });
+            try {
+                if (onSubmit) {
+                    await onSubmit(values);
+                    return;
+                }
+                const response = await UserEndpoint.login(values);
+                if (response?.csrfToken) {
+                    storeCsrfToken(response.csrfToken);
+                }
+                Notification.show("Login successful!", { theme: "success" });
+                navigate("/");
+            } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                Notification.show("Login failed: " + message, { theme: "error" });
             }
         },
     });
@@ -64,11 +66,6 @@ export default function UserLogin({user, onSubmit}: UserLoginProps) {
                 onClick={submit}
             >Log In
             </Button>
-
-            {loginResponse?.csrfToken && (
-                <p className="text-sm text-gray-600">CSRF token: {loginResponse.csrfToken}</p>
-            )}
-
         </div>
     );
 }

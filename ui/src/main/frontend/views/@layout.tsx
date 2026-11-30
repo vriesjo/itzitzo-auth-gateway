@@ -1,8 +1,10 @@
-import { AppLayout, DrawerToggle, ProgressBar, SideNav, SideNavItem } from '@vaadin/react-components';
+import { AppLayout, Button, DrawerToggle, Notification, ProgressBar, SideNav, SideNavItem } from '@vaadin/react-components';
 import { createMenuItems, useViewConfig } from '@vaadin/hilla-file-router/runtime.js';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { Signal, signal, effect } from '@vaadin/hilla-react-signals';
+import { UserEndpoint } from '../generated/endpoints';
+import { clearCsrfToken, readCsrfToken } from '../authSession';
 
 const vaadin = window.Vaadin as {
     documentTitleSignal: Signal<string>;
@@ -16,10 +18,30 @@ export default function MainLayout() {
     const currentTitle = useViewConfig()?.title ?? 'My App';
     const navigate = useNavigate();
     const location = useLocation();
+    const [csrfToken, setCsrfToken] = useState<string | null>(readCsrfToken());
 
     useEffect(() => {
         vaadin.documentTitleSignal.value = currentTitle;
     });
+
+    useEffect(() => {
+        setCsrfToken(readCsrfToken());
+    }, [location]);
+
+    const logout = async () => {
+        if (!csrfToken) {
+            return;
+        }
+        try {
+            await UserEndpoint.logout(csrfToken);
+            clearCsrfToken();
+            setCsrfToken(null);
+            navigate("/");
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            Notification.show("Logout failed: " + message, { theme: "error" });
+        }
+    };
 
     return (
         <AppLayout primarySection="drawer">
@@ -34,6 +56,11 @@ export default function MainLayout() {
                         ))}
                     </SideNav>
                 </header>
+                {csrfToken && (
+                    <Button theme="tertiary" onClick={() => void logout()}>
+                        Log out
+                    </Button>
+                )}
             </div>
 
             <DrawerToggle slot="navbar" aria-label="Menu toggle"></DrawerToggle>

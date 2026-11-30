@@ -378,29 +378,40 @@ Scenarios 1, 2, 3, 4, 10, 11, 12, 13, 14, and 17 are the browser and machine aut
 
 **Given** the UI module is running
 
-**When** a browser opens `/`, `/user-signup`, `/user-login`, or `/user-verify`
+**When** a browser opens `/`, `/UserSignup`, `/UserLogin`, or `/UserVerify`
 
 **Then** the matching Hilla view is shown
 
-**And** signup, login, and verify submit through `UserEndpoint` to the gateway REST API
+**And** signup, login, verify, and logout submit through `UserEndpoint` to the gateway REST API
 
-**And** signup follows `redirectUrl`, verify calls `GET /gateway/verify?token=`, and login keeps `csrfToken` from the login JSON
+**And** signup sends the typed password and opens `/UserVerify?token=` from `redirectUrl`
+
+**And** verify calls `GET /gateway/verify?token=` and then opens `/UserLogin`
+
+**And** login Base64-encodes the typed password, stores `csrfToken` in `sessionStorage`, and sets `cookie-session` on the UI host
+
+**And** logout posts `/gateway/logout` with that cookie and `X-CSRF-Token`
 
 ### Technical analysis
 
 - Routes come from the Hilla file router: `@index.tsx`, `UserSignup.tsx`, `UserLogin.tsx`, and `UserVerify.tsx`.
 - `@index.tsx` renders `DashboardView`, which calls `getUserSummary` and `getUsers`.
-- `UserAdapter` posts and gets `${USER_SERVICE_URL}` (default `http://localhost:8080`).
-- The views submit the password as typed. They do not Base64-encode it. Login on the gateway expects Base64, as in Scenario 1. Verify uses the signup token, as in Scenario 3.
-- Signup uses the `redirectUrl` from the signup JSON. Login reads `csrfToken` and the user. It does not read an access token from the login body.
-- `SecurityConfig` sets the Vaadin login view to `/login`. That path is not one of the Hilla views above.
-- There is no `/users` view and no `/user/:id` view.
+- `UserAdapter` calls `${USER_SERVICE_URL}` (default `http://localhost:8080`).
+- Signup posts the password as typed, as in [Scenario 2](#scenario-2-user-signup). Login Base64-encodes the typed password before `POST /gateway/login`, as in [Scenario 1](#scenario-1-user-login).
+- Signup reads the raw token from `redirectUrl` (`/gateway/verify?token=<rawToken>`) and navigates to `/UserVerify?token=`. Verify reads that query token, calls `GET /gateway/verify`, and navigates to `/UserLogin`.
+- Login reads `csrfToken` from the JSON and stores it in `sessionStorage`. It does not read an access token and it does not render the token. `UserEndpoint` copies the gateway `cookie-session` value onto the browser response for the UI host: `HttpOnly`, `SameSite=Lax`, `Path=/`. `Secure` follows the browser request scheme.
+- Logout is a layout action. It forwards the browser `cookie-session` and the stored `csrfToken` as `X-CSRF-Token`, then clears both. See [Scenario 4](#scenario-4-user-logout).
+- `SecurityConfig` permits `/`, `/UserSignup`, `/UserLogin`, and `/UserVerify`. The login view is `/UserLogin`.
+- There is no delete-user view, no `/users` view, and no `/user/:id` view.
 
 ### Acceptance criteria
 
 - `/` shows the dashboard summary and user list returned by the gateway.
-- `/user-signup`, `/user-login`, and `/user-verify` render email and password fields.
-- Signup, verify, and login call `/gateway/sign-up`, `GET /gateway/verify?token=`, and `/gateway/login`.
+- `/UserSignup`, `/UserLogin`, and `/UserVerify` render without a redirect to `/login`.
+- Signup posts the raw password to `/gateway/sign-up` and navigates to `/UserVerify?token=`.
+- Verify calls `GET /gateway/verify?token=` and navigates to `/UserLogin`.
+- Login posts a Base64 password to `/gateway/login`, keeps `csrfToken` off the page, and sets `cookie-session` on the UI response.
+- Logout posts `/gateway/logout` with `Cookie: cookie-session=...` and `X-CSRF-Token`.
 - The login view does not expect `accessToken` in the login JSON.
 
 ## Scenario 12: Call a Stockio MCP tool

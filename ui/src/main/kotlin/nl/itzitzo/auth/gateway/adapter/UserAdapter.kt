@@ -5,12 +5,21 @@ import nl.itzitzo.auth.gateway.ErrorResponse
 import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupResponse
 import nl.itzitzo.auth.gateway.UserResponse
-import nl.itzitzo.auth.gateway.VerifyResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
+import nl.itzitzo.auth.gateway.VerifyResponse
 import nl.itzitzo.auth.gateway.config.UserClientProperties
 import org.springframework.core.ParameterizedTypeReference
+import org.springframework.http.HttpHeaders
 import org.springframework.stereotype.Component
+import org.springframework.web.reactive.function.client.ClientResponse
 import org.springframework.web.reactive.function.client.WebClient
+import reactor.core.publisher.Mono
+import java.util.Base64
+
+data class LoginCall(
+  val response: LoginResponse?,
+  val sessionCookie: String?,
+)
 
 @Component
 class UserAdapter(
@@ -20,7 +29,7 @@ class UserAdapter(
     WebClient
       .builder()
       .baseUrl(userClientProperties.baseUrl)
-      .defaultHeader("Content-Type", "application/json")
+      .defaultHeader(HttpHeaders.CONTENT_TYPE, "application/json")
       .build()
 
   fun getUsers(isVerified: Boolean): List<UserResponse> {
@@ -51,25 +60,33 @@ class UserAdapter(
     return response
   }
 
-  fun login(authRequest: AuthRequest): LoginResponse? {
-    val response =
-      webClient
-        .post()
-        .uri("/gateway/login")
-        .bodyValue(authRequest)
-        .exchangeToMono { response ->
-          if (response.statusCode().is2xxSuccessful()) {
-            response.bodyToMono(LoginResponse::class.java)
-          } else {
-            response.bodyToMono(ErrorResponse::class.java)
+  fun login(authRequest: AuthRequest): LoginCall? {
+    val encoded =
+      authRequest.copy(
+        password =
+          Base64
+            .getEncoder()
+            .encodeToString(authRequest.password.toByteArray(Charsets.UTF_8)),
+      )
+    return webClient
+      .post()
+      .uri("/gateway/login")
+      .bodyValue(encoded)
+      .exchangeToMono { clientResponse ->
+        val sessionCookie = sessionCookie(clientResponse)
+        if (clientResponse.statusCode().is2xxSuccessful) {
+          clientResponse.bodyToMono(LoginResponse::class.java).map { body ->
+            LoginCall(body, sessionCookie)
           }
-        }.block()
-
-    return when (response) {
-      is LoginResponse -> response
-      is ErrorResponse -> LoginResponse(response.httpStatus)
-      else -> null
-    }
+        } else {
+          clientResponse
+            .bodyToMono(ErrorResponse::class.java)
+            .switchIfEmpty(Mono.just(ErrorResponse(httpStatus = clientResponse.statusCode().value(), message = null)))
+            .map { errorBody ->
+              LoginCall(LoginResponse(httpStatus = errorBody.httpStatus), sessionCookie)
+            }
+        }
+      }.block()
   }
 
   fun signup(signupRequest: AuthRequest): SignupResponse? =
@@ -93,12 +110,17 @@ class UserAdapter(
       .bodyToMono(VerifyResponse::class.java)
       .block()
 
-  fun logout() {
+  fun logout(
+    sessionCookie: String,
+    csrfToken: String,
+  ) {
     webClient
       .post()
       .uri("/gateway/logout")
+      .header(HttpHeaders.COOKIE, "${BrowserSessionCookie.NAME}=$sessionCookie")
+      .header(CSRF_HEADER, csrfToken)
       .retrieve()
-      .bodyToMono(Void::class.java)
+      .toBodilessEntity()
       .block()
   }
 
@@ -109,5 +131,11 @@ class UserAdapter(
       .retrieve()
       .bodyToMono(Void::class.java)
       .block()
+  }
+
+  private fun sessionCookie(response: ClientResponse): String? = response.cookies().getFirst(BrowserSessionCookie.NAME)?.value
+
+  private companion object {
+    const val CSRF_HEADER = "X-CSRF-Token"
   }
 }
