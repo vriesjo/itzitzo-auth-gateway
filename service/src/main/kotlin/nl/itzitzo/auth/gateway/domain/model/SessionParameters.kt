@@ -88,10 +88,10 @@ class SessionParameters(
       )
     }
 
+    fun findSessionParametersAttribute(exchange: ServerWebExchange): SessionParameters? = exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY] as? SessionParameters
+
     fun getSessionParametersAttribute(exchange: ServerWebExchange): SessionParameters =
-      exchange.attributes[AUTH_GATEWAY_SESSION_ATTRIBUTE_KEY]
-        ?.takeIf { it is SessionParameters }
-        ?.let { it as SessionParameters }
+      findSessionParametersAttribute(exchange)
         ?: throw InvalidSessionException("No session attribute found in the server web exchange.")
 
     fun createSessionParameters(

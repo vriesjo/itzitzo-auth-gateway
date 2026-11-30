@@ -15,25 +15,15 @@ class UserEndpoint(
 
   fun getUsers(): List<UserResponse> = userAdapter.getUsers(false) + userAdapter.getUsers(true)
 
-  fun signup(userSignupRecord: UserSignupRecord): String {
+  fun signup(userSignupRecord: UserSignupRecord): SignupResponse =
     userAdapter.signup(
       AuthRequest(
         email = userSignupRecord.email ?: error("Email cannot be null"),
         password = userSignupRecord.password ?: error("Password cannot be null"),
       ),
-    )
-    return "Success"
-  }
+    ) ?: error("Signup failed: No response from server")
 
-  fun verify(userSignupRecord: UserSignupRecord): String {
-    userAdapter.verify(
-      AuthRequest(
-        email = userSignupRecord.email ?: error("Email cannot be null"),
-        password = userSignupRecord.password ?: error("Password cannot be null"),
-      ),
-    )
-    return "Success"
-  }
+  fun verify(token: String): VerifyResponse = userAdapter.verify(token) ?: error("Verify failed: No response from server")
 
   fun login(userSignupRecord: UserSignupRecord): LoginResponse? {
     val response =

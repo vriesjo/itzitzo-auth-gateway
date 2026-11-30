@@ -22,11 +22,14 @@ private fun assertRepositoryBehavior(userRepository: UserRepository) {
   val emailOne = "adapter-$suffix-one@example.com"
   val emailTwo = "adapter-$suffix-two@example.com"
 
-  assertEquals(1, userRepository.createUser(emailOne, "secret-one"))
-  assertEquals(1, userRepository.createUser(emailTwo, "secret-two"))
+  val firstId = userRepository.createUser(emailOne, "secret-one")
+  val secondId = userRepository.createUser(emailTwo, "secret-two")
+  assertTrue(firstId > 0)
+  assertTrue(secondId > firstId)
 
   val createdUser = userRepository.findUser(EmailUserQuery(emailOne))
   assertNotNull(createdUser)
+  assertEquals(firstId, createdUser!!.id)
   assertFalse(createdUser!!.verified ?: false)
 
   assertTrue(userRepository.verifyUser(emailOne))

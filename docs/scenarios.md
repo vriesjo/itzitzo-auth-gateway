@@ -10,6 +10,8 @@ Each scenario uses:
 
 The technical map for these flows is [architecture.md](./architecture.md).
 
+Scenarios 1, 2, 3, 4, 10, 11, 12, 13, 14, and 17 are the browser and machine authentication flows in [Feature: Separate browser sessions from machine tokens](./specification.md#feature-separate-browser-sessions-from-machine-tokens).
+
 ## Scenario 1: User login
 
 ### Gherkin
@@ -18,17 +20,21 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 **When** the client posts `AuthRequest` to `/gateway/login` and the password field is Base64 of the original password
 
-**Then** the gateway returns HTTP 200 with `LoginResponse`
+**Then** the gateway returns HTTP 200 with the user, `csrfToken`, and `sessionCookieExpiresAt`
 
-**And** `sessionDetails` contains an RS256 access token and refresh token
+**And** the body has no access token, refresh token, or session key
 
-**And** the same session document is stored in Redis
+**And** `Set-Cookie` is `cookie-session` with `HttpOnly`, `Secure`, `SameSite=Lax`, and `Path=/`
+
+**And** Redis holds a new session id and a new `csrfToken`
+
+**And** the access token stored in that session has `sid` set to the new session id
 
 **Given** an unknown email, a password that does not match, or a user with `verified = false`
 
 **When** the client posts a Base64 password to `/gateway/login`
 
-**Then** the gateway returns HTTP 401 with `LoginResponse`
+**Then** the gateway returns HTTP 401
 
 **Given** a password field that is not valid Base64
 
@@ -41,20 +47,23 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - Endpoint: `POST /gateway/login`
 - Controller: `UserController.login`
 - Service: `UserService.login`
+- This is the browser login. Machine clients use [Scenario 17](#scenario-17-issue-a-machine-access-token).
 - The controller Base64-decodes `password` before the service runs. `UserService` loads the user on `vtDispatcher`, checks BCrypt, and requires `verified == true`.
-- On success, when the session has no access token yet, `JwtTokenProvider` signs an access token and a refresh token with RS256. The access token carries `sid` set to `cookie-session:<uuid>` for the current session. The refresh token does not. `SessionService.saveSessionDetails` writes `SessionDetails` to Redis. The HTTP body includes that session document, so the tokens are visible to the caller.
-- A later request that sends `Authorization: Bearer <accessToken>` and no `cookie-session` cookie reissues that session's cookie when `sid` names a Redis document whose `accessToken` is the same token. An invalid token, a missing `sid`, or a different stored token creates a new anonymous session. An old access token does not revive a session after rotation.
-- When the session already has an access token, a successful credential check reuses the existing token pair.
+- Success replaces the anonymous session from `WebSessionCookieFilter` with a new Redis session id and a new `csrfToken`. `JwtTokenProvider` signs an access token and a refresh token with RS256. The access token `sid` is the new session id. Both tokens stay in Redis. The JSON returns the user profile, `csrfToken`, and `sessionCookieExpiresAt`.
+- `POST /gateway/login` does not require `X-CSRF-Token`. The password is the secret on that call.
+- A later request that sends only `Authorization: Bearer` does not reissue `cookie-session`.
 - `UserLoginResult` carries 404 and 403 on some branches. The controller maps every non-success result to HTTP 401.
-- Failed login clears tokens on the request session parameters. It does not delete the Redis session created by `SessionCookieFilter`.
+- Failed login does not leave an authenticated Redis session behind.
 
 ### Acceptance criteria
 
-- HTTP 200 and a `LoginResponse` whose `sessionDetails.accessToken` and `refreshToken` are non-null for a verified user and a correct Base64 password.
+- HTTP 200 for a verified user and a correct Base64 password. The JSON has `csrfToken` and the user, and it has no access token, refresh token, or session key.
+- The response sets `cookie-session` as `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`.
+- The Redis session id is not the anonymous session id that arrived with the request.
+- The stored access token validates with `GET /gateway/session/public-key` and contains `sid` for the new session.
 - HTTP 401 for an unknown user, a wrong password, and an unverified user.
 - HTTP 400 for a password that is not valid Base64.
-- The access token validates with the public key from `GET /gateway/session/public-key` and contains `sid` for the session that was current at login.
-- A bearer access token whose `sid` matches the stored access token reissues that session cookie. A bearer token that does not match creates a new anonymous session.
+- A bearer token does not set `cookie-session`.
 
 ## Scenario 2: User signup
 
@@ -66,11 +75,17 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 **Then** the gateway inserts an unverified user and returns HTTP 200 with `SignupResponse`
 
+**And** `redirectUrl` is `/gateway/verify?token=<rawToken>`
+
+**And** Redis holds `verify:<sha256 of the raw token>` for 900 seconds
+
 **Given** an email that already exists, or another insert failure
 
 **When** the client posts to `/gateway/sign-up`
 
 **Then** the gateway returns HTTP 401 with `SignupResponse` and no user
+
+**And** Redis has no new verify key
 
 ### Technical analysis
 
@@ -78,86 +93,86 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - Controller: `UserController.signUp`
 - Service: `UserService.signup`
 - The password is not Base64-decoded. `UserJooqRepository` and `UserHibernateRepository` store `BCrypt(password)` and set `username` and `email` to the submitted email, with `verified = false`.
-- Both adapters return `1` from `createUser` after a successful insert. The `userId` in `SignupResponse` is that return value, not the generated `users.id`.
-- Signup does not sign a JWT and does not call `saveSession`.
+- `UserJooqRepository.createUser` returns the generated `users.id`. That id is `userId` in `SignupResponse` and in the verify-token record.
+- The raw verify token is 32 bytes from a CSPRNG. It is placed only in `redirectUrl`. The Redis key is the SHA-256 of that token. The value holds `userId`, purpose `verify`, and `createdAt`. Email delivery is later. The link is the delivery in this flow.
+- Signup does not sign a JWT and does not call `saveSession`. `WebSessionCookieFilter` does not run for this path.
 - Duplicate email fails the unique constraint, is caught, and becomes HTTP 401.
 
 ### Acceptance criteria
 
-- HTTP 200 and a `SignupResponse.user` for a new email.
-- The new row has `verified = false` and a BCrypt hash of the password string as submitted.
-- HTTP 401 when the email is already present.
+- HTTP 200 and a `SignupResponse.user` with `verified = false` for a new email.
+- `redirectUrl` contains the raw token. Redis holds only `verify:<sha256>` and the TTL is 900 seconds.
+- The new row has a BCrypt hash of the password string as submitted.
+- HTTP 401 when the email is already present, and no verify key is written.
 - No access token is created by signup.
 
 ## Scenario 3: Verify account
 
 ### Gherkin
 
-**Given** a user with `verified = false`
+**Given** a signup `redirectUrl` whose raw token is still stored as `verify:<sha256>`
 
-**When** the client posts `AuthRequest` to `/gateway/verify` and the password field is Base64 of the password that was stored at signup
+**When** the client calls `GET /gateway/verify?token=<rawToken>`
 
-**Then** the gateway sets `verified = true` and returns HTTP 200 with an empty body
+**Then** the gateway sets `verified = true`, deletes that Redis key, and returns HTTP 200
 
-**Given** a missing user, a password mismatch, or a user that is already verified
+**And** the body has `status` `verified`, a login message, and `redirectUrl` `/gateway/login`
 
-**When** the client posts a valid Base64 password to `/gateway/verify`
+**And** the response sets no session cookie
 
-**Then** the gateway returns HTTP 401
+**Given** the token is missing, expired, or already consumed
+
+**When** the client calls `GET /gateway/verify`
+
+**Then** the gateway returns HTTP 401 and leaves `verified` unchanged
 
 ### Technical analysis
 
-- Endpoint: `POST /gateway/verify`
+- Endpoint: `GET /gateway/verify`
 - Controller: `UserController.verify`
-- Service: `UserService.verify`
-- Repository: `UserRepository.verifyUser`, which updates a row only when `email` matches and `verified` is false.
-- The controller Base64-decodes the password before the BCrypt check. Invalid Base64 returns HTTP 400.
-- `SessionCookieFilter` does not run for `POST /gateway/verify`, so this response does not set a session cookie.
-- The Hilla verify view sends the typed password through `UserEndpoint` without Base64 encoding. A direct HTTP client must send Base64 to satisfy this endpoint.
+- The raw query token is hashed with SHA-256. The gateway GETDEL's `verify:<hash>`. A present value marks that `userId` verified through `UserRepository.verifyUser`.
+- `POST /gateway/verify` is removed. Verification no longer checks the email or password.
+- `WebSessionCookieFilter` does not run for `/gateway/verify`, so this response does not set a session cookie.
+- The only login path in the body is `/gateway/login`.
 
 ### Acceptance criteria
 
-- HTTP 200 and `verified = true` for an unverified user and the matching Base64 password.
-- HTTP 401 when the email is unknown, the password does not match, or the user is already verified.
-- HTTP 400 when the password is not valid Base64.
-- A later login with the same Base64 password returns HTTP 200.
+- HTTP 200 and `verified = true` for a token that is still in Redis. The Redis key is gone after the call.
+- The body `redirectUrl` is `/gateway/login`.
+- HTTP 401 for a missing, unknown, expired, or reused token.
+- No `Set-Cookie` on this response.
+- A later browser login with the Base64 password returns HTTP 200.
 
 ## Scenario 4: User logout
 
 ### Gherkin
 
-**Given** a session cookie
+**Given** a browser session cookie and a Redis session for that cookie
+
+**And** `X-CSRF-Token` equals that session's `csrfToken`
 
 **When** the client posts to `/gateway/logout`
 
 **Then** the gateway returns HTTP 200 with an empty body
 
-**Given** the session access token is present and fails RS256 validation
+**And** the Redis session is deleted
 
-**When** the client posts to `/gateway/logout`
-
-**Then** the gateway also clears the session cookie
-
-**Given** the session access token is present and still validates
-
-**When** the client posts to `/gateway/logout`
-
-**Then** the cookie and the Redis session stay in place
+**And** `cookie-session` is cleared with `Max-Age=0`
 
 ### Technical analysis
 
 - Endpoint: `POST /gateway/logout`
 - Controller: `UserController.logout`
 - Service: `UserService.logout`
-- The controller ignores `UserLogoutResult`. Spring responds HTTP 200 because the handler returns no body.
-- `deleteSessionCookie` runs only when an access token exists and `JwtTokenProvider.validateToken` is false. That writes a cookie with max-age zero. It does not call `SessionRedisRepository.deleteById`.
-- A valid access token, or a missing access token, takes the failed-logout branch and leaves the cookie unchanged.
+- Logout deletes the Redis document for the current session and writes the cookie with max-age zero.
+- A machine access token has no gateway logout. The client discards it and it stays valid until `validityAccessTokenInHours`. See [Scenario 17](#scenario-17-issue-a-machine-access-token).
 
 ### Acceptance criteria
 
-- HTTP 200 for a logout post.
-- The session cookie is cleared only when the current access token fails validation.
-- A validated access token is still present on the Redis session after logout.
+- HTTP 200 for a browser logout post that sends the matching `X-CSRF-Token`.
+- HTTP 403 when the logout cookie is present and `X-CSRF-Token` is missing or different. The Redis session stays.
+- The Redis key for that session is gone.
+- The response clears `cookie-session`.
 
 ## Scenario 5: User deletion
 
@@ -301,13 +316,37 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 **And** that service's `protocol` is `http`
 
-**And** the session document contains an access token
+**And** the request has `cookie-session` for a Redis session that holds an access token
+
+**And** the method is `GET`, `HEAD`, or `OPTIONS`
 
 **When** the request reaches the gateway
 
-**Then** `GatewayServiceFilter` sets `Authorization` to `Bearer <accessToken>` and forwards the call to `targetUri`
+**Then** `GatewayForwardFilter` sets `Authorization` to `Bearer <session access token>` and forwards the call to `targetUri`
 
-**Given** the same host match and a session without an access token
+**Given** the same cookie and a `POST`, `PUT`, `PATCH`, or `DELETE`
+
+**And** `X-CSRF-Token` equals the Redis `csrfToken`
+
+**When** the request reaches the gateway
+
+**Then** the call is forwarded with the session access token
+
+**Given** the same mutating call and a missing or different `X-CSRF-Token`
+
+**When** the request reaches the gateway
+
+**Then** the gateway returns HTTP 403 and does not forward
+
+**Given** no session cookie and `Authorization: Bearer <access token>` signed by this gateway
+
+**When** the request reaches the gateway
+
+**Then** the gateway forwards that same bearer token
+
+**And** it does not read Redis and does not set a cookie
+
+**Given** the same host match and neither a session cookie nor a bearer token
 
 **When** the request reaches the gateway
 
@@ -316,17 +355,21 @@ The technical map for these flows is [architecture.md](./architecture.md).
 ### Technical analysis
 
 - Route construction: `GatewayRoutes`
-- Filter: `GatewayServiceFilter` with `protocol: http`
-- `protocol` defaults to `http`. The dev and acc profiles set `protocol: mcp` and are covered by [Scenario 12](#scenario-12-call-a-stockio-mcp-tool).
+- Filter: `GatewayForwardFilter` with `protocol: http`
+- `protocol` defaults to `http`. The dev and acc profiles set `protocol: mcp` and are covered by [Scenario 12](#scenario-12-call-a-stockio-mcp-tool). Mutating `mcp` calls use the same cookie CSRF check or bearer check before `callTool`.
 - Matching is by host, not by the `/gateway` prefix. `POST /gateway/login` on the service port is handled by `UserController` unless the host itself selects a downstream route.
-- The filter reads `SessionParameters.accessToken` from the exchange. That value was loaded from Redis by `SessionCookieFilter` or set earlier in the request.
+- A browser forward reads the access token from the Redis session loaded by `WebSessionCookieFilter`. It compares `X-CSRF-Token` to that session's `csrfToken` on mutating methods. It does not accept the CSRF token from a cookie.
+- A machine forward validates the incoming bearer with `JwtTokenProvider` and keeps that header. `reattachSessionFromBearer` does not run.
 - CORS response headers `Access-Control-Allow-Origin`, `Allow-Methods`, `Allow-Headers`, and `Allow-Credentials` are deduplicated with `RETAIN_UNIQUE`.
 
 ### Acceptance criteria
 
 - A configured `http` host is proxied to that service's `targetUri`.
-- A session access token is copied into `Authorization`.
-- A session without an access token is forwarded without a new `Authorization` header.
+- A cookie session on a safe method is forwarded with the Redis access token.
+- A mutating cookie call with the matching `X-CSRF-Token` is forwarded with the Redis access token.
+- A mutating cookie call with a missing or different `X-CSRF-Token` is HTTP 403 and is not forwarded.
+- A valid bearer token and no session cookie is forwarded as that bearer, with no Redis write and no `Set-Cookie`.
+- A request with neither credential is forwarded without a new `Authorization` header.
 - A request that does not match a configured host is not forwarded by this route.
 
 ## Scenario 11: Hilla user screens
@@ -341,12 +384,15 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 **And** signup, login, and verify submit through `UserEndpoint` to the gateway REST API
 
+**And** signup follows `redirectUrl`, verify calls `GET /gateway/verify?token=`, and login keeps `csrfToken` from the login JSON
+
 ### Technical analysis
 
 - Routes come from the Hilla file router: `@index.tsx`, `UserSignup.tsx`, `UserLogin.tsx`, and `UserVerify.tsx`.
 - `@index.tsx` renders `DashboardView`, which calls `getUserSummary` and `getUsers`.
 - `UserAdapter` posts and gets `${USER_SERVICE_URL}` (default `http://localhost:8080`).
-- The views submit the password as typed. They do not Base64-encode it. Login and verify on the gateway expect Base64, as in Scenario 1 and Scenario 3.
+- The views submit the password as typed. They do not Base64-encode it. Login on the gateway expects Base64, as in Scenario 1. Verify uses the signup token, as in Scenario 3.
+- Signup uses the `redirectUrl` from the signup JSON. Login reads `csrfToken` and the user. It does not read an access token from the login body.
 - `SecurityConfig` sets the Vaadin login view to `/login`. That path is not one of the Hilla views above.
 - There is no `/users` view and no `/user/:id` view.
 
@@ -354,7 +400,8 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 - `/` shows the dashboard summary and user list returned by the gateway.
 - `/user-signup`, `/user-login`, and `/user-verify` render email and password fields.
-- Signup, verify, and login call `/gateway/sign-up`, `/gateway/verify`, and `/gateway/login`.
+- Signup, verify, and login call `/gateway/sign-up`, `GET /gateway/verify?token=`, and `/gateway/login`.
+- The login view does not expect `accessToken` in the login JSON.
 
 ## Scenario 12: Call a Stockio MCP tool
 
@@ -366,7 +413,9 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 **When** a client sends `POST /allocation_and_stock_projection` to one of that service's hosts with a JSON object body
 
-**Then** `GatewayServiceFilter` continues the chain and `McpToolCallFilter` calls `McpSyncClient.callTool` with that path segment and those arguments
+**And** the call has either a session cookie with a matching `X-CSRF-Token` or a valid bearer token and no session cookie
+
+**Then** `GatewayForwardFilter` continues the chain and `GatewayMcpToolFilter` calls `McpSyncClient.callTool` with that path segment and those arguments
 
 **And** the gateway does not proxy the request to `targetUri`
 
@@ -384,12 +433,14 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - The tool name is the single path segment. A path with more than one segment is HTTP 404. A method other than POST is HTTP 405.
 - An empty body is an empty argument object. A body that is not a JSON object is HTTP 400.
 - `allocation_and_stock_projection` returns no content, so the response is HTTP 204. `generate_excel_report` returns a filesystem path as text, not a file.
-- The shared MCP session does not receive the gateway access token. A session is not required.
+- A mutating `mcp` call uses the same gate as [Scenario 10](#scenario-10-forward-a-host-matched-http-request): cookie plus `X-CSRF-Token`, or a bearer token and no cookie. A failed check does not call the tool.
+- The shared MCP client does not receive the caller access token on its own HTTP connection. The gate decides whether `callTool` runs.
 - `callTool` is blocking and runs on `Schedulers.boundedElastic()`.
 
 ### Acceptance criteria
 
-- `POST /{toolName}` on an `mcp` host calls that tool and does not call the gateway proxy chain.
+- `POST /{toolName}` on an `mcp` host calls that tool after the cookie CSRF check or the bearer check, and does not call the gateway proxy chain.
+- A mutating call with a session cookie and a missing or different `X-CSRF-Token` is HTTP 403 and does not call the tool.
 - Empty tool content is HTTP 204. Text content is HTTP 200. `isError` is HTTP 502.
 - A non-object body is HTTP 400. A non-POST method is HTTP 405. A multi-segment path is HTTP 404.
 - Route construction fails when an `mcp` service does not have exactly one `McpSyncClient`.
@@ -401,6 +452,8 @@ The technical map for these flows is [architecture.md](./architecture.md).
 **Given** the acc profile has created a `ChatClient` with the MCP `ToolCallbackProvider`
 
 **And** the session has an access token
+
+**And** `X-CSRF-Token` equals that session's `csrfToken`
 
 **When** a client sends `POST /gateway/mcp/chat` with `{ "prompt": "allocate this demand" }`
 
@@ -424,7 +477,8 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 ### Acceptance criteria
 
-- HTTP 200 returns the model text when the session access token is present.
+- HTTP 200 returns the model text when the session access token is present and `X-CSRF-Token` matches.
+- HTTP 403 when the session cookie is present and `X-CSRF-Token` is missing or different. The model is not called.
 - HTTP 401 when the session is missing or the access token is blank.
 - The chat call runs on `Schedulers.boundedElastic()`.
 
@@ -436,7 +490,9 @@ The technical map for these flows is [architecture.md](./architecture.md).
 
 **When** the client calls `GET /gateway/session` with cookie `cookie-session=<uuid>`
 
-**Then** the gateway returns HTTP 200 and the deserialized `SessionDetails`
+**Then** the gateway returns HTTP 200 and the session fields for that cookie
+
+**And** the body has no `accessToken`, `refreshToken`, or `sessionKey`
 
 **When** the cookie is present and Redis has no document
 
@@ -454,11 +510,11 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - A raw cookie value `dc3d6afd-ce1b-4953-a515-14fd48bdfacf` is loaded with Redis key `session:cookie-session:dc3d6afd-ce1b-4953-a515-14fd48bdfacf`. `SessionRedisRepository` adds the `session:` prefix.
 - A cookie value that already starts with `cookie-session:` is not prefixed again.
 - `SessionCookieFilter` does not create or reload a session for this path. A missing document is HTTP 404 from the controller.
-- The body is the stored `SessionDetails`, including `accessToken` and `refreshToken` when they are present.
+- The body returns `userId`, `authenticated`, `csrfToken`, and `sessionCookieExpiresAt`. It omits `accessToken`, `refreshToken`, and `sessionKey`. Those values stay in Redis.
 
 ### Acceptance criteria
 
-- HTTP 200 returns the deserialized Redis document for the cookie.
+- HTTP 200 returns `csrfToken` and the session profile for the cookie, and it does not return `accessToken`, `refreshToken`, or `sessionKey`.
 - HTTP 404 when the cookie is present and Redis has no document.
 - HTTP 400 when the cookie is missing or blank.
 - The session cookie filter does not run for this path.
@@ -552,3 +608,55 @@ The technical map for these flows is [architecture.md](./architecture.md).
 - The `otel-collector` service maps `host.docker.internal` to `host-gateway`.
 - With Loki listening on host port 3100, a login's log lines are accepted there, and the file still contains them.
 - While nothing listens on host port 4418, the file still contains the login trace and the collector retries the Tempo export.
+
+## Scenario 17: Issue a machine access token
+
+### Gherkin
+
+**Given** a user row with `verified = true` and a BCrypt password
+
+**When** the client posts `AuthRequest` to `/gateway/token` and the password field is Base64 of the original password
+
+**Then** the gateway returns HTTP 200 with `userId`, `authenticated`, and `accessToken`
+
+**And** the access token has no `sid` claim
+
+**And** the response sets no cookie and writes no Redis session
+
+**Given** an unknown email, a password that does not match, or a user with `verified = false`
+
+**When** the client posts a Base64 password to `/gateway/token`
+
+**Then** the gateway returns HTTP 401
+
+**Given** a password field that is not valid Base64
+
+**When** the client posts to `/gateway/token`
+
+**Then** the gateway returns HTTP 400
+
+**Given** a non-expired access token from this endpoint
+
+**When** the client sends it as `Authorization: Bearer` on a later call and sends no session cookie
+
+**Then** the gateway validates the signature and expiry and forwards that token
+
+**And** it does not create a Redis session or set `cookie-session`
+
+### Technical analysis
+
+- Endpoint: `POST /gateway/token`
+- Controller: `UserController`
+- The credential check matches [Scenario 1](#scenario-1-user-login): Base64 password, BCrypt, and `verified = true`.
+- `JwtTokenProvider` signs one RS256 access token with no `sid` and no refresh token. Lifetime is `validityAccessTokenInHours`.
+- `WebSessionCookieFilter` does not run for `/gateway/token`, so login itself does not create an anonymous cookie.
+- Logout for this token is the client discarding it. The gateway does not keep a denylist.
+- A later host-matched call uses the bearer branch in [Scenario 10](#scenario-10-forward-a-host-matched-http-request).
+
+### Acceptance criteria
+
+- HTTP 200 and an access token without `sid` for a verified user and a correct Base64 password.
+- No `Set-Cookie` and no new Redis session key.
+- HTTP 401 for an unknown user, a wrong password, and an unverified user.
+- HTTP 400 for a password that is not valid Base64.
+- A following bearer call does not write a Redis session and does not set `cookie-session`.

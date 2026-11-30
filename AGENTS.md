@@ -10,7 +10,7 @@ Use the following files as the source of truth for feature work:
 
 | File                                                                                 | Purpose                                                                                           |
 |--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
-| [`spec-driven-design.md`](.github/memory/spec-driven-design.md)                      | Spec-Driven-Development process.                                                                  |
+| [`spec-driven-design.md`](.github/spec-driven-design.md)                             | Spec-Driven-Development process.                                                                  |
 | [`docs/architecture.md`](docs/architecture.md)                                       | Current system architecture, technologies, and design boundaries.                                 |
 | [`docs/scenarios.md`](docs/scenarios.md)                                             | Supported user and operational flows in Gherkin, with technical analysis and acceptance criteria. |
 | [`docs/specifications.md`](docs/specifications.md)                                   | Feature specifications and links between features, scenarios, and architectural baselines.        |
@@ -39,7 +39,7 @@ documentation and links.
    delegated task a bounded objective and do not duplicate the same investigation.
 
 ## Spec-Driven-Development lifecycle
-- The flow is defined here: [spec-driven-design.md](.github/memory/spec-driven-design.md)
+- The flow is defined here: [spec-driven-design.md](.github/spec-driven-design.md)
 - In short:
     - Plan together with the user
     - User reviews & approves.
@@ -48,7 +48,7 @@ documentation and links.
     - User approves only if the specification is nicely linked to the feature, scenario.
     - Implement feature locally by agent.
     - User reviews & approves.
-      The lifecycle above is initiated when the user invokes `/plan ..` or `/create plan..`.
+- Start this lifecycle for a change to supported behavior. `/plan` or `/create plan` starts it explicitly. A request that changes a scenario, an endpoint, a forwarded route, or a contract starts it as well. A bugfix that keeps the current scenario does not.
 
 ### 1 Write the plan
 

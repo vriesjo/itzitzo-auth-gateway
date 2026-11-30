@@ -9,6 +9,8 @@ P0
 ## Context
 After signup, the user should be able to verify the created unverified account. This feature implements the verification endpoint and flow.
 
+The password POST is superseded by [feature-separate-browser-sessions-from-machine-tokens.md](feature-separate-browser-sessions-from-machine-tokens.md). Verify becomes `GET /gateway/verify?token=`.
+
 ## Functional Requirements (FR)
 | ID    | Title                                                                         | Description                                                                                                                   |
 |-------|-------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|

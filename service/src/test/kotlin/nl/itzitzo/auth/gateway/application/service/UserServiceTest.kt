@@ -26,6 +26,7 @@ import nl.itzitzo.auth.gateway.domain.model.UserSignupResult
 import nl.itzitzo.auth.gateway.domain.model.UserVerifyResult
 import nl.itzitzo.auth.gateway.domain.port.UserRepository
 import nl.itzitzo.auth.gateway.domain.provider.JwtTokenProvider
+import nl.itzitzo.auth.gateway.infra.outbound.cache.VerifyTokenRepository
 import nl.itzitzo.auth.gateway.util.checkPassword
 import nl.itzitzo.auth.gateway.util.encodeBase64
 import org.junit.jupiter.api.AfterEach
@@ -42,6 +43,7 @@ class UserServiceTest {
   private lateinit var userRepository: UserRepository
   private lateinit var sessionService: SessionService
   private lateinit var jwtTokenProvider: JwtTokenProvider
+  private lateinit var verifyTokenRepository: VerifyTokenRepository
   private lateinit var userService: UserService
 
   @BeforeEach
@@ -49,7 +51,15 @@ class UserServiceTest {
     userRepository = mockk()
     sessionService = mockk()
     jwtTokenProvider = mockk()
-    userService = UserService(userRepository, sessionService, jwtTokenProvider, OperationTelemetry(OpenTelemetry.noop()))
+    verifyTokenRepository = mockk()
+    userService =
+      UserService(
+        userRepository,
+        sessionService,
+        jwtTokenProvider,
+        verifyTokenRepository,
+        OperationTelemetry(OpenTelemetry.noop()),
+      )
   }
 
   @AfterEach
@@ -60,7 +70,7 @@ class UserServiceTest {
   @Test
   fun `login returns UserNotFound if user does not exist`() {
     every { userRepository.findUser(any()) } returns null
-    val result = runBlocking { userService.login("notfound@example.com", "password", mockk()) }
+    val result = runBlocking { userService.login("notfound@example.com", "password", exchangeWith(null)) }
     assertTrue(result is UserLoginResult.UserNotFound)
   }
 
@@ -78,7 +88,7 @@ class UserServiceTest {
     every { userRepository.findUser(any()) } returns user
     mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns false
-    val result = runBlocking { userService.login("user@example.com", "wrong-password", mockk()) }
+    val result = runBlocking { userService.login("user@example.com", "wrong-password", exchangeWith(null)) }
     assertTrue(result is UserLoginResult.UserPasswordInvalid)
   }
 
@@ -112,6 +122,7 @@ class UserServiceTest {
             sessionCookieExpiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z"),
           )
       }
+    coEvery { sessionService.replaceAnonymousSession(any()) } returns sessionParameters
     coEvery { sessionService.saveSessionDetails(any()) } just Runs
     mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
     every { checkPassword(any(), any()) } returns true
@@ -127,7 +138,7 @@ class UserServiceTest {
       jwtTokenProvider.createToken("user", any(), JwtTokenProvider.TokenType.REFRESH)
     } returns "jwt-token"
     val result =
-      runBlocking { userService.login("user@example.com", encodeBase64("correct-password"), sessionParameters) }
+      runBlocking { userService.login("user@example.com", encodeBase64("correct-password"), exchangeWith(null)) }
     assertTrue(result is UserLoginResult.UserLoginSuccess)
     val auth = (result as UserLoginResult.UserLoginSuccess).authentication
     assertEquals(42, auth.userId)
@@ -135,79 +146,14 @@ class UserServiceTest {
   }
 
   @Test
-  fun `login returns the tokens already stored on the session`() {
-    val user =
-      User(
-        id = 42,
-        username = "user",
-        email = "user@example.com",
-        password = "hashed-password",
-        verified = true,
-        createdAt = null,
-      )
-    every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
-    every { checkPassword(any(), any()) } returns true
-    val session =
-      SessionParameters(
-        cookieName = "cookie-session",
-        cookieValue = "abc",
-        cookieExpiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z"),
-        accessToken = "existing-access",
-        refreshToken = "existing-refresh",
-        userId = 1,
-        csrfToken = "csrf",
-      )
-
-    val result = runBlocking { userService.login("user@example.com", "correct-password", session) }
-
-    val success = result.shouldBeInstanceOf<UserLoginResult.UserLoginSuccess>()
-    success.authentication.userId shouldBe 42
-    success.authentication.email shouldBe "user@example.com"
-    success.authentication.accessToken shouldBe "existing-access"
-    success.authentication.refreshToken shouldBe "existing-refresh"
-    verify(exactly = 0) { jwtTokenProvider.createToken(any(), any(), any(), any()) }
-    coVerify(exactly = 0) { sessionService.saveSessionDetails(any()) }
-  }
-
-  @Test
-  fun `login fails when the session access token has no refresh token`() {
-    val user =
-      User(
-        id = 42,
-        username = "user",
-        email = "user@example.com",
-        password = "hashed-password",
-        verified = true,
-        createdAt = null,
-      )
-    every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
-    every { checkPassword(any(), any()) } returns true
-    val session =
-      SessionParameters(
-        cookieName = "cookie-session",
-        cookieValue = "abc",
-        cookieExpiresAt = ZonedDateTime.parse("2026-11-10T12:00:00Z"),
-        accessToken = "existing-access",
-        csrfToken = "csrf",
-      )
-
-    val exception =
-      shouldThrow<IllegalStateException> {
-        runBlocking { userService.login("user@example.com", "correct-password", session) }
-      }
-
-    exception.message shouldBe
-      "Refresh token not found in session parameters, but should be present if access token is present"
-  }
-
-  @Test
   fun `signup returns UserUnverifiedSignupSuccess when user is created successfully`() {
     every { userRepository.createUser(any(), any()) } returns 123
+    coEvery { verifyTokenRepository.issue(123, "newuser@example.com") } returns "raw-token"
     val result = runBlocking { userService.signup("newuser@example.com", "password") }
     assertTrue(result is UserSignupResult.UserUnverifiedSignupSuccess)
-    assertEquals(123, (result as UserSignupResult.UserUnverifiedSignupSuccess).authentication.userId)
+    val success = result as UserSignupResult.UserUnverifiedSignupSuccess
+    assertEquals(123, success.authentication.userId)
+    assertEquals("/gateway/verify?token=raw-token", success.redirectUrl)
   }
 
   @Test
@@ -218,15 +164,22 @@ class UserServiceTest {
   }
 
   @Test
-  fun `verify returns UserVerifyFailed if user does not exist`() {
-    every { userRepository.findUser(any()) } returns null
-    val result = runBlocking { userService.verify("notfound@example.com", "password") }
+  fun `verify returns UserVerifyFailed when the token is missing`() {
+    coEvery { verifyTokenRepository.consume("missing") } returns null
+    val result = runBlocking { userService.verify("missing") }
     assertTrue(result is UserVerifyResult.UserVerifyFailed)
   }
 
   @Test
-  fun `verify returns UserVerifyFailed if password is incorrect`() {
-    val user =
+  fun `verify returns UserVerifySuccess when the token names an unverified user`() {
+    coEvery { verifyTokenRepository.consume("raw") } returns
+      VerifyTokenRepository.VerifyTokenRecord(
+        userId = 1,
+        purpose = "verify",
+        createdAt = "2026-11-30T00:00:00Z",
+        email = "user@example.com",
+      )
+    every { userRepository.findUser(any()) } returns
       User(
         id = 1,
         username = "user",
@@ -235,39 +188,23 @@ class UserServiceTest {
         verified = false,
         createdAt = null,
       )
-    every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
-    every { checkPassword(any(), any()) } returns false
-
-    val result = runBlocking { userService.verify("user@example.com", "wrong-password") }
-
-    assertTrue(result is UserVerifyResult.UserVerifyFailed)
-  }
-
-  @Test
-  fun `verify returns UserVerifySuccess if credentials are valid and user is unverified`() {
-    val user =
-      User(
-        id = 1,
-        username = "user",
-        email = "user@example.com",
-        password = "hashed-password",
-        verified = false,
-        createdAt = null,
-      )
-    every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
-    every { checkPassword(any(), any()) } returns true
     every { userRepository.verifyUser("user@example.com") } returns true
 
-    val result = runBlocking { userService.verify("user@example.com", "correct-password") }
+    val result = runBlocking { userService.verify("raw") }
 
     assertTrue(result is UserVerifyResult.UserVerifySuccess)
   }
 
   @Test
-  fun `verify returns UserVerifyFailed if no user row is updated`() {
-    val user =
+  fun `verify returns UserVerifyFailed when the user row is not updated`() {
+    coEvery { verifyTokenRepository.consume("raw") } returns
+      VerifyTokenRepository.VerifyTokenRecord(
+        userId = 1,
+        purpose = "verify",
+        createdAt = "2026-11-30T00:00:00Z",
+        email = "user@example.com",
+      )
+    every { userRepository.findUser(any()) } returns
       User(
         id = 1,
         username = "user",
@@ -276,36 +213,20 @@ class UserServiceTest {
         verified = false,
         createdAt = null,
       )
-    every { userRepository.findUser(any()) } returns user
-    mockkStatic("nl.itzitzo.auth.gateway.util.CryptKt")
-    every { checkPassword(any(), any()) } returns true
     every { userRepository.verifyUser("user@example.com") } returns false
 
-    val result = runBlocking { userService.verify("user@example.com", "correct-password") }
+    val result = runBlocking { userService.verify("raw") }
 
     assertTrue(result is UserVerifyResult.UserVerifyFailed)
   }
 
   @Test
-  fun `logout returns UserLogoutFailed if no access token is present`() {
-    val result = userService.logout(exchangeWith(accessToken = null))
-    assertTrue(result is UserLogoutResult.UserLogoutFailed)
-  }
-
-  @Test
-  fun `logout returns UserLogoutFailed if token is valid`() {
-    every { jwtTokenProvider.validateToken("valid-token") } returns true
-    val result = userService.logout(exchangeWith(accessToken = "valid-token"))
-    assertTrue(result is UserLogoutResult.UserLogoutFailed)
-  }
-
-  @Test
-  fun `logout returns UserLogoutSuccess if token is invalid and session is deleted`() {
-    val exchange = exchangeWith(accessToken = "invalid-token")
-    every { jwtTokenProvider.validateToken("invalid-token") } returns false
-    every { sessionService.expireCookie(exchange) } returns Unit
+  fun `logout deletes the session`() {
+    val exchange = exchangeWith(accessToken = "valid-token")
+    every { sessionService.deleteSession(exchange) } returns Unit
     val result = userService.logout(exchange)
     assertTrue(result is UserLogoutResult.UserLogoutSuccess)
+    verify(exactly = 1) { sessionService.deleteSession(exchange) }
   }
 
   @Test

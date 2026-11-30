@@ -25,41 +25,20 @@ class SessionCookieFilterTest {
   private val filter = WebSessionCookieFilter(sessionService, CookieSettings(name = "cookie-session"))
 
   @Test
-  fun `reissues the existing session when the bearer token matches`() {
+  fun `does not create a session when the request has a bearer token and no cookie`() {
     val exchange =
       MockServerWebExchange.from(
         MockServerHttpRequest
-          .get("/gateway/login")
+          .get("/allocation_and_stock_projection")
           .header("Authorization", "Bearer access-token")
           .build(),
       )
     val chain = chain(exchange)
-    coEvery { sessionService.reattachSessionFromBearer(exchange, "access-token") } returns true
 
     StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
 
-    coVerify(exactly = 1) { sessionService.reattachSessionFromBearer(exchange, "access-token") }
     coVerify(exactly = 0) { sessionService.createSessionCookie(any()) }
     coVerify(exactly = 0) { sessionService.extendSessionCookie(any(), any()) }
-    verify(exactly = 1) { chain.filter(exchange) }
-  }
-
-  @Test
-  fun `creates an anonymous session when the bearer token does not reattach`() {
-    val exchange =
-      MockServerWebExchange.from(
-        MockServerHttpRequest
-          .get("/gateway/login")
-          .header("Authorization", "Bearer stale-token")
-          .build(),
-      )
-    val chain = chain(exchange)
-    coEvery { sessionService.reattachSessionFromBearer(exchange, "stale-token") } returns false
-    coEvery { sessionService.createSessionCookie(exchange) } returns sessionCookie("new")
-
-    StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
-
-    coVerify(exactly = 1) { sessionService.createSessionCookie(exchange) }
     verify(exactly = 1) { chain.filter(exchange) }
   }
 
@@ -138,7 +117,7 @@ class SessionCookieFilterTest {
 
   @Test
   fun `skips session creation for account verify`() {
-    val exchange = MockServerWebExchange.from(MockServerHttpRequest.post("/gateway/verify").build())
+    val exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/gateway/verify").queryParam("token", "raw").build())
     val chain = chain(exchange)
 
     StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()

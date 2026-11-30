@@ -45,6 +45,7 @@ sealed class UserSignupResult(
 
   class UserUnverifiedSignupSuccess(
     val authentication: UserAuthentication,
+    val redirectUrl: String,
   ) : UserSignupResult(201)
 }
 
