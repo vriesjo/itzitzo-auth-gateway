@@ -115,7 +115,7 @@ project(":service") {
         implementation 'org.springframework.cloud:spring-cloud-starter-gateway'
         implementation("org.springframework.boot:spring-boot-starter-webflux")
         implementation("org.springframework.ai:spring-ai-starter-mcp-client")
-        implementation("org.springframework.ai:spring-ai-starter-model-openai")
+        implementation("org.springframework.ai:spring-ai-starter-model-ollama")
         implementation 'org.springframework.boot:spring-boot-starter-jooq'
         implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
         implementation("org.springframework.boot:spring-boot-starter-data-jdbc") // TODO r2dbc for reactive

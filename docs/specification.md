@@ -189,8 +189,8 @@ Not yet
 | FR-01 | HTTP services stay proxied | `protocol: http` still forwards to `targetUri` and adds `Authorization` when the session has an access token. See [Scenario 10](./scenarios.md#scenario-10-forward-a-host-matched-http-request). |
 | FR-02 | MCP services call one tool | `POST /{toolName}` on an `mcp` host calls `McpSyncClient.callTool` with the JSON object body and does not proxy `targetUri`. See [Scenario 12](./scenarios.md#scenario-12-call-a-stockio-mcp-tool). |
 | FR-03 | Tool results map to HTTP | No content is HTTP 204. Text content is HTTP 200. A tool error is HTTP 502. A non-object body is HTTP 400. |
-| FR-04 | Chat uses the model to choose a tool | `POST /gateway/mcp/chat` returns the model text when the session has an access token, and HTTP 401 otherwise. The gateway does not choose the tool. See [Scenario 13](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool). |
-| FR-05 | Other profiles do not open the clients | Test and prd leave the MCP client disabled and the OpenAI chat model set to `none`. Dev and acc enable both. |
+| FR-04 | Chat uses the model to choose a tool | `POST /gateway/mcp/chat` returns the Ollama model text when the session has an access token, and HTTP 401 otherwise. The gateway does not choose the tool. Host-matched MCP calls do not use the model. See [Scenario 13](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool). |
+| FR-05 | Other profiles do not open the clients | The chat model in `application.yaml` is Ollama. The MCP client stays the Stockio connection and does not call that model. |
 
 ### Non-functional requirements (NFR)
 
@@ -198,17 +198,52 @@ Not yet
 
 ### Plan
 
-1. Add the Spring AI 1.1.2 MCP and OpenAI starters.
+1. Add the Spring AI 1.1.2 MCP client starter and the Ollama chat starter.
 2. Configure the stockio streamable-HTTP client and `protocol: mcp` on dev and acc.
 3. Route `mcp` services through `GatewayServiceFilter` with route URI `no://op`.
 4. Add `POST /gateway/mcp/chat` with a `ChatClient` that registers the MCP tools.
-5. Cover the route, the tool filter, and the chat endpoint without a live MCP server or OpenAI.
+5. Cover the route, the tool filter, and the chat endpoint without a live MCP server or Ollama.
 
 ### Resources
 
 - [Scenario 10: Forward a host-matched HTTP request](./scenarios.md#scenario-10-forward-a-host-matched-http-request)
 - [Scenario 12: Call a Stockio MCP tool](./scenarios.md#scenario-12-call-a-stockio-mcp-tool)
 - [Scenario 13: Ask the model to use an MCP tool](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool)
+
+## Feature: Use a local Ollama model for MCP chat
+
+- Status: Done
+- Priority: P2
+- Parent specs: [architecture.md](./architecture.md), [Feature: Forward acc routes to the Stockio MCP server](#feature-forward-acc-routes-to-the-stockio-mcp-server)
+- Bounded context: The chat model for `POST /gateway/mcp/chat`. Host-matched MCP forwarding stays on `McpSyncClient` and does not call a model.
+- Context: The chat endpoint used OpenAI. Local Ollama replaces that model. The Stockio MCP client URL stays `http://127.0.0.1:9090/mcp`. The approved plan is [ollama-chat-model.plan.md](../.cursor/plans/ollama-chat-model.plan.md).
+
+### Functional requirements (FR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| FR-01 | Ollama answers chat | `POST /gateway/mcp/chat` uses the Ollama model at `OLLAMA_BASE_URL` (default `http://localhost:11434`) and `OLLAMA_CHAT_MODEL` (default `llama3.1`). The model chooses the MCP tool. See [Scenario 13](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool). |
+| FR-02 | No OpenAI key | The OpenAI starter and `spring.ai.openai` are removed. No API key is stored in the repository. |
+| FR-03 | Direct MCP forwarding stays model-free | `spring.ai.mcp.client` still points at `http://127.0.0.1:9090/mcp`. A host-matched tool call does not contact Ollama. See [Scenario 12](./scenarios.md#scenario-12-call-a-stockio-mcp-tool). |
+
+### Non-functional requirements (NFR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| NFR-01 | Tests stay offline | The chat controller test and the MCP filter tests mock their clients. They do not call Ollama or a live MCP server. |
+
+### Plan
+
+1. Replace `spring-ai-starter-model-openai` with `spring-ai-starter-model-ollama`.
+2. Point `spring.ai.model.chat` at Ollama and delete the OpenAI key default.
+3. Leave `McpChatConfig` and the MCP client URL unchanged.
+
+### Resources
+
+- [Scenario 13: Ask the model to use an MCP tool](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool)
+- [Scenario 12: Call a Stockio MCP tool](./scenarios.md#scenario-12-call-a-stockio-mcp-tool)
+- [Issue: Use a local Ollama model for MCP chat](../.github/memory/issues/feature-ollama-mcp-chat.md)
+- [Plan: Ollama chat model](../.cursor/plans/ollama-chat-model.plan.md)
 
 ## Feature: Read the Redis session for a cookie
 

@@ -20,6 +20,28 @@
 
 - With the UI and gateway running, sign up, follow verify inside the SPA, log in, and log out. Confirm the browser stored `cookie-session` for the UI host.
 
+## Feature: Use a local Ollama model for MCP chat
+
+- Reference: [docs/specification.md](../../docs/specification.md#feature-use-a-local-ollama-model-for-mcp-chat)
+- Scenarios: [Scenario 13](../../docs/scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool), [Scenario 12](../../docs/scenarios.md#scenario-12-call-a-stockio-mcp-tool)
+- Issue: [feature-ollama-mcp-chat.md](issues/feature-ollama-mcp-chat.md)
+- Plan: [.cursor/plans/ollama-chat-model.plan.md](../../.cursor/plans/ollama-chat-model.plan.md)
+- Status: Done
+
+### Steps worked on
+
+- Approved the plan to replace the OpenAI chat model with local Ollama.
+- Implemented that plan before this feature approval, because the plan was approved for implementation in the same pass.
+- Approved the feature in [feature-ollama-mcp-chat.md](issues/feature-ollama-mcp-chat.md). The code already matched it.
+- Updated Scenario 13, the architecture chat notes, and the specification. Host-matched MCP calls stay on `McpSyncClient`.
+- Replaced the OpenAI starter with the Ollama starter. `application.yaml` points chat at `http://localhost:11434` and `llama3.1`, and no longer stores an API key.
+- `:service:ktlintCheck`, `McpChatControllerTest`, and `McpToolGatewayFilterTest` passed without a running model.
+
+### Next possible steps (suggestions)
+
+- Rotate the OpenAI key that was previously committed. Removing it from `application.yaml` does not remove it from git history.
+- With `ollama serve`, `ollama pull llama3.1`, and Stockio on port 9090, post a prompt to `/gateway/mcp/chat` and confirm the model can call a tool.
+
 ## Feature: Separate browser sessions from machine tokens
 
 - Reference: [docs/specification.md](../../docs/specification.md#feature-separate-browser-sessions-from-machine-tokens)

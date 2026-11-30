@@ -216,7 +216,7 @@ flowchart LR
 | `GatewayRoutes` | Build one route per configured service, matched by host. `protocol: http` proxies `targetUri`. `protocol: mcp` installs `McpToolCallFilter` and uses route URI `no://op`. |
 | `GatewayForwardFilter` | Continue the gateway chain. A session access token becomes `Authorization`. A request with no session keeps a valid incoming bearer and does not read Redis. |
 | `McpToolCallFilter` | `POST /{toolName}` calls `McpSyncClient.callTool` and does not continue the proxy chain. |
-| `McpChatController` | `POST /gateway/mcp/chat` sends a prompt to `ChatClient`. The model chooses the MCP tool. Requires a session access token. |
+| `McpChatController` | `POST /gateway/mcp/chat` sends a prompt to `ChatClient`. Local Ollama chooses the MCP tool. Requires a session access token. Host-matched MCP calls do not use this model. |
 | `UserAdapter` | Call the gateway from the UI with a blocking `WebClient`. |
 | `WebFluxGlobalExceptionHandler` | Map exceptions to `ErrorResponse` (`httpStatus`, `code`, `path`, `error`, `message`, `details`, `timestamp`). |
 
@@ -314,7 +314,7 @@ Paths in the diagram are suffixes of the group. `POST /sign-up` is `POST /gatewa
 | `GET /gateway/session/verify` | Requires `Authorization: Bearer <token>`. HTTP 200 when the signature and expiry validate. HTTP 401 when the header is missing, is not a Bearer token, or validation fails. |
 | Host-matched `http` route | Forwards to the configured `targetUri` and deduplicates CORS response headers. A session cookie on a mutating method also needs a matching `X-CSRF-Token`. The forward then sends the Redis access token. A bearer token with no cookie is forwarded when it validates. |
 | Host-matched `mcp` route | `POST /{toolName}` calls that MCP tool with the JSON object body. HTTP 204 when the tool returns no content, HTTP 200 with text content, HTTP 502 when the tool reports an error. `generate_excel_report` returns a filesystem path as text. The route does not proxy `targetUri`. |
-| `POST /gateway/mcp/chat` | Body `{ "prompt": "..." }`. HTTP 200 with the model text when the session has an access token. HTTP 401 otherwise. Present when the OpenAI and MCP client beans exist. |
+| `POST /gateway/mcp/chat` | Body `{ "prompt": "..." }`. HTTP 200 with the Ollama model text when the session has an access token. HTTP 401 otherwise. Present when the Ollama chat model and MCP client beans exist. Host-matched MCP calls do not use the model. |
 | Malformed JSON | HTTP 400 `ErrorResponse` from `WebFluxGlobalExceptionHandler`. |
 | Uncaught server error | HTTP 500 `ErrorResponse` with message `An unexpected error occurred`. |
 
@@ -522,7 +522,7 @@ sequenceDiagram
     end
 ```
 
-Controller routes under `/gateway` are not this flow. They run when the host does not select a gateway route. `POST /gateway/mcp/chat` is a controller route. It uses `ChatClient` with the MCP tools and requires a session access token. The model chooses the tool.
+Controller routes under `/gateway` are not this flow. They run when the host does not select a gateway route. `POST /gateway/mcp/chat` is a controller route. It uses `ChatClient` with the MCP tools and requires a session access token. Local Ollama chooses the tool. A host-matched `mcp` call does not contact Ollama.
 
 ### User list and summary flow
 
@@ -554,8 +554,10 @@ The jOOQ and Hibernate adapters implement the same operations: create, delete, v
 | `USER_REPOSITORY_TYPE` | `jooq`                                                     | `jooq` or `hibernate`. |
 | `CORS_ALLOWED_ORIGINS` / `CORS_ALLOWED_ORIGIN_PATTERNS` | Required placeholders in YAML                              | Global CORS. Credentials are allowed. Methods and headers are `*`. |
 | `gateway.services` | Profile YAML                                               | Host list, `protocol` (`http` or `mcp`), and downstream `targetUri`. |
-| `spring.ai.mcp.client` | Disabled outside acc                                       | Acc connects a SYNC streamable-HTTP client to `http://127.0.0.1:9090/mcp`. Startup fails when that server is down. |
-| `SPRING_AI_OPENAI_API_KEY` | Empty unless set                                           | OpenAI key for `POST /gateway/mcp/chat` on acc. Chat, embedding, image, audio, and moderation models are `none` outside acc. |
+| `spring.ai.mcp.client` | Enabled in `application.yaml`                              | SYNC streamable-HTTP client to `http://127.0.0.1:9090/mcp`. Startup fails when that server is down. Host-matched tool calls use this client and do not call a model. |
+| `OLLAMA_BASE_URL` | `http://localhost:11434`                                   | Local Ollama server for `POST /gateway/mcp/chat`. |
+| `OLLAMA_CHAT_MODEL` | `llama3.1`                                                 | Ollama chat model. It must support tool calls. |
+| `spring.ai.model.embedding`, `image`, `moderation`, `audio.speech`, `audio.transcription` | `none` | Stops leftover OpenAI auto-configuration from requiring an API key. |
 | `USER_SERVICE_URL` | `http://localhost:8080`                                    | UI WebClient base URL. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `password123`                                    | UI Spring Security user, not a gateway account. |
 | Session cookie | `cookie-session`, HttpOnly, Secure, SameSite Lax, path `/` | Browser session id. |

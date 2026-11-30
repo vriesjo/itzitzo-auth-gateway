@@ -51,9 +51,18 @@ spring:
             mode: always
     ai:
         model:
-            chat: openai
-        openai:
-            api-key: ${SPRING_AI_OPENAI_API_KEY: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}
+            chat: ollama
+            embedding: none
+            image: none
+            moderation: none
+            audio:
+                speech: none
+                transcription: none
+        ollama:
+            base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+            chat:
+                options:
+                    model: ${OLLAMA_CHAT_MODEL:llama3.1}
         mcp:
             client:
                 enabled: true

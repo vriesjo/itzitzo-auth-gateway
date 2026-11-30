@@ -484,8 +484,9 @@ Scenarios 1, 2, 3, 4, 10, 11, 12, 13, 14, and 17 are the browser and machine aut
 
 - Controller: `McpChatController`
 - Bean: `McpChatConfig.chatClient`, created only when `ChatClient.Builder` and `ToolCallbackProvider` exist.
-- The OpenAI API key is `SPRING_AI_OPENAI_API_KEY`. It is not stored in the repository.
-- Dev and acc enable the OpenAI chat model and the MCP client. Test and prd set `spring.ai.model.chat` to `none` and `spring.ai.mcp.client.enabled` to false.
+- The chat model is Ollama at `OLLAMA_BASE_URL` (default `http://localhost:11434`). The model name is `OLLAMA_CHAT_MODEL` (default `llama3.1`). No API key is stored in the repository.
+- Host-matched MCP calls use `McpSyncClient` and do not call Ollama. See [Scenario 12](#scenario-12-call-a-stockio-mcp-tool).
+- The MCP client stays the SYNC streamable-HTTP connection to `http://127.0.0.1:9090/mcp`.
 - A prompt does not guarantee `allocation_and_stock_projection`.
 
 ### Acceptance criteria
