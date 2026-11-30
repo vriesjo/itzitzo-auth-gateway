@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.domain.application
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.itzitzo.auth.gateway.UserResponse
 import nl.itzitzo.auth.gateway.UserSummaryResponse
 import nl.itzitzo.auth.gateway.application.OperationTelemetry
@@ -34,19 +35,27 @@ class UserService(
   private val verifyTokenRepository: VerifyTokenRepository,
   private val telemetry: OperationTelemetry,
 ) {
+  private val logger = KotlinLogging.logger {}
+
   suspend fun login(
     email: String,
     password: String,
     exchange: ServerWebExchange,
   ): UserLoginResult =
     telemetry.span("UserService.login") {
-      val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return@span UserLoginResult.UserNotFound
+      val userByEmail = userRepository.findUser(EmailUserQuery(email))
+      if (userByEmail == null) {
+        logger.warn { "Login failed: user not found" }
+        return@span UserLoginResult.UserNotFound
+      }
 
       if (!checkPassword(password, userByEmail.password)) {
+        logger.warn { "Login failed: password invalid for userId: ${userByEmail.id}" }
         return@span UserLoginResult.UserPasswordInvalid
       }
 
       if (userByEmail.verified == false) {
+        logger.warn { "Login failed: user not verified for userId: ${userByEmail.id}" }
         return@span UserLoginResult.UserNotVerified
       }
 
@@ -78,6 +87,7 @@ class UserService(
         authentication.refreshToken,
       )
       sessionService.saveSessionDetails(sessionParameters.createSessionDetails())
+      logger.info { "Logged in userId: ${userByEmail.id}" }
       UserLoginResult.UserLoginSuccess(authentication)
     }
 
@@ -86,11 +96,17 @@ class UserService(
     password: String,
   ): UserLoginResult =
     telemetry.span("UserService.issueAccessToken") {
-      val userByEmail = userRepository.findUser(EmailUserQuery(email)) ?: return@span UserLoginResult.UserNotFound
+      val userByEmail = userRepository.findUser(EmailUserQuery(email))
+      if (userByEmail == null) {
+        logger.warn { "Access token request failed: user not found" }
+        return@span UserLoginResult.UserNotFound
+      }
       if (!checkPassword(password, userByEmail.password)) {
+        logger.warn { "Access token request failed: password invalid for userId: ${userByEmail.id}" }
         return@span UserLoginResult.UserPasswordInvalid
       }
       if (userByEmail.verified == false) {
+        logger.warn { "Access token request failed: user not verified for userId: ${userByEmail.id}" }
         return@span UserLoginResult.UserNotVerified
       }
       val accessToken =
@@ -99,6 +115,7 @@ class UserService(
           mapOf("auth" to "ROLE_USER"),
           JwtTokenProvider.TokenType.ACCESS,
         )
+      logger.info { "Issued access token for userId: ${userByEmail.id}" }
       UserLoginResult.UserLoginSuccess(
         UserAuthentication(
           userId = userByEmail.id,
@@ -116,35 +133,49 @@ class UserService(
       try {
         val userId = userRepository.createUser(email, password)
         val rawToken = verifyTokenRepository.issue(userId, email)
+        logger.info { "Signed up unverified userId: $userId" }
         UserSignupResult.UserUnverifiedSignupSuccess(
           UserAuthentication(userId = userId, email = email),
           redirectUrl = "/gateway/verify?token=$rawToken",
         )
-      } catch (_: Exception) {
+      } catch (exception: Exception) {
+        logger.warn(exception) { "Signup failed" }
         UserSignupResult.UserUnVerifiedSignupFailed
       }
     }
 
   suspend fun verify(rawToken: String): UserVerifyResult =
     telemetry.span("UserService.verify") {
-      val record = verifyTokenRepository.consume(rawToken) ?: return@span UserVerifyResult.UserVerifyFailed
+      val record = verifyTokenRepository.consume(rawToken)
+      if (record == null) {
+        logger.warn { "Verify failed: token not found" }
+        return@span UserVerifyResult.UserVerifyFailed
+      }
       if (record.purpose != "verify") {
+        logger.warn { "Verify failed: unexpected token purpose for userId: ${record.userId}" }
         return@span UserVerifyResult.UserVerifyFailed
       }
       val user =
         userRepository.findUser(UserIdQuery(record.userId))
           ?: userRepository.findUser(EmailUserQuery(record.email))
-          ?: return@span UserVerifyResult.UserVerifyFailed
+      if (user == null) {
+        logger.warn { "Verify failed: user not found for userId: ${record.userId}" }
+        return@span UserVerifyResult.UserVerifyFailed
+      }
       if (user.verified == true) {
+        logger.warn { "Verify failed: user already verified for userId: ${user.id}" }
         return@span UserVerifyResult.UserVerifyFailed
       }
       try {
         if (userRepository.verifyUser(user.email)) {
+          logger.info { "Verified userId: ${user.id}" }
           UserVerifyResult.UserVerifySuccess
         } else {
+          logger.warn { "Verify failed: user was not updated for userId: ${user.id}" }
           UserVerifyResult.UserVerifyFailed
         }
-      } catch (_: Exception) {
+      } catch (exception: Exception) {
+        logger.warn(exception) { "Verify failed for userId: ${user.id}" }
         UserVerifyResult.UserVerifyFailed
       }
     }
@@ -152,6 +183,7 @@ class UserService(
   fun logout(exchange: ServerWebExchange): UserLogoutResult =
     telemetry.spanBlocking("UserService.logout") {
       sessionService.deleteSession(exchange)
+      logger.info { "Logged out user" }
       UserLogoutResult.UserLogoutSuccess
     }
 
@@ -160,34 +192,46 @@ class UserService(
       sessionParameters.userId
         ?.let { id ->
           userRepository.deleteUser(id)
+          logger.info { "Deleted userId: $id" }
           // also remove token from store or blacklist it
           UserDeleteResult.UserDeleteFailed
         }
-        ?: UserDeleteResult.UserDeleteSuccess
+        ?: run {
+          logger.warn { "Delete skipped: session has no user id" }
+          UserDeleteResult.UserDeleteSuccess
+        }
     }
   }
 
   suspend fun findUsersByQuery(query: UserQuery): List<UserResponse> =
     telemetry.span("UserService.findUsersByQuery") {
-      userRepository.findUsersByQuery(query).map { user ->
-        UserResponse(
-          userId = user.id,
-          email = user.email,
-          verified = user.verified ?: false,
-        )
-      }
+      val users =
+        userRepository.findUsersByQuery(query).map { user ->
+          UserResponse(
+            userId = user.id,
+            email = user.email,
+            verified = user.verified ?: false,
+          )
+        }
+      logger.debug { "Found ${users.size} users" }
+      users
     }
 
   suspend fun count(query: UserQuery): Int =
     telemetry.span("UserService.count") {
-      userRepository.count(query)
+      val total = userRepository.count(query)
+      logger.debug { "Counted $total users" }
+      total
     }
 
   suspend fun getUserSummary(): UserSummaryResponse =
     telemetry.span("UserService.getUserSummary") {
-      UserSummaryResponse(
-        activeUsers = userRepository.count(VerifiedUserQuery(true)),
-        expiredSignups = userRepository.count(VerifiedUserQuery(false)),
-      )
+      val summary =
+        UserSummaryResponse(
+          activeUsers = userRepository.count(VerifiedUserQuery(true)),
+          expiredSignups = userRepository.count(VerifiedUserQuery(false)),
+        )
+      logger.debug { "User summary activeUsers=${summary.activeUsers} expiredSignups=${summary.expiredSignups}" }
+      summary
     }
 }

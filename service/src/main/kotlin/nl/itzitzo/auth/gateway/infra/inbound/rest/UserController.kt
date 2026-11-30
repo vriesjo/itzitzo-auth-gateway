@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.infra.inbound
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.itzitzo.auth.gateway.AuthRequest
 import nl.itzitzo.auth.gateway.LoginResponse
 import nl.itzitzo.auth.gateway.SignupResponse
@@ -36,17 +37,22 @@ class UserController(
   val userService: UserService,
   private val telemetry: OperationTelemetry,
 ) {
+  private val logger = KotlinLogging.logger {}
+
   @GetMapping("gateway/users")
   suspend fun getUsers(
     @RequestParam isVerified: Boolean,
   ): List<UserResponse> =
     telemetry.span("UserController.getUsers") {
-      userService.findUsersByQuery(VerifiedUserQuery(isVerified))
+      val users = userService.findUsersByQuery(VerifiedUserQuery(isVerified))
+      logger.debug { "Returned ${users.size} users verified=$isVerified" }
+      users
     }
 
   @GetMapping("gateway/user/summary")
   suspend fun getUserSummary(): ResponseEntity<UserSummaryResponse?> =
     telemetry.span("UserController.getUserSummary") {
+      logger.debug { "Returned user summary" }
       ResponseEntity
         .status(HttpStatus.OK)
         .body(userService.getUserSummary())
@@ -61,6 +67,7 @@ class UserController(
       val result = userService.login(authRequest.email, decodeBase64(authRequest.password), exchange)
       when (result) {
         is UserLoginResult.UserLoginSuccess -> {
+          logger.info { "Login succeeded" }
           val session = getSessionParametersAttribute(exchange)
           ResponseEntity.ok(
             LoginResponse(
@@ -78,6 +85,7 @@ class UserController(
         }
 
         else -> {
+          logger.warn { "Login rejected: ${result::class.simpleName}" }
           ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(LoginResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()))
         }
       }
@@ -90,6 +98,7 @@ class UserController(
     telemetry.span("UserController.token") {
       when (val result = userService.issueAccessToken(authRequest.email, decodeBase64(authRequest.password))) {
         is UserLoginResult.UserLoginSuccess -> {
+          logger.info { "Access token request succeeded" }
           ResponseEntity.ok(
             TokenResponse(
               httpStatus = HttpStatus.OK.value(),
@@ -101,6 +110,7 @@ class UserController(
         }
 
         else -> {
+          logger.warn { "Access token request rejected: ${result::class.simpleName}" }
           ResponseEntity
             .status(HttpStatus.UNAUTHORIZED)
             .body(TokenResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()))
@@ -116,6 +126,7 @@ class UserController(
     telemetry.span("UserController.signUp") {
       when (val result = userService.signup(signupRequest.email, signupRequest.password)) {
         is UserSignupResult.UserUnverifiedSignupSuccess -> {
+          logger.info { "Signup succeeded" }
           ResponseEntity.ok().body(
             SignupResponse(
               httpStatus = HttpStatus.OK.value(),
@@ -131,6 +142,7 @@ class UserController(
         }
 
         is UserSignupResult.UserUnVerifiedSignupFailed -> {
+          logger.warn { "Signup rejected" }
           ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
             SignupResponse(httpStatus = HttpStatus.UNAUTHORIZED.value()),
           )
@@ -145,6 +157,7 @@ class UserController(
     telemetry.span("UserController.verify") {
       when (userService.verify(token)) {
         UserVerifyResult.UserVerifySuccess -> {
+          logger.info { "Verification succeeded" }
           ResponseEntity.ok(
             VerifyResponse(
               status = "verified",
@@ -155,6 +168,7 @@ class UserController(
         }
 
         else -> {
+          logger.warn { "Verification rejected" }
           ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
         }
       }
@@ -164,6 +178,7 @@ class UserController(
   fun logout(exchange: ServerWebExchange) {
     telemetry.spanBlocking("UserController.logout") {
       userService.logout(exchange)
+      logger.info { "Logout completed" }
     }
   }
 
@@ -171,6 +186,7 @@ class UserController(
   suspend fun delete(exchange: ServerWebExchange) {
     telemetry.span("UserController.delete") {
       userService.delete(getSessionParametersAttribute(exchange))
+      logger.info { "User delete completed" }
     }
   }
 }

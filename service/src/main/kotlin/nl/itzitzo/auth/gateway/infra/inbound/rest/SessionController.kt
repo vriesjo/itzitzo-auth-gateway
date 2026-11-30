@@ -1,5 +1,6 @@
 package nl.itzitzo.auth.gateway.infra.inbound
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.itzitzo.auth.gateway.SessionView
 import nl.itzitzo.auth.gateway.application.CookieSettings
 import nl.itzitzo.auth.gateway.application.OperationTelemetry
@@ -20,6 +21,8 @@ class SessionController(
   private val jwtTokenProvider: JwtTokenProvider,
   private val telemetry: OperationTelemetry,
 ) {
+  private val logger = KotlinLogging.logger {}
+
   @GetMapping("/gateway/session")
   suspend fun getSession(exchange: ServerWebExchange): ResponseEntity<SessionView> =
     telemetry.span("SessionController.getSession") {
@@ -28,9 +31,15 @@ class SessionController(
           ?.firstOrNull()
           ?.value
       if (cookieValue.isNullOrBlank()) {
+        logger.debug { "Session request rejected: cookie missing" }
         return@span ResponseEntity.badRequest().build()
       }
-      val session = sessionService.getSessionCookieByName(cookieValue) ?: return@span ResponseEntity.notFound().build()
+      val session = sessionService.getSessionCookieByName(cookieValue)
+      if (session == null) {
+        logger.debug { "Session request rejected: session not found" }
+        return@span ResponseEntity.notFound().build()
+      }
+      logger.debug { "Returned session authenticated=${session.authenticated}" }
       ResponseEntity.ok(
         SessionView(
           userId = session.userId,
@@ -44,6 +53,7 @@ class SessionController(
   @GetMapping("/gateway/session/public-key")
   fun getPublicKey(): ResponseEntity<String> =
     telemetry.spanBlocking("SessionController.getPublicKey") {
+      logger.debug { "Returned session public key" }
       ResponseEntity.ok().body(jwtTokenProvider.getWrappedPublicKey())
     }
 
@@ -53,13 +63,16 @@ class SessionController(
   ): ResponseEntity<Void> =
     telemetry.spanBlocking("SessionController.verifyToken") {
       if (authorizationHeader.isNullOrBlank() || !authorizationHeader.startsWith("Bearer ")) {
+        logger.warn { "Token verification rejected: bearer token missing" }
         return@spanBlocking ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
       }
 
       val token = authorizationHeader.substringAfter("Bearer ").trim()
       if (jwtTokenProvider.validateToken(token)) {
+        logger.debug { "Token verification succeeded" }
         ResponseEntity.ok().build()
       } else {
+        logger.warn { "Token verification rejected: token invalid" }
         ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
       }
     }
