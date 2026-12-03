@@ -46,3 +46,5 @@ flowchart LR
     style SpecifyPhase fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#0f172a
     style BuildPhase fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#0f172a
 ```
+
+The context each phase reads and writes is [context-lake.md](context-lake.md).

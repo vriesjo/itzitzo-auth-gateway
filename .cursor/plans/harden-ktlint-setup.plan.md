@@ -57,8 +57,8 @@ Configure this repo like stockio: plugin `14.2.0`, ktlint `1.8.0`, the same Edit
 1. **Feature docs, before code.** Follow this repo's spec layout, using stockio's ktlint feature as the content model.
    - `docs/scenarios.md`: add `Scenario 15: Check Kotlin style with ktlint` (Gherkin, technical analysis, acceptance criteria).
    - `docs/specification.md`: add `Feature: Introduce ktlint static analysis` with status `In-progress`, priority `P2`, and FR/NFR entries for the plugin, generated-source exclusion, EditorConfig, format-without-baseline, CI lint gate, and the documented tasks.
-   - `.github/memory/issues/feature-introduce-ktlint-static-analysis.md`: the same requirements, the stockio EditorConfig, and the jOOQ path note.
-   - `.github/memory/active-context.md`: one current entry with links to the spec, scenario, and issue.
+   - `workflow/issues/feature-introduce-ktlint-static-analysis.md`: the same requirements, the stockio EditorConfig, and the jOOQ path note.
+   - `workflow/active-context.md`: one current entry with links to the spec, scenario, and issue.
 
 2. **Gradle, matching stockio.** In `build.gradle`, declare the plugin as `14.2.0` with `apply false`. In `template-setup.gradle`, apply it on subprojects, pin `version.set("1.8.0")`, and exclude `**/generated/**` and `**/build/**`. Delete the `disabledRules` try/catch.
 

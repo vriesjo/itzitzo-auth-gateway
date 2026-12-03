@@ -242,7 +242,7 @@ Not yet
 
 - [Scenario 13: Ask the model to use an MCP tool](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool)
 - [Scenario 12: Call a Stockio MCP tool](./scenarios.md#scenario-12-call-a-stockio-mcp-tool)
-- [Issue: Use a local Ollama model for MCP chat](../.github/memory/issues/feature-ollama-mcp-chat.md)
+- [Issue: Use a local Ollama model for MCP chat](../workflow/issues/feature-ollama-mcp-chat.md)
 - [Plan: Ollama chat model](../.cursor/plans/ollama-chat-model.plan.md)
 
 ## Feature: Read the Redis session for a cookie
@@ -275,7 +275,7 @@ Not yet
 ### Resources
 
 - [Scenario 14: Read the Redis session for a cookie](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
-- [Issue: Read the Redis session for a cookie](../.github/memory/issues/feature-read-redis-session.md)
+- [Issue: Read the Redis session for a cookie](../workflow/issues/feature-read-redis-session.md)
 
 ## Feature: Introduce ktlint static analysis
 
@@ -316,7 +316,7 @@ Not yet
 ### Resources
 
 - [Scenario 15: Check Kotlin style with ktlint](./scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
-- [Issue: Introduce ktlint static analysis](../.github/memory/issues/feature-introduce-ktlint-static-analysis.md)
+- [Issue: Introduce ktlint static analysis](../workflow/issues/feature-introduce-ktlint-static-analysis.md)
 
 ## Feature: Export controller call telemetry
 
@@ -366,7 +366,7 @@ Not yet
 ### Resources
 
 - [Scenario 16: Export a controller call as OpenTelemetry signals](./scenarios.md#scenario-16-export-a-controller-call-as-opentelemetry-signals)
-- [Issue: Export controller call telemetry](../.github/memory/issues/feature-export-controller-call-telemetry.md)
+- [Issue: Export controller call telemetry](../workflow/issues/feature-export-controller-call-telemetry.md)
 - [Plan: export to obseye](../.cursor/plans/export-to-obseye.plan.md)
 
 ## Feature: Separate browser sessions from machine tokens
@@ -421,7 +421,7 @@ Not yet
 - [Scenario 11: Hilla user screens](./scenarios.md#scenario-11-hilla-user-screens)
 - [Scenario 14: Read the Redis session for a cookie](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
 - [Scenario 17: Issue a machine access token](./scenarios.md#scenario-17-issue-a-machine-access-token)
-- [Issue: Separate browser sessions from machine tokens](../.github/memory/issues/feature-separate-browser-sessions-from-machine-tokens.md)
+- [Issue: Separate browser sessions from machine tokens](../workflow/issues/feature-separate-browser-sessions-from-machine-tokens.md)
 - [Plan: separate machine and browser flows](../.cursor/plans/separate-machine-to-machine-spa-webapp-flow-concerns.md)
 
 ## Feature: Align the Hilla UI with the browser flows
@@ -461,5 +461,5 @@ Not yet
 ### Resources
 
 - [Scenario 11: Hilla user screens](./scenarios.md#scenario-11-hilla-user-screens)
-- [Issue: Align the Hilla UI with the browser flows](../.github/memory/issues/feature-align-hilla-browser-flows.md)
+- [Issue: Align the Hilla UI with the browser flows](../workflow/issues/feature-align-hilla-browser-flows.md)
 - [Plan: align Hilla browser flows](../.cursor/plans/align-hilla-browser-flows.plan.md)

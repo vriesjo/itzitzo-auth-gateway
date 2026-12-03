@@ -10,7 +10,7 @@ P2
 
 ## Context
 
-`POST /gateway/mcp/chat` asked OpenAI to choose an MCP tool. The key was stored as a default in `application.yaml`. Host-matched MCP calls already use `McpSyncClient` and do not need a model. The approved plan is [ollama-chat-model.plan.md](../../../.cursor/plans/ollama-chat-model.plan.md).
+`POST /gateway/mcp/chat` asked OpenAI to choose an MCP tool. The key was stored as a default in `application.yaml`. Host-matched MCP calls already use `McpSyncClient` and do not need a model. The approved plan is [ollama-chat-model.plan.md](../../.cursor/plans/ollama-chat-model.plan.md).
 
 ## Bounded context
 
@@ -26,9 +26,9 @@ The service chat-model dependency and the `spring.ai` chat settings. `McpChatCon
 
 | ID | Title | Description |
 | --- | --- | --- |
-| FR-01 | Ollama answers chat | `POST /gateway/mcp/chat` uses the local Ollama model. The model chooses the MCP tool. See [Scenario 13](../../../docs/scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool). |
+| FR-01 | Ollama answers chat | `POST /gateway/mcp/chat` uses the local Ollama model. The model chooses the MCP tool. See [Scenario 13](../../docs/scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool). |
 | FR-02 | No OpenAI key | The OpenAI starter and `spring.ai.openai` are removed. No API key is stored in the repository. |
-| FR-03 | Direct MCP forwarding stays model-free | A host-matched tool call uses `McpSyncClient` and does not contact Ollama. See [Scenario 12](../../../docs/scenarios.md#scenario-12-call-a-stockio-mcp-tool). |
+| FR-03 | Direct MCP forwarding stays model-free | A host-matched tool call uses `McpSyncClient` and does not contact Ollama. See [Scenario 12](../../docs/scenarios.md#scenario-12-call-a-stockio-mcp-tool). |
 
 ## Non-functional requirements (NFR)
 

@@ -12,9 +12,9 @@ P2
 
 A `/gateway/*` call enters a WebFlux controller, then `UserService` or `SessionService`, then `UserJooqRepository` (blocking JDBC) or `SessionRedisRepository` (Reactor).
 
-The service now creates those spans with a local OpenTelemetry SDK, exports OTLP, and ships with a collector and Prometheus for local use. It does not add a Java agent and it does not auto-instrument Spring, JDBC, or Redis. `:service:ktlintCheck` and `:service:test` passed. That span work is [manual-opentelemetry.plan.md](../../../.cursor/plans/manual-opentelemetry.plan.md). FR-01 through FR-07 are implemented.
+The service now creates those spans with a local OpenTelemetry SDK, exports OTLP, and ships with a collector and Prometheus for local use. It does not add a Java agent and it does not auto-instrument Spring, JDBC, or Redis. `:service:ktlintCheck` and `:service:test` passed. That span work is [manual-opentelemetry.plan.md](../../.cursor/plans/manual-opentelemetry.plan.md). FR-01 through FR-07 are implemented.
 
-This extension does not change span code. The collector writes the JSON file, exposes metrics on `:8889`, exports logs to Loki, and exports traces to Tempo. obseye is a separate Compose project on the `monitoring` network. This repository only changes the gateway collector so it can reach obseye through `host.docker.internal`. obseye's Prometheus scrape, Grafana datasources, and Tempo service are a later plan in that repository. The approved plan for this extension is [export-to-obseye.plan.md](../../../.cursor/plans/export-to-obseye.plan.md).
+This extension does not change span code. The collector writes the JSON file, exposes metrics on `:8889`, exports logs to Loki, and exports traces to Tempo. obseye is a separate Compose project on the `monitoring` network. This repository only changes the gateway collector so it can reach obseye through `host.docker.internal`. obseye's Prometheus scrape, Grafana datasources, and Tempo service are a later plan in that repository. The approved plan for this extension is [export-to-obseye.plan.md](../../.cursor/plans/export-to-obseye.plan.md).
 
 The later obseye plan has to match this contract: leave Loki on host `3100` (set `allow_structured_metadata: true` if Loki rejects the push), add Tempo with OTLP HTTP published as host `4418` to container `4318` and a Grafana Tempo datasource at `http://tempo:3200`, and scrape `host.docker.internal:8889`. It must not publish cAdvisor on `8080` or Prometheus on `9090`.
 
@@ -155,11 +155,11 @@ service:
 
 ## Affected components
 
-- [build.gradle](../../../build.gradle)
-- [service/src/main/resources/logback-spring.xml](../../../service/src/main/resources/logback-spring.xml)
-- [service/src/test/resources/application-test.yml](../../../service/src/test/resources/application-test.yml)
-- [service/docker-compose.yml](../../../service/docker-compose.yml)
-- [Makefile](../../../Makefile)
+- [build.gradle](../../build.gradle)
+- [service/src/main/resources/logback-spring.xml](../../service/src/main/resources/logback-spring.xml)
+- [service/src/test/resources/application-test.yml](../../service/src/test/resources/application-test.yml)
+- [service/docker-compose.yml](../../service/docker-compose.yml)
+- [Makefile](../../Makefile)
 - `UserController`, `SessionController`, `McpAdminController`, `UserService`, `SessionService`, `UserJooqRepository`
 - New collector and Prometheus files under `service/`
 
@@ -175,7 +175,7 @@ service:
 
 ## Resources
 
-- [Scenario 16: Export a controller call as OpenTelemetry signals](../../../docs/scenarios.md#scenario-16-export-a-controller-call-as-opentelemetry-signals)
-- [Feature specification](../../../docs/specification.md#feature-export-controller-call-telemetry)
-- [Plan: manual spans](../../../.cursor/plans/manual-opentelemetry.plan.md)
-- [Plan: export to obseye](../../../.cursor/plans/export-to-obseye.plan.md)
+- [Scenario 16: Export a controller call as OpenTelemetry signals](../../docs/scenarios.md#scenario-16-export-a-controller-call-as-opentelemetry-signals)
+- [Feature specification](../../docs/specifications.md#feature-export-controller-call-telemetry)
+- [Plan: manual spans](../../.cursor/plans/manual-opentelemetry.plan.md)
+- [Plan: export to obseye](../../.cursor/plans/export-to-obseye.plan.md)

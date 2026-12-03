@@ -100,12 +100,12 @@ ktlint_standard_trailing-comma-on-declaration-site = disabled
 
 ## Affected components
 
-- [build.gradle](../../../build.gradle)
-- [template-setup.gradle](../../../template-setup.gradle)
-- [.editorconfig](../../../.editorconfig)
-- [.github/workflows/ci.yml](../../../.github/workflows/ci.yml)
-- [docs/architecture.md](../../../docs/architecture.md)
-- [README.md](../../../README.md)
+- [build.gradle](../../build.gradle)
+- [template-setup.gradle](../../template-setup.gradle)
+- [.editorconfig](../../.editorconfig)
+- [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
+- [docs/architecture.md](../../docs/architecture.md)
+- [README.md](../../README.md)
 - Hand-written `*.kt` under `api`, `service`, `ui`, and `performance`
 
 ## Risks and compatibility
@@ -118,6 +118,6 @@ ktlint_standard_trailing-comma-on-declaration-site = disabled
 
 ## Resources
 
-- [Scenario 15: Check Kotlin style with ktlint](../../../docs/scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
-- [Feature specification](../../../docs/specification.md#feature-introduce-ktlint-static-analysis)
-- [Plan](../../../.cursor/plans/harden-ktlint-setup.plan.md)
+- [Scenario 15: Check Kotlin style with ktlint](../../docs/scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
+- [Feature specification](../../docs/specifications.md#feature-introduce-ktlint-static-analysis)
+- [Plan](../../.cursor/plans/harden-ktlint-setup.plan.md)

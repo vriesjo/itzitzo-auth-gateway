@@ -148,31 +148,31 @@ High-level steps (subagents will own each subtask):
 - [ ] injection-profiles: implement externalized injection profiles and assertions/thresholds
 - [ ] local-run: document local run steps and smoke profile in performance/README.md
 - [ ] ci-integration: add CI job/steps to run performance tests and archive reports
-- [ ] docs-lessons: add lessons entry in .github/memory/tasks/lessons/lessons.md
+- [ ] docs-lessons: add lessons entry in workflow/lessons-learned.md
 
 ## Memory updates required
 
-1. `.github/memory/requirements-specification.md`
+1. `docs/specifications.md`
    - Status for this feature is already `In-progress` (if not, update it to `In-progress`).
-2. `.github/memory/active-context.md`
+2. `workflow/active-context.md`
    - Append an active context entry referencing this feature (see suggested block below).
 
 ## Suggested active-context block to append
 
 ```
 ## Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
-- Reference: .github/memory/requirements-specification.md##Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
+- Reference: docs/specifications.md##Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
 
 ### Steps worked on
 - Created this issue and technical plan
-- Scanned requirements-specification.md, scenarios.md, architecture.md
+- Scanned specifications.md, scenarios.md, architecture.md
 
 ### Next possible steps (suggestions)
 - Implement `performance/` module and shared helpers
 - Implement scenario simulations and integrate into CI
 ```
 
-## Suggested lessons to add to `.github/memory/tasks/lessons/lessons.md` after implementation
+## Suggested lessons to add to `workflow/lessons-learned.md` after implementation
 - How to run Gatling locally and in CI (commands, flags, common env vars).
 - How to interpret Gatling HTML report and map metrics to system health.
 - Troubleshooting token/session extraction failures in simulations.

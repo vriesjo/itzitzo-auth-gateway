@@ -14,7 +14,7 @@ The key risk was event-loop blocking/pinning when blocking work was not explicit
 ## 2) Migration story (short version)
 
 Feature reference:  
-`.github/memory/issues/feature-virtual-threads-blocking-persistence.md`
+`workflow/issues/feature-virtual-threads-blocking-persistence.md`
 
 What we changed:
 

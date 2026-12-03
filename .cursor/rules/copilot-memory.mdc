@@ -1,18 +1,19 @@
 ---
-description: Follow AGENTS.md and the docs plus .github/memory bank for feature work
+description: Follow AGENTS.md and the docs plus workflow bank for feature work
 alwaysApply: true
 ---
 
 # Repository memory and agent workflow
 
 - Follow the rules and lifecycle in `AGENTS.md` at the project root.
+- When the user asks to plan or prepare a feature, follow `.cursor/skills/feature-specification/SKILL.md` instead of writing the specification only in the chat.
 - Use these files as the source of truth for feature work:
   - `docs/architecture.md`
   - `docs/scenarios.md`
   - `docs/specification.md`
   - `docs/reviews/`
-  - `.github/memory/active-context.md`
-  - `.github/memory/issues/`
-  - `.github/memory/tasks/lessons/lessons.md`
+  - `workflow/active-context.md`
+  - `workflow/issues/`
+  - `workflow/lessons-learned.md`
 - Inspect those files before making assumptions about architecture or in-progress work.
 - Keep memory docs synchronized when behavior or feature scope changes.

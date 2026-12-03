@@ -10,7 +10,7 @@ P1
 
 ## Context
 
-The gateway signup, verify, cookie login, and logout contracts are in place. The Hilla UI calls them with a server-side `WebClient`. The browser never receives `cookie-session`, and the login form sends the typed password while `POST /gateway/login` expects Base64. Logout is not on a screen. The approved plan is [align-hilla-browser-flows.plan.md](../../../.cursor/plans/align-hilla-browser-flows.plan.md).
+The gateway signup, verify, cookie login, and logout contracts are in place. The Hilla UI calls them with a server-side `WebClient`. The browser never receives `cookie-session`, and the login form sends the typed password while `POST /gateway/login` expects Base64. Logout is not on a screen. The approved plan is [align-hilla-browser-flows.plan.md](../../.cursor/plans/align-hilla-browser-flows.plan.md).
 
 ## Bounded context
 
@@ -18,7 +18,7 @@ The `ui` module: `UserAdapter`, `UserEndpoint`, the Hilla signup, verify, login,
 
 ## Application contract
 
-The gateway JSON stays as in [Scenario 1](../../../docs/scenarios.md#scenario-1-user-login), [Scenario 2](../../../docs/scenarios.md#scenario-2-user-signup), [Scenario 3](../../../docs/scenarios.md#scenario-3-verify-account), and [Scenario 4](../../../docs/scenarios.md#scenario-4-user-logout).
+The gateway JSON stays as in [Scenario 1](../../docs/scenarios.md#scenario-1-user-login), [Scenario 2](../../docs/scenarios.md#scenario-2-user-signup), [Scenario 3](../../docs/scenarios.md#scenario-3-verify-account), and [Scenario 4](../../docs/scenarios.md#scenario-4-user-logout).
 
 The UI adds these browser steps:
 
@@ -31,7 +31,7 @@ The UI adds these browser steps:
 
 | ID | Title | Description |
 | --- | --- | --- |
-| FR-01 | Signup opens verify | Signup posts the password as typed. On success the view navigates to `/UserVerify?token=` using the token in `redirectUrl`. A failure stays on the form and shows an error. See [Scenario 11](../../../docs/scenarios.md#scenario-11-hilla-user-screens). |
+| FR-01 | Signup opens verify | Signup posts the password as typed. On success the view navigates to `/UserVerify?token=` using the token in `redirectUrl`. A failure stays on the form and shows an error. See [Scenario 11](../../docs/scenarios.md#scenario-11-hilla-user-screens). |
 | FR-02 | Verify opens login | `/UserVerify` reads `token` from the query string, calls `GET /gateway/verify?token=`, and on success navigates to `/UserLogin`. A missing or rejected token shows an error. |
 | FR-03 | Login encodes and stores the session | `UserAdapter.login` Base64-encodes the typed password. The view stores `csrfToken` in `sessionStorage` and does not render it. It does not read an access token from the body. |
 | FR-04 | Forward the session cookie | Login copies the gateway `cookie-session` value onto the browser response for the UI host. Logout reads that cookie from the browser request and sends it with `X-CSRF-Token`. Success clears the cookie and `sessionStorage`. |

@@ -76,5 +76,5 @@ Not yet
 
 ## Resources
 
-- [Scenario 14: Read the Redis session for a cookie](../../../docs/scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
-- [Feature specification](../../../docs/specification.md#feature-read-the-redis-session-for-a-cookie)
+- [Scenario 14: Read the Redis session for a cookie](../../docs/scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
+- [Feature specification](../../docs/specifications.md#feature-read-the-redis-session-for-a-cookie)

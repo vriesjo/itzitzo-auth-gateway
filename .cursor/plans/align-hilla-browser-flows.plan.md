@@ -73,7 +73,7 @@ sequenceDiagram
 
 ## Bounded context
 
-The `ui` module only: `UserAdapter`, `UserEndpoint`, the four Hilla views, the layout, `SecurityConfig`, and the unused `SignupFlow`. Gateway controllers, Redis, and the machine token endpoint stay unchanged. Docs to update after this plan is approved: [Scenario 11](docs/scenarios.md#scenario-11-hilla-user-screens), the Hilla section of [docs/architecture.md](docs/architecture.md), FR-09 in [docs/specification.md](docs/specification.md), and the feature issue under `.github/memory/issues/`.
+The `ui` module only: `UserAdapter`, `UserEndpoint`, the four Hilla views, the layout, `SecurityConfig`, and the unused `SignupFlow`. Gateway controllers, Redis, and the machine token endpoint stay unchanged. Docs to update after this plan is approved: [Scenario 11](docs/scenarios.md#scenario-11-hilla-user-screens), the Hilla section of [docs/architecture.md](docs/architecture.md), FR-09 in [docs/specification.md](docs/specification.md), and the feature issue under `workflow/issues/`.
 
 ## Steps
 

@@ -43,7 +43,7 @@ Steps:
 
 ---
 
-*This issue was generated based on requirements-specification.md, architecture.md, and scenarios.md. Please update this issue with technical implementation details and acceptance criteria as the work progresses.*
+*This issue was generated based on specifications.md, architecture.md, and scenarios.md. Please update this issue with technical implementation details and acceptance criteria as the work progresses.*
 
 ## Technical Implementation (progress)
 - Replaced symmetric JWT configuration with asymmetric RSA key configuration:

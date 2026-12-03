@@ -5,13 +5,13 @@ alwaysApply: true
 
 # Spec-driven design gates
 
-Follow [`.github/spec-driven-design.md`](.github/spec-driven-design.md) and the lifecycle in `AGENTS.md` for a change to supported behavior.
+Follow [`workflow/spec-driven-design.md`](workflow/spec-driven-design.md) and the lifecycle in `AGENTS.md` for a change to supported behavior.
 
 A supported-behavior change alters a scenario, an endpoint, a forwarded route, or a contract in `docs/scenarios.md`. A bugfix that keeps the current scenario stays on the normal path.
 
 1. Write the plan in `.cursor/plans/`. Include current behavior, target behavior, bounded context, steps, verification, and risks.
 2. Stop. Wait until the user approves the plan.
-3. Research the code, then write the feature in `.github/memory/issues/`, update `docs/scenarios.md` and `docs/specification.md`, and link them. Update `.github/memory/active-context.md`. Set the feature status to `Draft`.
+3. Research the code, then write the feature in `workflow/issues/`, update `docs/scenarios.md` and `docs/specification.md`, and link them. Update `workflow/active-context.md`. Set the feature status to `Draft`.
 4. Stop. Do not edit application code until the user approves that feature.
 5. After approval, set the status to `In-progress`, implement the feature, and update `docs/architecture.md` when the code matches the scenarios.
 

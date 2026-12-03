@@ -10,17 +10,20 @@ Use the following files as the source of truth for feature work:
 
 | File                                                                                 | Purpose                                                                                           |
 |--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
-| [`spec-driven-design.md`](.github/spec-driven-design.md)                             | Spec-Driven-Development process.                                                                  |
+| [`spec-driven-design.md`](workflow/spec-driven-design.md)                             | Spec-Driven-Development process.                                                                  |
+| [`context-lake.md`](workflow/context-lake.md)                                        | Context each phase reads and writes. The catalog contract is specified there and not generated yet. |
 | [`docs/architecture.md`](docs/architecture.md)                                       | Current system architecture, technologies, and design boundaries.                                 |
 | [`docs/scenarios.md`](docs/scenarios.md)                                             | Supported user and operational flows in Gherkin, with technical analysis and acceptance criteria. |
 | [`docs/specifications.md`](docs/specifications.md)                                     | Feature specifications and links between features, scenarios, and architectural baselines.        |
-| [`.github/memory/active-context.md`](.github/memory/active-context.md)               | In-progress handoff. Finished features stay in the specification.                                  |
-| [`.github/memory/issues/`](.github/memory/issues/)                                   | Feature implementation documents containing synchronized requirements and technical analysis.     |
-| [`.github/memory/lessons-learned.md`](.github/memory/lessons-learned.md) | Reusable process lessons discovered during repository work.                                        |
+| [`workflow/active-context.md`](workflow/active-context.md)               | In-progress handoff. Finished features stay in the specification.                                  |
+| [`workflow/issues/`](workflow/issues/)                                   | Feature implementation documents containing synchronized requirements and technical analysis.     |
+| [`workflow/lessons-learned.md`](workflow/lessons-learned.md) | Reusable process lessons discovered during repository work.                                        |
 
 The active feature-specification file is
 `docs/specifications.md`; use that filename consistently in new
 documentation and links.
+
+`workflow/` holds the handoff, feature issues, and lessons. `.github/workflows/` remains CI.
 
 ## General operating rules
 
@@ -39,7 +42,7 @@ documentation and links.
    delegated task a bounded objective and do not duplicate the same investigation.
 
 ## Spec-Driven-Development lifecycle
-- The flow is defined here: [spec-driven-design.md](.github/spec-driven-design.md)
+- The flow is defined here: [   spec-driven-design.md](workflow/spec-driven-design.md)
 - In short:
     - Plan together with the user
     - User reviews & approves.
@@ -56,8 +59,8 @@ Based on the initial in context analysis:
 
 - The user's `/plan ..` or `/create plan ..` command.
 - The current repository code, `Repository memory` see above.
-- Take a spec-driven look at relevant existing entries in `docs/scenarios.md` and `docs/specification.md`.
-- Peek into `.github/memory/tasks/lessons/lessons.md` before making assumptions.
+- Take a spec-driven look at relevant existing entries in `docs/scenarios.md` and `docs/specifications.md`.
+- Peek into `workflow/lessons-learned.md` before making assumptions.
 
 Identify the problem, bounded context, current behavior, desired behavior,
 affected components, risks, dependencies, and open decisions. Ask focused
@@ -68,7 +71,7 @@ ambiguous. Layout the plan and store it here `.cursor/plans`. Bared minimal layo
 ### 2 Write the feature
 
 Based on the plan, write the complete feature implementation. This feature implementation is the result of more deep research and analysis.
-It is not a draft, but a complete feature implementation. The feature implementation is stored in `.github/memory/issues`.
+It is not a draft, but a complete feature implementation. The feature implementation is stored in `workflow/issues`.
 The feature implementation contains at least the following sections:
 - Feature title, status, priority, context, and bounded context.
 - Functional requirements with stable `FR-01`, `FR-02`, ... IDs.
@@ -129,7 +132,7 @@ the corresponding issue document.
 ### 5. Update active context
 
 After preparing or changing a feature specification, update
-[`active-context.md`](.github/memory/active-context.md) with:
+[`active-context.md`](workflow/active-context.md) with:
 
 - the feature title and links to its specification, scenario, and issue;
 - a brief summary of analysis or implementation progress;
@@ -138,7 +141,7 @@ After preparing or changing a feature specification, update
 
 Do not claim implementation has started when only documentation was prepared.
 Do not copy stale feature history into a new feature entry.
-List only features whose specification status is `In-progress`. Remove a feature from this file when its status becomes `Done`. Finished features stay in `docs/specification.md`.
+List only features whose specification status is `In-progress`. Remove a feature from this file when its status becomes `Done`. Finished features stay in `docs/specifications.md`.
 
 ### 6. Implement only after scope is ready
 
@@ -172,7 +175,7 @@ Use verification appropriate to the change:
 Before completion, review the diff for accidental scope expansion, stale
 references, unsupported behavior, missing acceptance criteria, and broken
 documentation links. Record a concise reusable lesson in
-`.github/memory/lessons-learned.md` only when the work reveals a genuinely new process pitfall;
+`workflow/lessons-learned.md` only when the work reveals a genuinely new process pitfall;
 do not add entries for routine changes.
 
 # Code Review Guidelines
