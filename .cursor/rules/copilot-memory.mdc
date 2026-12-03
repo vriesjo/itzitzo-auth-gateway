@@ -1,5 +1,5 @@
 ---
-description: Follow AGENTS.md and the docs plus .github/memory bank for Stockio feature work
+description: Follow AGENTS.md and the docs plus .github/memory bank for feature work
 alwaysApply: true
 ---
 
@@ -10,8 +10,9 @@ alwaysApply: true
   - `docs/architecture.md`
   - `docs/scenarios.md`
   - `docs/specification.md`
+  - `docs/reviews/`
   - `.github/memory/active-context.md`
   - `.github/memory/issues/`
-  - `.github/memory/tasks/lessons-learned.md`
+  - `.github/memory/tasks/lessons/lessons.md`
 - Inspect those files before making assumptions about architecture or in-progress work.
 - Keep memory docs synchronized when behavior or feature scope changes.
