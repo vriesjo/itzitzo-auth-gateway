@@ -31,6 +31,8 @@ The service listens on port `8080`. The UI listens on port `7070` and calls `htt
 | `REDIS_PORT` | `6380` | Service | Redis port on the host |
 | `JWT_PRIVATE_KEY_BASE64` | empty | Service | Base64 PKCS#8 private key used to sign tokens |
 | `JWT_PUBLIC_KEY_BASE64` | empty | Service | Base64 X.509 public key |
+| `PUBLIC_KEY_BASIC_USER` | empty | Service | HTTP Basic username for `GET /gateway/session/public-key`. Startup fails when blank |
+| `PUBLIC_KEY_BASIC_PASSWORD` | empty | Service | HTTP Basic password for that endpoint. Startup fails when blank |
 | `CORS_ALLOWED_ORIGINS` | none | Service | Allowed CORS origins. Required by `application.yaml` |
 | `CORS_ALLOWED_ORIGIN_PATTERNS` | none | Service | Allowed CORS origin patterns. Required by `application.yaml` |
 | `SERVER_PORT` | `8080` | Service | Gateway HTTP port |
@@ -99,7 +101,7 @@ User login stores the CSRF token returned by the gateway. After that token is pr
 | `GET` | `/gateway/users` | List accounts by the `isVerified` query flag |
 | `GET` | `/gateway/user/summary` | Return verified and unverified counts |
 | `GET` | `/gateway/session` | Read the current session |
-| `GET` | `/gateway/session/public-key` | Return the PEM public key |
+| `GET` | `/gateway/session/public-key` | Return the PEM public key when HTTP Basic matches `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD` |
 | `GET` | `/gateway/session/verify` | Accept or reject an `Authorization: Bearer` token |
 
 Login and token requests send the password as Base64. Signup sends the password as entered. The supported flows are in [agentic/context/scenarios.md](agentic/context/scenarios.md).

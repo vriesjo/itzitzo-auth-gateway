@@ -2,6 +2,25 @@
 
 This file is the in-progress handoff. It lists only features whose status in [specifications.md](../context/specifications.md) is `In-progress`. Finished features stay in that specification.
 
+## Feature: Protect the JWT public-key endpoint with HTTP Basic
+
+- Reference: [specifications.md](../context/specifications.md#feature-protect-the-jwt-public-key-endpoint-with-http-basic)
+- Scenario: [Scenario 8](../context/scenarios.md#scenario-8-retrieve-jwt-public-key)
+- Issue: [feature-protect-public-key-basic-auth.md](issues/feature-protect-public-key-basic-auth.md)
+- Plan: [plans/protect-public-key-basic-auth.plan.md](../context/plans/protect-public-key-basic-auth.plan.md)
+- Status: In-progress
+
+### Steps worked on
+
+- Approved the plan and the feature specification. Priority stays unset.
+- Added a WebFlux security chain that requires HTTP Basic only for `GET /gateway/session/public-key`. Credentials are `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD`. A blank value fails startup.
+- The access log no longer includes the `Authorization` header.
+- `:service:ktlintCheck` passed. Focused session, authenticator, and security tests passed. The gateway integration test did not start because Docker is not available.
+
+### Next possible steps (suggestions)
+
+- Review the change and mark the feature `Done` when the behavior is accepted. Set `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD` before starting the service or the cluster pod.
+
 ## Feature: Align the Hilla UI with the browser flows
 
 - Reference: [specifications.md](../context/specifications.md#feature-align-the-hilla-ui-with-the-browser-flows)

@@ -45,7 +45,7 @@ kubectl rollout restart deployment/itzitzo-auth-gateway
 
 ## Deploy
 
-The JWT secret is created from the PEM files. It is not stored in the manifests.
+The JWT secret is created from the PEM files. `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD` come from the shell. None of these values are stored in the manifests.
 
 ```bash
 JWT_PRIVATE_KEY_BASE64=$(grep -v '^-' infra/keys/private_key.pem | tr -d '\n')
@@ -53,6 +53,8 @@ JWT_PUBLIC_KEY_BASE64=$(grep -v '^-' infra/keys/public_key.pem | tr -d '\n')
 kubectl create secret generic itzitzo-auth-gateway-jwt \
   --from-literal=JWT_PRIVATE_KEY_BASE64="$JWT_PRIVATE_KEY_BASE64" \
   --from-literal=JWT_PUBLIC_KEY_BASE64="$JWT_PUBLIC_KEY_BASE64" \
+  --from-literal=PUBLIC_KEY_BASIC_USER="$PUBLIC_KEY_BASIC_USER" \
+  --from-literal=PUBLIC_KEY_BASIC_PASSWORD="$PUBLIC_KEY_BASIC_PASSWORD" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl apply -k infra/k8s
@@ -73,7 +75,7 @@ kubectl port-forward service/itzitzo-auth-gateway 8080:8080
 | Check | URL |
 |---|---|
 | Health | http://localhost:8080/actuator/health |
-| Public key | http://localhost:8080/gateway/session/public-key |
+| Public key | http://localhost:8080/gateway/session/public-key with `Authorization: Basic` |
 
 `{"status":"UP"}` means the process can reach PostgreSQL and Redis. The Hilla UI still runs on the Mac with `./gradlew :ui:bootRun` and calls this forwarded port.
 

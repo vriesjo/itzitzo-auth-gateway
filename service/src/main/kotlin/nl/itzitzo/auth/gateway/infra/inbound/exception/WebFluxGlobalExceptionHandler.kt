@@ -10,6 +10,7 @@ import org.springframework.validation.FieldError
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.bind.support.WebExchangeBindException
+import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.server.ServerWebExchange
 import org.springframework.web.server.ServerWebInputException
 import reactor.core.publisher.Mono
@@ -117,9 +118,28 @@ class WebFluxGlobalExceptionHandler {
     return Mono.just(ResponseEntity.badRequest().body(body))
   }
 
-  @ExceptionHandler(Exception::class)
+  @ExceptionHandler(ResponseStatusException::class)
+  fun handleResponseStatus(
+    ex: ResponseStatusException,
+    exchange: ServerWebExchange,
+  ): Mono<ResponseEntity<ErrorResponse>> {
+    val status = HttpStatus.resolve(ex.statusCode.value()) ?: HttpStatus.INTERNAL_SERVER_ERROR
+    if (status.is5xxServerError) {
+      log.error("Request failed: {}", ex.message)
+    }
+    val body =
+      ErrorResponse(
+        httpStatus = status.value(),
+        error = status.reasonPhrase,
+        message = status.reasonPhrase,
+        path = exchange.request.uri.path,
+      )
+    return Mono.just(ResponseEntity.status(status).body(body))
+  }
+
+  @ExceptionHandler(RuntimeException::class)
   fun handleAll(
-    ex: Exception,
+    ex: RuntimeException,
     exchange: ServerWebExchange,
   ): Mono<ResponseEntity<ErrorResponse>> {
     log.error("Unhandled exception: {}", ex.message, ex)

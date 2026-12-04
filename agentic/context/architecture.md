@@ -6,7 +6,7 @@
 - **Frontend:** Vaadin 24.10 with Hilla and React. The UI is a separate Gradle module that calls the gateway over HTTP.
 - **Database:** PostgreSQL. User persistence is blocking JDBC behind a `UserRepository` port. Runtime configuration selects jOOQ (default) or Hibernate/JPA.
 - **Session store:** Redis, through Spring Data Redis reactive. The browser receives an HttpOnly session cookie. Redis holds the session document, including tokens.
-- **Tokens:** RSA JWTs signed with RS256. The private key signs tokens. `GET /gateway/session/public-key` returns the public key as PEM.
+- **Tokens:** RSA JWTs signed with RS256. The private key signs tokens. `GET /gateway/session/public-key` returns the public key as PEM after HTTP Basic authentication.
 - **Testing:** JUnit 5, MockK, Testcontainers, and a separate Gatling Kotlin module.
 - **Telemetry:** A server span wraps each exchange. Manual OpenTelemetry spans on controller, service, and repository methods are children of that span. `spring.reactor.context-propagation` is `auto`. Reactor operators also restore the OpenTelemetry context that was current when they subscribed, so a span started after a thread hop stays on that trace. The service exports OTLP to `http://127.0.0.1:4318` by default. `make up` starts `otel/opentelemetry-collector-contrib`, which writes traces, metrics, and logs to `service/telemetry/my-telemetry-output.json` and exposes metrics on `:8889`. Prometheus on host port `6060` scrapes that endpoint. The logs pipeline also exports to Loki at `http://host.docker.internal:3100/otlp`. The traces pipeline also exports to Tempo at `http://host.docker.internal:4418`. There is no Java agent.
 - **Build:** Gradle Wrapper with modules `api`, `service`, `ui`, and `performance`. `./gradlew ktlintCheck` and `./gradlew ktlintFormat` check and format hand-written Kotlin. GitHub Actions runs `ktlintCheck` on pull requests to `main`, pushes to `main`, and manual dispatch. Build, test, Trivy, and image jobs stay manual. Tekton can run Gatling.
@@ -21,7 +21,7 @@ The auth gateway is two deployable applications:
 A request to the gateway service passes WebFlux filters before a controller or a gateway route:
 
 1. `RequestTelemetryFilter` starts a server span for the exchange and keeps it current for the rest of the chain. An incoming W3C `traceparent` becomes the parent. The span records the method, path, and response status. When the chain finishes, the same filter logs the method, path, status, duration, remote address, cookies, and headers.
-2. `SessionCookieFilter` creates a session cookie when none is present, or reloads the Redis session when the cookie is present. A request with no cookie and `Authorization: Bearer <accessToken>` reissues the existing cookie when the token's `sid` claim names a Redis session whose stored access token is that same token. `GET /gateway/session`, `POST /gateway/verify`, and `GET /favicon.ico` skip this filter.
+2. `SessionCookieFilter` creates a session cookie when none is present, or reloads the Redis session when the cookie is present. A request with no cookie and `Authorization: Bearer <accessToken>` reissues the existing cookie when the token's `sid` claim names a Redis session whose stored access token is that same token. `GET /gateway/session`, `POST /gateway/verify`, and `GET /favicon.ico` skip this filter. `/swagger-ui/**` and `/v3/api-docs/**` also skip it, so the documentation pages do not set `cookie-session`.
 3. `/gateway/**` requests are handled by `UserController` and `SessionController`.
 4. A request whose `Host` matches a configured `gateway.services[].baseDomains` entry is a Spring Cloud Gateway route. `GatewayServiceFilter` continues that route. `protocol: http` copies the session access token into `Authorization` and forwards the call to `targetUri`. `protocol: mcp` continues to `McpToolCallFilter`, which calls one MCP tool and does not proxy `targetUri`.
 
@@ -93,7 +93,7 @@ The cookie does not contain the JWT. Redis stores a `SessionDetails` JSON docume
 
 `POST /gateway/login` returns the user, `csrfToken`, and `sessionCookieExpiresAt`. The access token and refresh token stay in Redis. `POST /gateway/token` returns an access token with no `sid`, no cookie, and no Redis session. Downstream services validate tokens with the public key. A browser forward attaches the Redis access token. A request with no session cookie forwards the incoming bearer token after signature and expiry checks.
 
-There is no key pool and no key rotation. Both PEM bodies are supplied as Base64 environment values, `JWT_PRIVATE_KEY_BASE64` and `JWT_PUBLIC_KEY_BASE64`, without the PEM header and footer. The public-key endpoint adds the `BEGIN PUBLIC KEY` / `END PUBLIC KEY` framing. The private key is not returned by any endpoint.
+There is no key pool and no key rotation. Both PEM bodies are supplied as Base64 environment values, `JWT_PRIVATE_KEY_BASE64` and `JWT_PUBLIC_KEY_BASE64`, without the PEM header and footer. The public-key endpoint adds the `BEGIN PUBLIC KEY` / `END PUBLIC KEY` framing. The private key is not returned by any endpoint. That endpoint requires HTTP Basic for `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD`. A blank value for either variable prevents startup.
 
 ### Authentication of gateway endpoints
 
@@ -205,10 +205,11 @@ flowchart LR
 | Component | Responsibility |
 | --- | --- |
 | `RequestTelemetryFilter` | Start one server span for the exchange and keep it current for the rest of the chain. Log method, path, status, duration, remote address, cookies, and headers after the exchange completes. Order is `HIGHEST_PRECEDENCE`. |
-| `SessionCookieFilter` | Create a 10-day session cookie and Redis document when the cookie and `Authorization` bearer are both absent. When the cookie is present, load Redis and reissue the cookie. A bearer token with no cookie does not create a session. `GET /gateway/session`, `POST /gateway/sign-up`, `GET /gateway/verify`, `POST /gateway/token`, and `GET /favicon.ico` skip this filter. Order is `HIGHEST_PRECEDENCE + 200`. |
+| `SessionCookieFilter` | Create a 10-day session cookie and Redis document when the cookie and `Authorization` bearer are both absent. When the cookie is present, load Redis and reissue the cookie. A bearer token with no cookie does not create a session. `GET /gateway/session`, `POST /gateway/sign-up`, `GET /gateway/verify`, `POST /gateway/token`, `GET /favicon.ico`, `/swagger-ui/**`, and `/v3/api-docs/**` skip this filter. Order is `HIGHEST_PRECEDENCE + 200`. |
 | `CsrfFilter` | On `POST`, `PUT`, `PATCH`, and `DELETE` with `cookie-session`, require `X-CSRF-Token` to match the session. Order is `HIGHEST_PRECEDENCE + 300`. |
 | `UserController` | Map signup, verify, browser login, machine token, logout, delete, user list, and summary onto `UserService`. |
-| `SessionController` | Return the session profile for the `cookie-session` cookie, without tokens or the session key. Return the PEM public key. Verify a bearer token's signature and expiry. |
+| `PublicKeyBasicSecurityConfig` | Require HTTP Basic on `GET /gateway/session/public-key`. Every other exchange skips this chain. |
+| `SessionController` | Return the session profile for the `cookie-session` cookie, without tokens or the session key. Return the PEM public key after the Basic check. Verify a bearer token's signature and expiry. |
 | `UserService` | Check credentials, create RS256 tokens on login, and offload repository calls onto `vtDispatcher`. |
 | `SessionService` | Save and reload Redis sessions, return the document for a cookie value, format the public key, and rotate an expired access token in memory when the refresh token is still valid. |
 | `JwtTokenProvider` | Parse PKCS#8 and X.509 RSA keys, sign RS256 JWTs, and validate them with the public key. |
@@ -310,7 +311,7 @@ Paths in the diagram are suffixes of the group. `POST /sign-up` is `POST /gatewa
 | `GET /gateway/users?isVerified=` | Required boolean query parameter. Returns up to 20 `UserResponse` rows for that verification flag. No authentication check. |
 | `GET /gateway/user/summary` | Returns `activeUsers` (verified count) and `expiredSignups` (unverified count). No authentication check. |
 | `GET /gateway/session` | Reads the `cookie-session` cookie and returns `userId`, `authenticated`, `csrfToken`, and `sessionCookieExpiresAt`. The body omits `accessToken`, `refreshToken`, and `sessionKey`. HTTP 404 when the Redis document is missing. HTTP 400 when the cookie is missing or blank. `SessionCookieFilter` does not run for this path. |
-| `GET /gateway/session/public-key` | Returns the configured public key as a PEM string. A blank key fails the request. |
+| `GET /gateway/session/public-key` | Requires `Authorization: Basic` for `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD`. HTTP 200 returns the configured public key as a PEM string. HTTP 401 with `WWW-Authenticate: Basic` and an empty body when the header is missing, is not Basic, or the credentials are wrong. A blank key fails the request. |
 | `GET /gateway/session/verify` | Requires `Authorization: Bearer <token>`. HTTP 200 when the signature and expiry validate. HTTP 401 when the header is missing, is not a Bearer token, or validation fails. |
 | Host-matched `http` route | Forwards to the configured `targetUri` and deduplicates CORS response headers. A session cookie on a mutating method also needs a matching `X-CSRF-Token`. The forward then sends the Redis access token. A bearer token with no cookie is forwarded when it validates. |
 | Host-matched `mcp` route | `POST /{toolName}` calls that MCP tool with the JSON object body. HTTP 204 when the tool returns no content, HTTP 200 with text content, HTTP 502 when the tool reports an error. `generate_excel_report` returns a filesystem path as text. The route does not proxy `targetUri`. |
@@ -383,7 +384,7 @@ sequenceDiagram
     Filter->>Filter: Continue the filter chain
 ```
 
-`GET /gateway/session`, `POST /gateway/sign-up`, `GET /gateway/verify`, `POST /gateway/token`, and `GET /favicon.ico` do not pass through this filter. A bearer token with no cookie does not create a session and does not set `cookie-session`.
+`GET /gateway/session`, `POST /gateway/sign-up`, `GET /gateway/verify`, `POST /gateway/token`, `GET /favicon.ico`, `/swagger-ui/**`, and `/v3/api-docs/**` do not pass through this filter. A bearer token with no cookie does not create a session and does not set `cookie-session`.
 
 The first cookie uses a max-age of 10 days. Reloading a session reissues the cookie from the stored expiry. Redis TTL is the duration from slightly before now until `sessionCookieExpiresAt`. A missing Redis document on reload throws `IllegalStateException` from `extendSessionCookie`. The filter's `doOnError` callback calls `createSessionCookie`, which adds a new `Set-Cookie` immediately, and the chain still continues. That callback does not subscribe to the Mono returned by `createSessionCookie`, so the replacement session is not saved to Redis from that error path.
 
@@ -477,12 +478,18 @@ When session parameters contain a user id, `UserService.delete` deletes that id 
 ```mermaid
 sequenceDiagram
     actor Client
+    participant Chain as PublicKeyBasicSecurity
     participant API as SessionController
     participant JWT as JwtTokenProvider
 
-    Client->>API: GET /gateway/session/public-key
-    API->>JWT: getWrappedPublicKey
-    API-->>Client: PEM public key
+    Client->>Chain: GET /gateway/session/public-key
+    alt Basic credentials match
+        Chain->>API: getPublicKey
+        API->>JWT: getWrappedPublicKey
+        API-->>Client: 200 PEM public key
+    else Missing, non-Basic, or wrong credentials
+        Chain-->>Client: 401 WWW-Authenticate Basic
+    end
 
     Client->>API: GET /gateway/session/verify, Bearer token
     API->>JWT: validateToken
@@ -550,6 +557,7 @@ The jOOQ and Hibernate adapters implement the same operations: create, delete, v
 | `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6380`                                       | Redis. |
 | `JWT_PRIVATE_KEY_BASE64` | Empty unless set                                           | PKCS#8 RSA private key body. Required for signing. |
 | `JWT_PUBLIC_KEY_BASE64` | Empty unless set                                           | X.509 RSA public key body. Required for validation and the public-key endpoint. |
+| `PUBLIC_KEY_BASIC_USER` / `PUBLIC_KEY_BASIC_PASSWORD` | Empty unless set | HTTP Basic credentials for `GET /gateway/session/public-key`. A blank value prevents startup. Not a `users` row and not the UI admin user. |
 | `security.jwt.token.expire-length` | Unset, refresh default 10                                  | Refresh token lifetime in hours. Access tokens stay at 10 seconds. |
 | `USER_REPOSITORY_TYPE` | `jooq`                                                     | `jooq` or `hibernate`. |
 | `CORS_ALLOWED_ORIGINS` / `CORS_ALLOWED_ORIGIN_PATTERNS` | Required placeholders in YAML                              | Global CORS. Credentials are allowed. Methods and headers are `*`. |
@@ -579,7 +587,7 @@ docker compose -f service/docker-compose.yml --profile dev up postgres redis
 
 MicroK8s on the Multipass VM uses `kubectl --kubeconfig="$HOME/.kube/microk8s-config"`. `infra/k8s/deployment.yaml` runs the gateway, Redis, and the OpenTelemetry collector in one pod. They share localhost. PostgreSQL is the StatefulSet in namespace `datastores`. `infra/k8s/kustomization.yaml` mounts `gateway-config.yaml` and `otel-collector-config.yaml`. The collector exports logs and traces to `obseye` and exposes metrics on port `8889`. The JWT signing secret is created from `infra/keys/*.pem` and is not stored in the manifest. Apply with `kubectl apply -k infra/k8s`, then port-forward `service/itzitzo-auth-gateway` `8080:8080`. The cluster image is `docker.io/library/itzitzo-auth-gateway:local` with `imagePullPolicy: Never`. `gateway-config.yaml` turns the MCP client off so the pod can start without Stockio on `127.0.0.1:9090`.
 
-Set `JWT_PRIVATE_KEY_BASE64` and `JWT_PUBLIC_KEY_BASE64` before expecting token creation or the public-key endpoint to succeed. Do not commit key material into this document or into profile YAML.
+Set `JWT_PRIVATE_KEY_BASE64`, `JWT_PUBLIC_KEY_BASE64`, `PUBLIC_KEY_BASIC_USER`, and `PUBLIC_KEY_BASIC_PASSWORD` before expecting token creation or the public-key endpoint to succeed. Do not commit key material or the Basic password into this document or into profile YAML.
 
 ## Tests
 

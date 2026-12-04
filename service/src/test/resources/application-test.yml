@@ -2,6 +2,10 @@ otel:
     sdk:
         disabled: true
 
+public-key-basic:
+    username: test-public-key-user
+    password: test-public-key-password
+
 spring:
     datasource:
         url: jdbc:postgresql://localhost:5432/postgres

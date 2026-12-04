@@ -31,13 +31,7 @@ class WebSessionCookieFilter(
       exchange.request.path
         .pathWithinApplication()
         .value()
-    if (
-      path == "/gateway/session" ||
-      path == "/gateway/sign-up" ||
-      path == "/gateway/verify" ||
-      path == "/gateway/token" ||
-      path == "/favicon.ico"
-    ) {
+    if (skipsSession(path)) {
       chain.filter(exchange)
       return
     }
@@ -62,6 +56,17 @@ class WebSessionCookieFilter(
       chain.filter(exchange)
     }
   }
+
+  private fun skipsSession(path: String): Boolean =
+    path == "/gateway/session" ||
+      path == "/gateway/sign-up" ||
+      path == "/gateway/verify" ||
+      path == "/gateway/token" ||
+      path == "/favicon.ico" ||
+      path == "/swagger-ui" ||
+      path.startsWith("/swagger-ui/") ||
+      path == "/v3/api-docs" ||
+      path.startsWith("/v3/api-docs/")
 
   private fun bearerAccessToken(exchange: ServerWebExchange): String? {
     val header = exchange.request.headers.getFirst(HttpHeaders.AUTHORIZATION) ?: return null

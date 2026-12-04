@@ -98,6 +98,28 @@ class SessionCookieFilterTest {
   }
 
   @Test
+  fun `skips session handling for swagger`() {
+    val index = MockServerWebExchange.from(MockServerHttpRequest.get("/swagger-ui/index.html").build())
+    val favicon =
+      MockServerWebExchange.from(
+        MockServerHttpRequest
+          .get("/swagger-ui/favicon-16x16.png")
+          .cookie(HttpCookie("cookie-session", "abc"))
+          .build(),
+      )
+    val apiDocs = MockServerWebExchange.from(MockServerHttpRequest.get("/v3/api-docs").build())
+
+    listOf(index, favicon, apiDocs).forEach { exchange ->
+      val chain = chain(exchange)
+      StepVerifier.create(filter.filter(exchange, chain)).verifyComplete()
+      verify(exactly = 1) { chain.filter(exchange) }
+    }
+
+    coVerify(exactly = 0) { sessionService.extendSessionCookie(any(), any()) }
+    coVerify(exactly = 0) { sessionService.createSessionCookie(any()) }
+  }
+
+  @Test
   fun `skips session handling for the favicon`() {
     val exchange =
       MockServerWebExchange.from(

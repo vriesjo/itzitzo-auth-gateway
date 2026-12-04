@@ -463,3 +463,42 @@ Not yet
 - [Scenario 11: Hilla user screens](./scenarios.md#scenario-11-hilla-user-screens)
 - [Issue: Align the Hilla UI with the browser flows](../run/issues/feature-align-hilla-browser-flows.md)
 - [Plan: align Hilla browser flows](plans/align-hilla-browser-flows.plan.md)
+
+## Feature: Protect the JWT public-key endpoint with HTTP Basic
+
+- Status: In-progress
+- Priority: Not set
+- Parent specs: [architecture.md](./architecture.md), [Feature: Switch from symmetric secretKey used for signing and verifying to an asymmetric secretKey pair](#feature-switch-from-symmetric-secretkey-used-for-signing-and-verifying-to-an-asymmetric-secretkey-pair)
+- Bounded context: The public-key read on the service request path. `GET /gateway/session`, `GET /gateway/session/verify`, JWT signing, Redis sessions, and the UI stay unchanged.
+- Context: `GET /gateway/session/public-key` is open. This feature requires one configured HTTP Basic username and password before the PEM is returned. The approved plan is [protect-public-key-basic-auth.plan.md](plans/protect-public-key-basic-auth.plan.md).
+
+### Functional requirements (FR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| FR-01 | Authorized public-key read | `GET /gateway/session/public-key` with HTTP Basic for `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD` returns HTTP 200 and the PEM from `JwtTokenProvider.getWrappedPublicKey`. The body contains no private key. See [Scenario 8](./scenarios.md#scenario-8-retrieve-jwt-public-key). |
+| FR-02 | Reject an unauthorized read | A missing `Authorization` header, a non-Basic scheme, or a wrong username or password returns HTTP 401 with `WWW-Authenticate: Basic` and an empty body. |
+| FR-03 | Dedicated credentials | The username and password are those two environment variables. They are not a `users` row and they are not the UI `ADMIN_USERNAME` / `ADMIN_PASSWORD`. |
+| FR-04 | Other routes stay open to this check | The security chain permits every exchange except this path. A Basic header on another path does not change that path's result. `GET /gateway/session` and `GET /gateway/session/verify` keep their current status rules. |
+
+### Non-functional requirements (NFR)
+
+| ID | Title | Description |
+| --- | --- | --- |
+| NFR-01 | Secrets stay out of logs | Logs and span attributes do not include the password or the `Authorization` header. |
+| NFR-02 | Constant-time compare | The username and password comparison does not return early on the first mismatched character. |
+| NFR-03 | Fail closed at startup | A blank `PUBLIC_KEY_BASIC_USER` or `PUBLIC_KEY_BASIC_PASSWORD` prevents the service from starting. |
+
+### Plan
+
+1. Add `spring-boot-starter-security` to `:service` and a WebFlux chain that authenticates only `GET /gateway/session/public-key`. Disable Spring Security CSRF so the existing `CsrfFilter` stays the CSRF check. Do not enable form login.
+2. Bind `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD`. Fail startup when either is blank. Compare them in constant time.
+3. Leave PEM formatting in `JwtTokenProvider.getWrappedPublicKey`.
+4. Cover HTTP 200 with valid Basic credentials and HTTP 401 for a missing header, a non-Basic scheme, and a wrong password. Assert that another route is not challenged.
+5. When the code matches these requirements, update the public-key row and sequence in `agentic/context/architecture.md` and the endpoint table in `README.md`.
+
+### Resources
+
+- [Scenario 8: Retrieve JWT public key](./scenarios.md#scenario-8-retrieve-jwt-public-key)
+- [Issue: Protect the JWT public-key endpoint with HTTP Basic](../run/issues/feature-protect-public-key-basic-auth.md)
+- [Plan: protect the public-key endpoint](plans/protect-public-key-basic-auth.plan.md)

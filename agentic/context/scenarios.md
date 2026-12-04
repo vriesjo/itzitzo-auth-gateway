@@ -259,24 +259,40 @@ Scenarios 1, 2, 3, 4, 10, 11, 12, 13, 14, and 17 are the browser and machine aut
 
 **Given** `JWT_PUBLIC_KEY_BASE64` is configured
 
-**When** the client calls `GET /gateway/session/public-key`
+**And** `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD` are configured
+
+**When** the client calls `GET /gateway/session/public-key` with HTTP Basic for that username and password
 
 **Then** the gateway returns HTTP 200 and a PEM public key
 
 **And** the response does not contain the private key
 
+**When** the client calls `GET /gateway/session/public-key` with a missing `Authorization` header, a non-Basic scheme, or a wrong username or password
+
+**Then** the gateway returns HTTP 401
+
+**And** the response includes `WWW-Authenticate: Basic`
+
+**And** the body does not contain the public key
+
 ### Technical analysis
 
 - Endpoint: `GET /gateway/session/public-key`
+- A WebFlux security chain on `:service` requires HTTP Basic only for this path. Every other exchange is permitted. A Basic header on another path does not change that path's result.
+- The username and password come from `PUBLIC_KEY_BASIC_USER` and `PUBLIC_KEY_BASIC_PASSWORD`. They are not a `users` row and they are not the UI `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+- A blank username or password fails startup. The comparison is constant time. The password and the `Authorization` header are not logged.
 - Controller: `SessionController.getPublicKey`
 - `JwtTokenProvider.getWrappedPublicKey` wraps the configured Base64 key body with `BEGIN PUBLIC KEY` and `END PUBLIC KEY` and line-breaks every 64 characters.
 - Tokens are signed by `JwtTokenProvider` with the PKCS#8 private key and RS256.
+- `GET /gateway/session` and `GET /gateway/session/verify` keep their current checks.
 
 ### Acceptance criteria
 
-- HTTP 200 and a PEM body that starts with `-----BEGIN PUBLIC KEY-----`.
+- HTTP 200 and a PEM body that starts with `-----BEGIN PUBLIC KEY-----` when Basic credentials match.
 - A token produced by login verifies with this public key.
 - The private key is not in the response body.
+- HTTP 401, `WWW-Authenticate: Basic`, and an empty body when the header is missing, the scheme is not Basic, or the username or password is wrong.
+- `GET /gateway/session` and `GET /gateway/session/verify` are not challenged for Basic.
 
 ## Scenario 9: Verify a bearer token
 
