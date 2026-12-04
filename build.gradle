@@ -120,6 +120,7 @@ project(":service") {
         implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
         implementation("org.springframework.boot:spring-boot-starter-data-jdbc") // TODO r2dbc for reactive
         implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
+        implementation 'org.springframework.boot:spring-boot-starter-security'
         implementation 'org.springframework.security:spring-security-crypto'
 
         implementation "org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.7.3"
@@ -140,8 +141,8 @@ project(":service") {
         implementation "io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.34.0-alpha"
         testImplementation "io.opentelemetry:opentelemetry-sdk-testing"
 
-        implementation "org.springdoc:springdoc-openapi-kotlin:1.6.14"
-        implementation "org.springdoc:springdoc-openapi-webflux-ui:1.6.14"
+        implementation "com.fasterxml.jackson.module:jackson-module-kotlin"
+        implementation "org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.8"
 
 
         jooqCodegen "org.jooq:jooq-meta-extensions:3.19.18"

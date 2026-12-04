@@ -18,6 +18,7 @@ import org.springframework.mock.web.server.MockServerWebExchange
 import org.springframework.validation.BeanPropertyBindingResult
 import org.springframework.validation.FieldError
 import org.springframework.web.bind.support.WebExchangeBindException
+import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.server.ServerWebExchange
 import org.springframework.web.server.ServerWebInputException
 
@@ -141,6 +142,20 @@ class WebFluxGlobalExceptionHandlerTest {
     body.httpStatus shouldBe 400
     body.error shouldBe "Bad Request"
     body.message shouldBe "Malformed request body"
+    body.path shouldBe "/gateway/login"
+  }
+
+  @Test
+  fun `keeps a missing handler at HTTP 404`() {
+    val body =
+      handler
+        .handleResponseStatus(ResponseStatusException(HttpStatus.NOT_FOUND), exchange)
+        .block()!!
+        .body!!
+
+    body.httpStatus shouldBe 404
+    body.error shouldBe "Not Found"
+    body.message shouldBe "Not Found"
     body.path shouldBe "/gateway/login"
   }
 

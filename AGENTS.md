@@ -10,17 +10,20 @@ Use the following files as the source of truth for feature work:
 
 | File                                                                                 | Purpose                                                                                           |
 |--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
-| [`spec-driven-design.md`](.github/spec-driven-design.md)                             | Spec-Driven-Development process.                                                                  |
-| [`docs/architecture.md`](docs/architecture.md)                                       | Current system architecture, technologies, and design boundaries.                                 |
-| [`docs/scenarios.md`](docs/scenarios.md)                                             | Supported user and operational flows in Gherkin, with technical analysis and acceptance criteria. |
-| [`docs/specifications.md`](docs/specifications.md)                                   | Feature specifications and links between features, scenarios, and architectural baselines.        |
-| [`.github/memory/active-context.md`](.github/memory/active-context.md)               | Current work-in-progress and handoff context.                                                     |
-| [`.github/memory/issues/`](.github/memory/issues/)                                   | Feature implementation documents containing synchronized requirements and technical analysis.     |
-| [`.github/memory/tasks/lessons-learned.md`](.github/memory/tasks/lessons-learned.md) | Reusable process lessons discovered during repository work.                                       |
+| [`spec-driven-design.md`](agentic/workflow/spec-driven-design.md)                             | Spec-Driven-Development process.                                                                  |
+| [`context-lake.md`](agentic/context/context-lake.md)                                        | Context each phase reads and writes. The catalog contract is specified there and not generated yet. |
+| [`agentic/context/architecture.md`](agentic/context/architecture.md)                                       | Current system architecture, technologies, and design boundaries.                                 |
+| [`agentic/context/scenarios.md`](agentic/context/scenarios.md)                                             | Supported user and operational flows in Gherkin, with technical analysis and acceptance criteria. |
+| [`agentic/context/specifications.md`](agentic/context/specifications.md)                                     | Feature specifications and links between features, scenarios, and architectural baselines.        |
+| [`agentic/run/active-context.md`](agentic/run/active-context.md)               | In-progress handoff. Finished features stay in the specification.                                  |
+| [`agentic/run/issues/`](agentic/run/issues/)                                   | Feature implementation documents containing synchronized requirements and technical analysis.     |
+| [`agentic/context/lessons-learned.md`](agentic/context/lessons-learned.md) | Reusable process lessons discovered during repository work.                                        |
 
 The active feature-specification file is
-`docs/specifications.md`; use that filename consistently in new
+`agentic/context/specifications.md`; use that filename consistently in new
 documentation and links.
+
+`agentic/context/` holds the architecture, scenarios, specifications, lessons, and the context lake. `agentic/run/` holds the handoff and the feature issues. `agentic/workflow/spec-driven-design.md` stays the process. `.github/workflows/` remains CI.
 
 ## General operating rules
 
@@ -39,7 +42,7 @@ documentation and links.
    delegated task a bounded objective and do not duplicate the same investigation.
 
 ## Spec-Driven-Development lifecycle
-- The flow is defined here: [spec-driven-design.md](.github/spec-driven-design.md)
+- The flow is defined here: [   spec-driven-design.md](agentic/workflow/spec-driven-design.md)
 - In short:
     - Plan together with the user
     - User reviews & approves.
@@ -48,27 +51,27 @@ documentation and links.
     - User approves only if the specification is nicely linked to the feature, scenario.
     - Implement feature locally by agent.
     - User reviews & approves.
-- Start this lifecycle for a change to supported behavior. `/plan` or `/create plan` starts it explicitly. A request that changes a scenario, an endpoint, a forwarded route, or a contract starts it as well. A bugfix that keeps the current scenario does not.
+- Start this lifecycle for a change to supported behavior. `/agentic` starts it. The procedure is `.github/skills/agentic/SKILL.md`. A request that changes a scenario, an endpoint, a forwarded route, or a contract starts it as well. A bugfix that keeps the current scenario does not.
 
 ### 1 Write the plan
 
 Based on the initial in context analysis:
 
-- The user's `/plan ..` or `/create plan ..` command.
+- The user's `/agentic` command.
 - The current repository code, `Repository memory` see above.
-- Take a spec-driven look at relevant existing entries in `scenarios.md` and `specifications.md`.
-- Peek into `lessons-learned.md` before making assumptions.
+- Take a spec-driven look at relevant existing entries in `agentic/context/scenarios.md` and `agentic/context/specifications.md`.
+- Peek into `agentic/context/lessons-learned.md` before making assumptions.
 
 Identify the problem, bounded context, current behavior, desired behavior,
 affected components, risks, dependencies, and open decisions. Ask focused
 questions when status, priority, scope, compatibility, or behavior is materially
-ambiguous. Layout the plan and store it here `.cursor/plans`. Bared minimal layout contains:
+ambiguous. Layout the plan and store it here `agentic/context/plans`. Bared minimal layout contains:
 - current behavior, target behavior, bounded context, steps, verification, risks.
 
 ### 2 Write the feature
 
 Based on the plan, write the complete feature implementation. This feature implementation is the result of more deep research and analysis.
-It is not a draft, but a complete feature implementation. The feature implementation is stored in `.github/memory/issues`.
+It is not a draft, but a complete feature implementation. The feature implementation is stored in `agentic/run/issues`.
 The feature implementation contains at least the following sections:
 - Feature title, status, priority, context, and bounded context.
 - Functional requirements with stable `FR-01`, `FR-02`, ... IDs.
@@ -81,7 +84,7 @@ The feature implementation contains at least the following sections:
 ### 3. Add or update the functional scenario
 
 Read the scenario structure in
-[`scenarios.md`](docs/scenarios.md) before editing it.
+[`scenarios.md`](agentic/context/scenarios.md) before editing it.
 
 Add a scenario when the feature introduces a new user or operational flow.
 Update an existing scenario when the feature changes a supported flow. Preserve
@@ -99,7 +102,7 @@ stable heading such as `Scenario N: <name>` and keep scenario numbering unique.
 ### 4. Add or update the specification and link to the feature and scenario resources
 
 Read the established structure in
-[`specifications.md`](docs/specifications.md) before editing it.
+[`specifications.md`](agentic/context/specifications.md) before editing it.
 
 Add or update a feature entry containing:
 
@@ -129,7 +132,7 @@ the corresponding issue document.
 ### 5. Update active context
 
 After preparing or changing a feature specification, update
-[`active-context.md`](.github/memory/active-context.md) with:
+[`active-context.md`](agentic/run/active-context.md) with:
 
 - the feature title and links to its specification, scenario, and issue;
 - a brief summary of analysis or implementation progress;
@@ -138,6 +141,7 @@ After preparing or changing a feature specification, update
 
 Do not claim implementation has started when only documentation was prepared.
 Do not copy stale feature history into a new feature entry.
+List only features whose specification status is `In-progress`. Remove a feature from this file when its status becomes `Done`. Finished features stay in `agentic/context/specifications.md`.
 
 ### 6. Implement only after scope is ready
 
@@ -146,7 +150,7 @@ Before changing application code:
 1. Re-read the linked scenario, specification, issue document, architecture, and
    active context.
 2. Confirm the requested status and priority are appropriate.
-3. Update the feature status to `In-progress` in `specifications.md`.
+3. Update the feature status to `In-progress` in `agentic/context/specifications.md`.
 4. Update `active-context.md` to identify the implementation focus.
 5. Implement the smallest complete change that satisfies the requirements.
 
@@ -171,7 +175,7 @@ Use verification appropriate to the change:
 Before completion, review the diff for accidental scope expansion, stale
 references, unsupported behavior, missing acceptance criteria, and broken
 documentation links. Record a concise reusable lesson in
-`lessons-learned.md` only when the work reveals a genuinely new process pitfall;
+`agentic/context/lessons-learned.md` only when the work reveals a genuinely new process pitfall;
 do not add entries for routine changes.
 
 # Code Review Guidelines

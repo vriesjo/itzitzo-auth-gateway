@@ -77,7 +77,7 @@ spring:
 springdoc:
     swagger-ui:
         disable-swagger-default-url: true
-        supported-submit-methods: [ ]
+        supported-submit-methods: [ get, post, put, delete, patch ]
         validatorUrl: none
 
 session-cookie-settings:
@@ -90,6 +90,10 @@ session-cookie-settings:
 security-jwt-token:
     privateKeyBase64: ${JWT_PRIVATE_KEY_BASE64:}
     publicKeyBase64: ${JWT_PUBLIC_KEY_BASE64:}
+
+public-key-basic:
+    username: ${PUBLIC_KEY_BASIC_USER:}
+    password: ${PUBLIC_KEY_BASIC_PASSWORD:}
 
 user:
     repository:

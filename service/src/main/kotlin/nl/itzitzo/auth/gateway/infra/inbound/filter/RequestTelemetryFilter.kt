@@ -12,6 +12,7 @@ import net.logstash.logback.argument.StructuredArguments
 import nl.itzitzo.auth.gateway.util.Logging
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
+import org.springframework.http.HttpHeaders
 import org.springframework.http.server.reactive.ServerHttpRequest
 import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange
@@ -110,9 +111,16 @@ class RequestTelemetryFilter(
       StructuredArguments.kv("durationMillis", durationMillis),
       StructuredArguments.kv("remoteAddresses", remoteAddresses),
       StructuredArguments.kv("cookies", cookies(exchange)),
-      StructuredArguments.kv("request_headers", request.headers),
+      StructuredArguments.kv("request_headers", headersWithoutAuthorization(request)),
       StructuredArguments.kv("response_headers", response.headers),
     )
+  }
+
+  private fun headersWithoutAuthorization(request: ServerHttpRequest): HttpHeaders {
+    val headers = HttpHeaders()
+    headers.addAll(request.headers)
+    headers.remove(HttpHeaders.AUTHORIZATION)
+    return headers
   }
 
   private fun remoteAddress(request: ServerHttpRequest): String {

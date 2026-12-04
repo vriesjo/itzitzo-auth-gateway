@@ -17,6 +17,8 @@
 #   kubectl --kubeconfig="$HOME/.kube/microk8s-config" create secret generic itzitzo-auth-gateway-jwt \
 #     --from-literal=JWT_PRIVATE_KEY_BASE64="$JWT_PRIVATE_KEY_BASE64" \
 #     --from-literal=JWT_PUBLIC_KEY_BASE64="$JWT_PUBLIC_KEY_BASE64" \
+#     --from-literal=PUBLIC_KEY_BASIC_USER="$PUBLIC_KEY_BASIC_USER" \
+#     --from-literal=PUBLIC_KEY_BASIC_PASSWORD="$PUBLIC_KEY_BASIC_PASSWORD" \
 #     --dry-run=client -o yaml | kubectl --kubeconfig="$HOME/.kube/microk8s-config" apply -f -
 #   kubectl --kubeconfig="$HOME/.kube/microk8s-config" apply -k infra/k8s
 #
@@ -166,6 +168,16 @@ spec:
                 secretKeyRef:
                   name: itzitzo-auth-gateway-jwt
                   key: JWT_PUBLIC_KEY_BASE64
+            - name: PUBLIC_KEY_BASIC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: itzitzo-auth-gateway-jwt
+                  key: PUBLIC_KEY_BASIC_USER
+            - name: PUBLIC_KEY_BASIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: itzitzo-auth-gateway-jwt
+                  key: PUBLIC_KEY_BASIC_PASSWORD
           startupProbe:
             tcpSocket:
               port: http
