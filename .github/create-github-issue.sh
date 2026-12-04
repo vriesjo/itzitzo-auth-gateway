@@ -7,7 +7,7 @@ set -e
 # Function to print usage instructions
 usage() {
   echo "Usage: $0 \"<issue-title>\" <body-file-path>"
-  echo "Example: $0 \"Feature: Asymmetric JWT Signing (Cognito-style)\" workflow/issues/feature-asymmetric-jwt-signing.md"
+  echo "Example: $0 \"Feature: Asymmetric JWT Signing (Cognito-style)\" agentic/run/issues/feature-asymmetric-jwt-signing.md"
 }
 
 # Check for correct number of arguments

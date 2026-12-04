@@ -1,6 +1,6 @@
 ---
 name: feature-specification
-description: Prepare a repository feature specification before implementation. Use when the user asks to plan a feature, prepare a feature specification, or runs /feature-specification.
+description: Prepare a repository feature specification after a plan is approved. Use when the user approves an agentic plan, asks to prepare the feature specification, or runs /feature-specification.
 ---
 
 # Feature specification

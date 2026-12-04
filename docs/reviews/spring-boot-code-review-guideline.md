@@ -122,7 +122,7 @@ class OrderReservationService(
 
 ## 5. REST and MCP adapters
 
-Generated controllers implement OpenAPI interfaces. The generator owns `@RequestMapping`. Handwritten controllers (`AllocationAdminController`, `StockController`) are the exception and must be listed in `docs/architecture.md` when their routes change.
+Generated controllers implement OpenAPI interfaces. The generator owns `@RequestMapping`. Handwritten controllers (`AllocationAdminController`, `StockController`) are the exception and must be listed in `agentic/context/architecture.md` when their routes change.
 
 **Block**
 
@@ -344,6 +344,6 @@ Approve only when every applicable line is true.
 ## References
 
 - Spring Boot code review checklist: https://guidelines.ryanharrison.co.uk/frameworks/spring-boot/spring-boot-code-review/
-- Stockio architecture: [`docs/architecture.md`](../architecture.md)
+- Stockio architecture: [`agentic/context/architecture.md`](../architecture.md)
 - Security pass: [security-code-review-guideline.md](./security-code-review-guideline.md)
 - EDA and outbox pass: [kotlin+eda+outbox_code_review_guidelines.md](./kotlin+eda+outbox_code_review_guidelines.md)

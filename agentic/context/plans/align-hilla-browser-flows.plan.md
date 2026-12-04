@@ -27,15 +27,15 @@ The gateway already implements signup, verify, cookie login, and logout. The Hil
 
 ## Current behavior
 
-The screens in [ui/src/main/frontend/views](ui/src/main/frontend/views) are `/` (dashboard), `/user-signup`, `/user-login`, and `/user-verify`. [UserEndpoint](ui/src/main/kotlin/nl/itzitzo/auth/gateway/UserEndpoint.kt) calls [UserAdapter](ui/src/main/kotlin/nl/itzitzo/auth/gateway/adapter/UserAdapter.kt), which posts to `http://localhost:8080`.
+The screens in [ui/src/main/frontend/views](../../../ui/src/main/frontend/views) are `/` (dashboard), `/user-signup`, `/user-login`, and `/user-verify`. [UserEndpoint](../../../ui/src/main/kotlin/nl/itzitzo/auth/gateway/UserEndpoint.kt) calls [UserAdapter](../../../ui/src/main/kotlin/nl/itzitzo/auth/gateway/adapter/UserAdapter.kt), which posts to `http://localhost:8080`.
 
-- Signup posts the typed password. That matches [Scenario 2](docs/scenarios.md#scenario-2-user-signup). The view prints `redirectUrl` and does not open it. A failed signup has no error in the view.
-- Verify posts the pasted token to `GET /gateway/verify?token=`. That matches [Scenario 3](docs/scenarios.md#scenario-3-verify-account). The signup link is `/gateway/verify?token=...` on the gateway, so the SPA never receives that click. Success prints `/gateway/login` instead of opening `/user-login`.
-- Login posts the typed password. [Scenario 1](docs/scenarios.md#scenario-1-user-login) requires Base64. The gateway returns 400 for a normal password, and a user created by this signup form cannot log in through this form. The view prints `csrfToken`. `Set-Cookie` lands on the server-side `WebClient` and never reaches the browser.
-- Logout exists only as `UserAdapter.logout`. No endpoint method and no button call it. The call sends neither `cookie-session` nor `X-CSRF-Token`, which [Scenario 4](docs/scenarios.md#scenario-4-user-logout) requires.
+- Signup posts the typed password. That matches [Scenario 2](../scenarios.md#scenario-2-user-signup). The view prints `redirectUrl` and does not open it. A failed signup has no error in the view.
+- Verify posts the pasted token to `GET /gateway/verify?token=`. That matches [Scenario 3](../scenarios.md#scenario-3-verify-account). The signup link is `/gateway/verify?token=...` on the gateway, so the SPA never receives that click. Success prints `/gateway/login` instead of opening `/user-login`.
+- Login posts the typed password. [Scenario 1](../scenarios.md#scenario-1-user-login) requires Base64. The gateway returns 400 for a normal password, and a user created by this signup form cannot log in through this form. The view prints `csrfToken`. `Set-Cookie` lands on the server-side `WebClient` and never reaches the browser.
+- Logout exists only as `UserAdapter.logout`. No endpoint method and no button call it. The call sends neither `cookie-session` nor `X-CSRF-Token`, which [Scenario 4](../scenarios.md#scenario-4-user-logout) requires.
 - The dashboard still loads the summary and both user lists. Those GETs need no session.
-- [SignupFlow](ui/src/main/kotlin/nl/itzitzo/auth/gateway/SignupFlow.kt) is a Vaadin Flow route at `/sign-up` whose button does nothing. [SecurityConfig](ui/src/main/kotlin/nl/itzitzo/auth/gateway/config/SecurityConfig.kt) sends anonymous users to `/login`, which is not a Hilla view.
-- [UserAdapterTest](ui/src/test/kotlin/nl/itzitzo/auth/gateway/adapter/UserAdapterTest.kt) is the only UI test. The verify test checks the HTTP path. The signup assertions are commented out. Login, logout, and delete do not check the request.
+- [SignupFlow](../../../ui/src/main/kotlin/nl/itzitzo/auth/gateway/SignupFlow.kt) is a Vaadin Flow route at `/sign-up` whose button does nothing. [SecurityConfig](../../../ui/src/main/kotlin/nl/itzitzo/auth/gateway/config/SecurityConfig.kt) sends anonymous users to `/login`, which is not a Hilla view.
+- [UserAdapterTest](../../../ui/src/test/kotlin/nl/itzitzo/auth/gateway/adapter/UserAdapterTest.kt) is the only UI test. The verify test checks the HTTP path. The signup assertions are commented out. Login, logout, and delete do not check the request.
 
 ## Target behavior
 
@@ -66,14 +66,14 @@ sequenceDiagram
 
 - Signup still sends the password as typed. On success the view reads the token from `redirectUrl` (`/gateway/verify?token=<rawToken>`) and navigates to `/user-verify?token=`. On failure it shows an error and stays on the form.
 - Verify reads `token` from the query string, calls `GET /gateway/verify?token=`, and on success navigates to `/user-login`. A missing or rejected token shows the existing error.
-- Login Base64-encodes the typed password inside `UserAdapter.login` before `POST /gateway/login`. The JSON still has `csrfToken` and no access token. The view stores `csrfToken` in `sessionStorage` and does not print it. The UI copies `cookie-session` from the gateway `Set-Cookie` onto the browser response for the UI host: `HttpOnly`, `SameSite=Lax`, `Path=/`. `Secure` is set only when the browser request is HTTPS, because [application.yaml](service/src/main/resources/application.yaml) sets `secure: true` and an HTTP dev UI would otherwise drop the cookie.
+- Login Base64-encodes the typed password inside `UserAdapter.login` before `POST /gateway/login`. The JSON still has `csrfToken` and no access token. The view stores `csrfToken` in `sessionStorage` and does not print it. The UI copies `cookie-session` from the gateway `Set-Cookie` onto the browser response for the UI host: `HttpOnly`, `SameSite=Lax`, `Path=/`. `Secure` is set only when the browser request is HTTPS, because [application.yaml](../../../service/src/main/resources/application.yaml) sets `secure: true` and an HTTP dev UI would otherwise drop the cookie.
 - Logout is a layout action. It sends the browser's `cookie-session` and the stored `csrfToken` as `X-CSRF-Token`, then clears both when the gateway returns the removal cookie.
 - `/`, `/user-signup`, `/user-login`, and `/user-verify` stay reachable without the missing `/login` page. The unused Flow route `/sign-up` is removed.
-- Delete user stays off the SPA. [Scenario 5](docs/scenarios.md#scenario-5-user-deletion) is a gateway call, and [Scenario 11](docs/scenarios.md#scenario-11-hilla-user-screens) has no delete screen. `UserAdapter.deleteUser` stays unexposed.
+- Delete user stays off the SPA. [Scenario 5](../scenarios.md#scenario-5-user-deletion) is a gateway call, and [Scenario 11](../scenarios.md#scenario-11-hilla-user-screens) has no delete screen. `UserAdapter.deleteUser` stays unexposed.
 
 ## Bounded context
 
-The `ui` module only: `UserAdapter`, `UserEndpoint`, the four Hilla views, the layout, `SecurityConfig`, and the unused `SignupFlow`. Gateway controllers, Redis, and the machine token endpoint stay unchanged. Docs to update after this plan is approved: [Scenario 11](docs/scenarios.md#scenario-11-hilla-user-screens), the Hilla section of [docs/architecture.md](docs/architecture.md), FR-09 in [docs/specification.md](docs/specification.md), and the feature issue under `workflow/issues/`.
+The `ui` module only: `UserAdapter`, `UserEndpoint`, the four Hilla views, the layout, `SecurityConfig`, and the unused `SignupFlow`. Gateway controllers, Redis, and the machine token endpoint stay unchanged. Docs to update after this plan is approved: [Scenario 11](../scenarios.md#scenario-11-hilla-user-screens), the Hilla section of [../architecture.md](../architecture.md), FR-09 in [../specifications.md](../specifications.md), and the feature issue under `../../run/issues/`.
 
 ## Steps
 

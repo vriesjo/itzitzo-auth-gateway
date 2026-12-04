@@ -55,10 +55,10 @@ Configure this repo like stockio: plugin `14.2.0`, ktlint `1.8.0`, the same Edit
 ## Steps
 
 1. **Feature docs, before code.** Follow this repo's spec layout, using stockio's ktlint feature as the content model.
-   - `docs/scenarios.md`: add `Scenario 15: Check Kotlin style with ktlint` (Gherkin, technical analysis, acceptance criteria).
-   - `docs/specification.md`: add `Feature: Introduce ktlint static analysis` with status `In-progress`, priority `P2`, and FR/NFR entries for the plugin, generated-source exclusion, EditorConfig, format-without-baseline, CI lint gate, and the documented tasks.
-   - `workflow/issues/feature-introduce-ktlint-static-analysis.md`: the same requirements, the stockio EditorConfig, and the jOOQ path note.
-   - `workflow/active-context.md`: one current entry with links to the spec, scenario, and issue.
+   - `../scenarios.md`: add `Scenario 15: Check Kotlin style with ktlint` (Gherkin, technical analysis, acceptance criteria).
+   - `../specifications.md`: add `Feature: Introduce ktlint static analysis` with status `In-progress`, priority `P2`, and FR/NFR entries for the plugin, generated-source exclusion, EditorConfig, format-without-baseline, CI lint gate, and the documented tasks.
+   - `../../run/issues/feature-introduce-ktlint-static-analysis.md`: the same requirements, the stockio EditorConfig, and the jOOQ path note.
+   - `../../run/active-context.md`: one current entry with links to the spec, scenario, and issue.
 
 2. **Gradle, matching stockio.** In `build.gradle`, declare the plugin as `14.2.0` with `apply false`. In `template-setup.gradle`, apply it on subprojects, pin `version.set("1.8.0")`, and exclude `**/generated/**` and `**/build/**`. Delete the `disabledRules` try/catch.
 
@@ -70,7 +70,7 @@ Configure this repo like stockio: plugin `14.2.0`, ktlint `1.8.0`, the same Edit
 
 5. **CI lint gate.** Restore `pull_request` to `main` and `push` to `main`. Remove the lint job `if`, so `./gradlew ktlintCheck` runs for every trigger. Gate `build` and `test` to `workflow_dispatch`, and `security` to manual dispatch on `main`. Leave the image job dependent on build and test so it stays skipped. The report job must treat skipped build, test, and security as acceptable, and fail when lint is not success or those jobs actually fail.
 
-6. **Close the docs.** Set the feature status to `Done` after verification. Name `ktlintCheck` and `ktlintFormat` in `docs/architecture.md` and add the two commands to `README.md`.
+6. **Close the docs.** Set the feature status to `Done` after verification. Name `ktlintCheck` and `ktlintFormat` in `../architecture.md` and add the two commands to `README.md`.
 
 ## Verification
 

@@ -50,7 +50,7 @@ Not applicable. The feature adds the Gradle tasks `ktlintCheck` and `ktlintForma
 3. Replace the `[*.{kt,kts}]` EditorConfig section with the stockio Kotlin section. Keep the existing `[*]` and `[*.md]` sections.
 4. Run `ktlintFormat` on `:api`, `:service`, `:ui`, and `:performance`. Fix violations the formatter cannot correct.
 5. Restore pull-request and `main` push triggers for the lint job only. Gate build, test, and security so they stay manual. Make the report job treat those skipped jobs as acceptable.
-6. Update `docs/architecture.md` and `README.md`, then run `ktlintCheck` and compile the Kotlin modules.
+6. Update `agentic/context/architecture.md` and `README.md`, then run `ktlintCheck` and compile the Kotlin modules.
 
 Agreed Kotlin EditorConfig section:
 
@@ -100,12 +100,12 @@ ktlint_standard_trailing-comma-on-declaration-site = disabled
 
 ## Affected components
 
-- [build.gradle](../../build.gradle)
-- [template-setup.gradle](../../template-setup.gradle)
-- [.editorconfig](../../.editorconfig)
-- [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
-- [docs/architecture.md](../../docs/architecture.md)
-- [README.md](../../README.md)
+- [build.gradle](../../../build.gradle)
+- [template-setup.gradle](../../../template-setup.gradle)
+- [.editorconfig](../../../.editorconfig)
+- [.github/workflows/ci.yml](../../../.github/workflows/ci.yml)
+- [architecture.md](../../context/architecture.md)
+- [README.md](../../../README.md)
 - Hand-written `*.kt` under `api`, `service`, `ui`, and `performance`
 
 ## Risks and compatibility
@@ -118,6 +118,6 @@ ktlint_standard_trailing-comma-on-declaration-site = disabled
 
 ## Resources
 
-- [Scenario 15: Check Kotlin style with ktlint](../../docs/scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
-- [Feature specification](../../docs/specifications.md#feature-introduce-ktlint-static-analysis)
-- [Plan](../../.cursor/plans/harden-ktlint-setup.plan.md)
+- [Scenario 15: Check Kotlin style with ktlint](../../context/scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
+- [Feature specification](../../context/specifications.md#feature-introduce-ktlint-static-analysis)
+- [Plan](../../context/plans/harden-ktlint-setup.plan.md)

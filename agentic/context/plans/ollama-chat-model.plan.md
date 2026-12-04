@@ -32,11 +32,11 @@ flowchart LR
 
 ## Current behavior
 
-[service/src/main/resources/application.yaml](service/src/main/resources/application.yaml) sets `spring.ai.model.chat` to `openai` and defaults `spring.ai.openai.api-key` to a committed key. [build.gradle](build.gradle) depends on `spring-ai-starter-model-openai` and `spring-ai-starter-mcp-client` at Spring AI 1.1.2.
+[service/src/main/resources/application.yaml](../../../service/src/main/resources/application.yaml) sets `spring.ai.model.chat` to `openai` and defaults `spring.ai.openai.api-key` to a committed key. [build.gradle](../../../build.gradle) depends on `spring-ai-starter-model-openai` and `spring-ai-starter-mcp-client` at Spring AI 1.1.2.
 
-[McpChatConfig](service/src/main/kotlin/nl/itzitzo/auth/gateway/infra/inbound/rest/McpAdminController.kt) builds a `ChatClient` from `ChatClient.Builder` and the MCP `ToolCallbackProvider`. The controller sends the prompt to that client. The model chooses the tool. The gateway does not.
+[McpChatConfig](../../../service/src/main/kotlin/nl/itzitzo/auth/gateway/infra/inbound/rest/McpAdminController.kt) builds a `ChatClient` from `ChatClient.Builder` and the MCP `ToolCallbackProvider`. The controller sends the prompt to that client. The model chooses the tool. The gateway does not.
 
-The MCP client is a separate setting: SYNC streamable HTTP to `http://127.0.0.1:9090/mcp`. [Scenario 12](docs/scenarios.md#scenario-12-call-a-stockio-mcp-tool) uses that client directly. [Scenario 13](docs/scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool) documents the chat call as OpenAI and says the key is not stored in the repository.
+The MCP client is a separate setting: SYNC streamable HTTP to `http://127.0.0.1:9090/mcp`. [Scenario 12](../scenarios.md#scenario-12-call-a-stockio-mcp-tool) uses that client directly. [Scenario 13](../scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool) documents the chat call as OpenAI and says the key is not stored in the repository.
 
 ## Target behavior
 
@@ -47,13 +47,13 @@ The MCP client is a separate setting: SYNC streamable HTTP to `http://127.0.0.1:
 
 ## Bounded context
 
-The service chat-model dependency and the `spring.ai` chat settings in [application.yaml](service/src/main/resources/application.yaml). [McpChatController](service/src/main/kotlin/nl/itzitzo/auth/gateway/infra/inbound/rest/McpAdminController.kt), the MCP client URL, and `GatewayMcpToolFilter` stay in place. Docs to update after approval: [Scenario 13](docs/scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool), the chat row in [docs/architecture.md](docs/architecture.md), and the MCP chat feature entry in [docs/specification.md](docs/specification.md).
+The service chat-model dependency and the `spring.ai` chat settings in [application.yaml](../../../service/src/main/resources/application.yaml). [McpChatController](../../../service/src/main/kotlin/nl/itzitzo/auth/gateway/infra/inbound/rest/McpAdminController.kt), the MCP client URL, and `GatewayMcpToolFilter` stay in place. Docs to update after approval: [Scenario 13](../scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool), the chat row in [../architecture.md](../architecture.md), and the MCP chat feature entry in [../specifications.md](../specifications.md).
 
 ## Steps
 
 1. After this plan is approved, update Scenario 13, the architecture chat notes, and the specification so they name Ollama and state that host-matched MCP calls do not use a model. Stop for feature approval before application code, unless implementation of this plan is already approved.
-2. In [build.gradle](build.gradle), replace `spring-ai-starter-model-openai` with `spring-ai-starter-model-ollama`. Keep `spring-ai-starter-mcp-client` and BOM 1.1.2.
-3. In [application.yaml](service/src/main/resources/application.yaml), set `spring.ai.model.chat` to `ollama`, set `spring.ai.ollama.base-url` to `${OLLAMA_BASE_URL:http://localhost:11434}`, and set `spring.ai.ollama.chat.options.model` to `${OLLAMA_CHAT_MODEL:llama3.1}`. Delete the `spring.ai.openai` block, including the committed key default.
+2. In [build.gradle](../../../build.gradle), replace `spring-ai-starter-model-openai` with `spring-ai-starter-model-ollama`. Keep `spring-ai-starter-mcp-client` and BOM 1.1.2.
+3. In [application.yaml](../../../service/src/main/resources/application.yaml), set `spring.ai.model.chat` to `ollama`, set `spring.ai.ollama.base-url` to `${OLLAMA_BASE_URL:http://localhost:11434}`, and set `spring.ai.ollama.chat.options.model` to `${OLLAMA_CHAT_MODEL:llama3.1}`. Delete the `spring.ai.openai` block, including the committed key default.
 4. Leave `McpChatConfig` and the MCP client connection unchanged. Confirm the existing chat and MCP filter tests still mock the client and do not call OpenAI or Ollama.
 5. Rotate the OpenAI key that was committed. Removing it from the file does not remove it from git history.
 

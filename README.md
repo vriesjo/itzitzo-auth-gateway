@@ -12,7 +12,7 @@ Kotlin and Spring Boot gateway for account signup, email verification, login, an
 - Gradle Wrapper modules: `api`, `service`, `ui`, and `performance`
 - JUnit 5, MockK, Testcontainers, and Gatling
 
-The service listens on port `8080`. The UI listens on port `7070` and calls `http://localhost:8080` by default. A host-matched request can be forwarded to a configured downstream service. [docs/architecture.md](docs/architecture.md) describes that path.
+The service listens on port `8080`. The UI listens on port `7070` and calls `http://localhost:8080` by default. A host-matched request can be forwarded to a configured downstream service. [agentic/context/architecture.md](agentic/context/architecture.md) describes that path.
 
 ## Requirements and configuration
 
@@ -102,7 +102,7 @@ User login stores the CSRF token returned by the gateway. After that token is pr
 | `GET` | `/gateway/session/public-key` | Return the PEM public key |
 | `GET` | `/gateway/session/verify` | Accept or reject an `Authorization: Bearer` token |
 
-Login and token requests send the password as Base64. Signup sends the password as entered. The supported flows are in [docs/scenarios.md](docs/scenarios.md).
+Login and token requests send the password as Base64. Signup sends the password as entered. The supported flows are in [agentic/context/scenarios.md](agentic/context/scenarios.md).
 
 ## Tests
 
@@ -116,8 +116,8 @@ Gatling signup, verify, and login simulations live in `performance/`. See [perfo
 
 ## Further reading
 
-- [Architecture](docs/architecture.md)
-- [Scenarios](docs/scenarios.md)
-- [Specifications](docs/specification.md)
+- [Architecture](agentic/context/architecture.md)
+- [Scenarios](agentic/context/scenarios.md)
+- [Specifications](agentic/context/specifications.md)
 - [UI module](ui/README.md)
 - [Kubernetes notes](infra/k8s/README.md)

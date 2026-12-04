@@ -1,6 +1,6 @@
 # Separate browser sessions from machine tokens
 
-The split is the right fix for the current dual mode. [`WebSessionCookieFilter`](service/src/main/kotlin/nl/itzitzo/auth/gateway/infra/inbound/filter/WebSessionCookieFilter.kt) turns a bearer token into a session cookie, and the login body returns that same session's access token. One endpoint then behaves as both a browser session and a raw token API. Separate the clients so a browser request is authenticated only by the cookie, and a machine request only by `Authorization`.
+The split is the right fix for the current dual mode. [`WebSessionCookieFilter`](../../../service/src/main/kotlin/nl/itzitzo/auth/gateway/infra/inbound/filter/WebSessionCookieFilter.kt) turns a bearer token into a session cookie, and the login body returns that same session's access token. One endpoint then behaves as both a browser session and a raw token API. Separate the clients so a browser request is authenticated only by the cookie, and a machine request only by `Authorization`.
 
 ```mermaid
 flowchart LR
@@ -19,7 +19,7 @@ The target behavior below already follows this review. The change list is what t
 
 - Signup stays a BCrypt user with `verified = false`. Add a one-time verify token: raw 32-byte value only in the signup JSON link, Redis key `verify:<sha256>` with `userId`, TTL 15 minutes, consumed with GETDEL. No email yet.
 - Browser cookie stays `HttpOnly`, `Secure`, `SameSite=Lax`. Mutating browser calls send `X-CSRF-Token`, compared to the Redis session `csrfToken`, then the gateway forwards the access token stored in that session.
-- Machine calls send `Authorization: Bearer` and do not use cookies or CSRF. The gateway validates the signature and expiry and forwards that token. [`GatewayForwardFilter`](service/src/main/kotlin/nl/itzitzo/auth/gateway/infra/inbound/filter/GatewayForwardFilter.kt) today copies the Redis session token instead, so this path has to branch.
+- Machine calls send `Authorization: Bearer` and do not use cookies or CSRF. The gateway validates the signature and expiry and forwards that token. [`GatewayForwardFilter`](../../../service/src/main/kotlin/nl/itzitzo/auth/gateway/infra/inbound/filter/GatewayForwardFilter.kt) today copies the Redis session token instead, so this path has to branch.
 - Remove bearer-to-cookie reattach. That is the dual-mode hole.
 
 ## Changes in the proposal

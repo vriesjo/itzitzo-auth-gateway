@@ -172,7 +172,7 @@ Not yet
 - [Scenario 1: User login](./scenarios.md#scenario-1-user-login)
 - [Scenario 2: User signup](./scenarios.md#scenario-2-user-signup)
 - [Scenario 3: Verify account](./scenarios.md#scenario-3-verify-account)
-- [performance/README.md](../performance/README.md)
+- [performance/README.md](../../performance/README.md)
 
 ## Feature: Forward acc routes to the Stockio MCP server
 
@@ -216,7 +216,7 @@ Not yet
 - Priority: P2
 - Parent specs: [architecture.md](./architecture.md), [Feature: Forward acc routes to the Stockio MCP server](#feature-forward-acc-routes-to-the-stockio-mcp-server)
 - Bounded context: The chat model for `POST /gateway/mcp/chat`. Host-matched MCP forwarding stays on `McpSyncClient` and does not call a model.
-- Context: The chat endpoint used OpenAI. Local Ollama replaces that model. The Stockio MCP client URL stays `http://127.0.0.1:9090/mcp`. The approved plan is [ollama-chat-model.plan.md](../.cursor/plans/ollama-chat-model.plan.md).
+- Context: The chat endpoint used OpenAI. Local Ollama replaces that model. The Stockio MCP client URL stays `http://127.0.0.1:9090/mcp`. The approved plan is [ollama-chat-model.plan.md](plans/ollama-chat-model.plan.md).
 
 ### Functional requirements (FR)
 
@@ -242,8 +242,8 @@ Not yet
 
 - [Scenario 13: Ask the model to use an MCP tool](./scenarios.md#scenario-13-ask-the-model-to-use-an-mcp-tool)
 - [Scenario 12: Call a Stockio MCP tool](./scenarios.md#scenario-12-call-a-stockio-mcp-tool)
-- [Issue: Use a local Ollama model for MCP chat](../workflow/issues/feature-ollama-mcp-chat.md)
-- [Plan: Ollama chat model](../.cursor/plans/ollama-chat-model.plan.md)
+- [Issue: Use a local Ollama model for MCP chat](../run/issues/feature-ollama-mcp-chat.md)
+- [Plan: Ollama chat model](plans/ollama-chat-model.plan.md)
 
 ## Feature: Read the Redis session for a cookie
 
@@ -275,7 +275,7 @@ Not yet
 ### Resources
 
 - [Scenario 14: Read the Redis session for a cookie](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
-- [Issue: Read the Redis session for a cookie](../workflow/issues/feature-read-redis-session.md)
+- [Issue: Read the Redis session for a cookie](../run/issues/feature-read-redis-session.md)
 
 ## Feature: Introduce ktlint static analysis
 
@@ -311,12 +311,12 @@ Not yet
 3. Replace the `[*.{kt,kts}]` EditorConfig section with the stockio Kotlin section. Keep the existing `[*]` and `[*.md]` sections.
 4. Run `ktlintFormat` on `:api`, `:service`, `:ui`, and `:performance`. Fix violations the formatter cannot correct.
 5. Restore pull-request and `main` push triggers for the lint job only. Gate build, test, and security so they stay manual. Make the report job treat those skipped jobs as acceptable.
-6. Update `docs/architecture.md` and `README.md`, then run `ktlintCheck` and compile the Kotlin modules.
+6. Update `agentic/context/architecture.md` and `README.md`, then run `ktlintCheck` and compile the Kotlin modules.
 
 ### Resources
 
 - [Scenario 15: Check Kotlin style with ktlint](./scenarios.md#scenario-15-check-kotlin-style-with-ktlint)
-- [Issue: Introduce ktlint static analysis](../workflow/issues/feature-introduce-ktlint-static-analysis.md)
+- [Issue: Introduce ktlint static analysis](../run/issues/feature-introduce-ktlint-static-analysis.md)
 
 ## Feature: Export controller call telemetry
 
@@ -358,16 +358,16 @@ Not yet
 4. Install `OpenTelemetryAppender` from the SDK bean and add it to `service/src/main/resources/logback-spring.xml`.
 5. Add `service/otel-collector-config.yaml` and `service/prometheus.yml` as specified in FR-05 and FR-06.
 6. Add the Compose services and extend `make up`. Ignore `service/telemetry/*.json`.
-7. When the code matches FR-01 through FR-07, describe the local collector in `docs/architecture.md`. This step is done.
+7. When the code matches FR-01 through FR-07, describe the local collector in `agentic/context/architecture.md`. This step is done.
 8. Add `otlp_http/loki` at `http://host.docker.internal:3100/otlp` on the logs pipeline beside `file`, and `otlp_http/tempo` at `http://host.docker.internal:4418` on the traces pipeline beside `file`. Leave the metrics pipeline as `file` plus `prometheus`.
 9. Set `extra_hosts` on the `otel-collector` service so `host.docker.internal` resolves to `host-gateway`.
-10. When the collector config matches FR-08 and FR-09, update the telemetry bullet in `docs/architecture.md`.
+10. When the collector config matches FR-08 and FR-09, update the telemetry bullet in `agentic/context/architecture.md`.
 
 ### Resources
 
 - [Scenario 16: Export a controller call as OpenTelemetry signals](./scenarios.md#scenario-16-export-a-controller-call-as-opentelemetry-signals)
-- [Issue: Export controller call telemetry](../workflow/issues/feature-export-controller-call-telemetry.md)
-- [Plan: export to obseye](../.cursor/plans/export-to-obseye.plan.md)
+- [Issue: Export controller call telemetry](../run/issues/feature-export-controller-call-telemetry.md)
+- [Plan: export to obseye](plans/export-to-obseye.plan.md)
 
 ## Feature: Separate browser sessions from machine tokens
 
@@ -375,7 +375,7 @@ Not yet
 - Priority: P1
 - Parent specs: [architecture.md](./architecture.md)
 - Bounded context: Gateway authentication and the host-matched forward path. Signup, verify, browser login, machine login, CSRF on cookie mutations, browser logout, and the downstream `Authorization` header. The Hilla signup, verify, and login views follow the same contracts.
-- Context: Browser and machine clients stop sharing `POST /gateway/login`. A browser is authenticated by `cookie-session` and `X-CSRF-Token` on mutating calls. A machine client is authenticated by a bearer access token with no Redis session. A bearer token does not become a cookie. Signup returns a one-time verify link. `GET /gateway/verify?token=` consumes it. The approved plan is [separate-machine-to-machine-spa-webapp-flow-concerns.md](../.cursor/plans/separate-machine-to-machine-spa-webapp-flow-concerns.md).
+- Context: Browser and machine clients stop sharing `POST /gateway/login`. A browser is authenticated by `cookie-session` and `X-CSRF-Token` on mutating calls. A machine client is authenticated by a bearer access token with no Redis session. A bearer token does not become a cookie. Signup returns a one-time verify link. `GET /gateway/verify?token=` consumes it. The approved plan is [separate-machine-to-machine-spa-webapp-flow-concerns.md](plans/separate-machine-to-machine-spa-webapp-flow-concerns.md).
 
 ### Functional requirements (FR)
 
@@ -409,7 +409,7 @@ Not yet
 6. Delete the Redis session and clear the cookie on browser logout.
 7. Omit tokens and `sessionKey` from `GET /gateway/session`.
 8. Point the Hilla views and the Gatling signup, verify, and login simulations at the new contracts.
-9. When the code matches these requirements, update `docs/architecture.md`.
+9. When the code matches these requirements, update `agentic/context/architecture.md`.
 
 ### Resources
 
@@ -421,8 +421,8 @@ Not yet
 - [Scenario 11: Hilla user screens](./scenarios.md#scenario-11-hilla-user-screens)
 - [Scenario 14: Read the Redis session for a cookie](./scenarios.md#scenario-14-read-the-redis-session-for-a-cookie)
 - [Scenario 17: Issue a machine access token](./scenarios.md#scenario-17-issue-a-machine-access-token)
-- [Issue: Separate browser sessions from machine tokens](../workflow/issues/feature-separate-browser-sessions-from-machine-tokens.md)
-- [Plan: separate machine and browser flows](../.cursor/plans/separate-machine-to-machine-spa-webapp-flow-concerns.md)
+- [Issue: Separate browser sessions from machine tokens](../run/issues/feature-separate-browser-sessions-from-machine-tokens.md)
+- [Plan: separate machine and browser flows](plans/separate-machine-to-machine-spa-webapp-flow-concerns.md)
 
 ## Feature: Align the Hilla UI with the browser flows
 
@@ -430,7 +430,7 @@ Not yet
 - Priority: P1
 - Parent specs: [architecture.md](./architecture.md), [Feature: Separate browser sessions from machine tokens](#feature-separate-browser-sessions-from-machine-tokens)
 - Bounded context: The `ui` module. Signup, verify, browser login, session-cookie forwarding, and browser logout. Gateway contracts and the machine token endpoint stay unchanged. Delete user stays off the SPA.
-- Context: The Hilla screens call the gateway with a server-side client. This feature makes them a browser client of the existing cookie session: Base64 login, `cookie-session` on the UI host, `csrfToken` in `sessionStorage`, and logout. The approved plan is [align-hilla-browser-flows.plan.md](../.cursor/plans/align-hilla-browser-flows.plan.md).
+- Context: The Hilla screens call the gateway with a server-side client. This feature makes them a browser client of the existing cookie session: Base64 login, `cookie-session` on the UI host, `csrfToken` in `sessionStorage`, and logout. The approved plan is [align-hilla-browser-flows.plan.md](plans/align-hilla-browser-flows.plan.md).
 
 ### Functional requirements (FR)
 
@@ -461,5 +461,5 @@ Not yet
 ### Resources
 
 - [Scenario 11: Hilla user screens](./scenarios.md#scenario-11-hilla-user-screens)
-- [Issue: Align the Hilla UI with the browser flows](../workflow/issues/feature-align-hilla-browser-flows.md)
-- [Plan: align Hilla browser flows](../.cursor/plans/align-hilla-browser-flows.plan.md)
+- [Issue: Align the Hilla UI with the browser flows](../run/issues/feature-align-hilla-browser-flows.md)
+- [Plan: align Hilla browser flows](plans/align-hilla-browser-flows.plan.md)

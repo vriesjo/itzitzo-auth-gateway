@@ -590,4 +590,4 @@ Service tests cover login, signup, verify, logout, and user queries, session coo
 ./gradlew :performance:gatlingRun -Dgatling.simulationClass=nl.itzitzo.auth.gateway.performance.scenarios.LoginSimulation
 ```
 
-See [scenarios](./scenarios.md) for the supported HTTP flows, [specification](./specification.md) for feature requirements, and [service test gaps](./service-test-gaps.md) for the disabled user-flow integration test.
+See [scenarios](./scenarios.md) for the supported HTTP flows, [specification](./specifications.md) for feature requirements, and [service test gaps](./service-test-gaps.md) for the disabled user-flow integration test.

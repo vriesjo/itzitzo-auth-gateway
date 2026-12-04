@@ -15,7 +15,7 @@ Reliability rules in the EDA guideline still apply. This document adds the secur
 
 ## 1. Baseline the review against
 
-Stockio is a Kotlin Spring Boot 3 WebFlux service on Netty. PostgreSQL is the system of record. The same allocation behavior is reachable from REST, MCP, Kafka, and RabbitMQ. The facts below are the security baseline in [`docs/architecture.md`](../architecture.md). A pull request that changes one of them must say so in the description and update the architecture doc in the same change.
+Stockio is a Kotlin Spring Boot 3 WebFlux service on Netty. PostgreSQL is the system of record. The same allocation behavior is reachable from REST, MCP, Kafka, and RabbitMQ. The facts below are the security baseline in [`agentic/context/architecture.md`](../architecture.md). A pull request that changes one of them must say so in the description and update the architecture doc in the same change.
 
 - The HTTP server binds to `127.0.0.1:9090` unless `SERVER_ADDRESS` overrides it. Loopback binding is the only network control. There is no application-level authentication or authorization.
 - MCP clients use streamable HTTP at `/mcp`. Tool methods call the same domain services as REST.
@@ -216,7 +216,7 @@ Copy the items that apply. Leave a short note on any item you could not verify.
 - [ ] Entry points touched by the diff are listed (REST, OpenAPI, MCP, Kafka, RabbitMQ, CDC, job, file, Actuator, dashboard).
 - [ ] The PR states whether the service remains bound to loopback.
 - [ ] A non-loopback bind, published port, or ingress change includes server-side authentication and authorization.
-- [ ] New admin or data-export behavior has a named gate, or an explicit loopback-only limitation written into `docs/architecture.md`.
+- [ ] New admin or data-export behavior has a named gate, or an explicit loopback-only limitation written into `agentic/context/architecture.md`.
 
 ### Untrusted data
 
@@ -248,5 +248,5 @@ Copy the items that apply. Leave a short note on any item you could not verify.
 
 - OWASP Code Review Guide project: https://owasp.org/www-project-code-review-guide/
 - OWASP Application Security Verification Standard (control categories for authn, authz, validation, and cryptography): https://owasp.org/www-project-application-security-verification-standard/
-- Stockio architecture baseline: [`docs/architecture.md`](../architecture.md)
+- Stockio architecture baseline: [`agentic/context/architecture.md`](../architecture.md)
 - Sibling review guidelines in this directory

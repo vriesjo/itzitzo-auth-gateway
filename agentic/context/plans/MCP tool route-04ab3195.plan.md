@@ -17,7 +17,7 @@ isProject: false
 ---
 # Forward acc routes to the Stockio MCP server
 
-The acc host route stays in [GatewayRoutes.kt](service/src/main/kotlin/nl/itzitzo/auth/gateway/adapter/inbound/router/GatewayRoutes.kt), but `protocol: mcp` no longer proxies HTTP. [application-acc.yaml](service/src/main/resources/application-acc.yaml) today still points `itzitzo` at `https://services.dev.itzitzo.nl`. Dev (`localhost:9091/feeds`) and prd (`10.1.102.157:8081/feeds`) stay HTTP proxies.
+The acc host route stays in [GatewayRoutes.kt](../../../service/src/main/kotlin/nl/itzitzo/auth/gateway/adapter/inbound/router/GatewayRoutes.kt), but `protocol: mcp` no longer proxies HTTP. [application-acc.yaml](../../../service/src/main/resources/application-acc.yaml) today still points `itzitzo` at `https://services.dev.itzitzo.nl`. Dev (`localhost:9091/feeds`) and prd (`10.1.102.157:8081/feeds`) stay HTTP proxies.
 
 ChatClient cannot be told to call `allocation_and_stock_projection`. The host route uses `McpSyncClient.callTool`. ChatClient is only for a prompt endpoint, with the MCP `ToolCallbackProvider` registered so the model may select a tool.
 
@@ -32,14 +32,14 @@ flowchart LR
 
 ## Dependencies and acc configuration
 
-Import `org.springframework.ai:spring-ai-bom:1.1.2` in the service dependency management in [build.gradle](build.gradle). Add:
+Import `org.springframework.ai:spring-ai-bom:1.1.2` in the service dependency management in [build.gradle](../../../build.gradle). Add:
 
 - `org.springframework.ai:spring-ai-starter-mcp-client`
 - `org.springframework.ai:spring-ai-starter-model-openai`
 
 Use the standard SYNC starter the request names, not `spring-ai-starter-mcp-client-webflux`. The gateway is WebFlux, so the blocking `callTool` and `ChatClient.call()` run on `Schedulers.boundedElastic()`.
 
-Put the MCP and OpenAI settings only in [application-acc.yaml](service/src/main/resources/application-acc.yaml), so test and dev do not open a client at startup:
+Put the MCP and OpenAI settings only in [application-acc.yaml](../../../service/src/main/resources/application-acc.yaml), so test and dev do not open a client at startup:
 
 ```yaml
 spring:
@@ -109,4 +109,4 @@ MockK and Kotest, no live MCP or OpenAI:
 - Filter: tool name from the path, object body forwarded to `callTool`, 204, 200 text, 502, 400, and the gateway chain is not invoked.
 - Chat controller: 401 without an access token, and the prompt is passed through when a token exists.
 
-Update [docs/scenarios.md](docs/scenarios.md) Scenario 10 so HTTP proxy and the acc MCP tool call are separate flows, plus a chat scenario. Update the downstream section of [docs/architecture.md](docs/architecture.md) and add a feature entry to [docs/specification.md](docs/specification.md). Leave dev and prd proxy behavior unchanged.
+Update [../scenarios.md](../scenarios.md) Scenario 10 so HTTP proxy and the acc MCP tool call are separate flows, plus a chat scenario. Update the downstream section of [../architecture.md](../architecture.md) and add a feature entry to [../specifications.md](../specifications.md). Leave dev and prd proxy behavior unchanged.

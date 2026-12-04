@@ -10,7 +10,7 @@ Each scenario uses:
 
 The technical map for these flows is [architecture.md](./architecture.md).
 
-Scenarios 1, 2, 3, 4, 10, 11, 12, 13, 14, and 17 are the browser and machine authentication flows in [Feature: Separate browser sessions from machine tokens](./specification.md#feature-separate-browser-sessions-from-machine-tokens).
+Scenarios 1, 2, 3, 4, 10, 11, 12, 13, 14, and 17 are the browser and machine authentication flows in [Feature: Separate browser sessions from machine tokens](./specifications.md#feature-separate-browser-sessions-from-machine-tokens).
 
 ## Scenario 1: User login
 

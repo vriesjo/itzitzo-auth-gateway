@@ -1,13 +1,13 @@
 # Active Context
 
-This file is the in-progress handoff. It lists only features whose status in [docs/specifications.md](../docs/specifications.md) is `In-progress`. Finished features stay in that specification.
+This file is the in-progress handoff. It lists only features whose status in [specifications.md](../context/specifications.md) is `In-progress`. Finished features stay in that specification.
 
 ## Feature: Align the Hilla UI with the browser flows
 
-- Reference: [docs/specifications.md](../docs/specifications.md#feature-align-the-hilla-ui-with-the-browser-flows)
-- Scenario: [Scenario 11](../docs/scenarios.md#scenario-11-hilla-user-screens)
+- Reference: [specifications.md](../context/specifications.md#feature-align-the-hilla-ui-with-the-browser-flows)
+- Scenario: [Scenario 11](../context/scenarios.md#scenario-11-hilla-user-screens)
 - Issue: [feature-align-hilla-browser-flows.md](issues/feature-align-hilla-browser-flows.md)
-- Plan: [.cursor/plans/align-hilla-browser-flows.plan.md](../.cursor/plans/align-hilla-browser-flows.plan.md)
+- Plan: [plans/align-hilla-browser-flows.plan.md](../context/plans/align-hilla-browser-flows.plan.md)
 - Status: In-progress
 
 ### Steps worked on
@@ -24,7 +24,7 @@ This file is the in-progress handoff. It lists only features whose status in [do
 
 ## Feature: Adopt Virtual Threads via Coroutine Offloading for Blocking Persistence Paths
 
-- Reference: [docs/specifications.md](../docs/specifications.md#feature-adopt-virtual-threads-via-coroutine-offloading-for-blocking-persistence-paths)
+- Reference: [specifications.md](../context/specifications.md#feature-adopt-virtual-threads-via-coroutine-offloading-for-blocking-persistence-paths)
 - Issue: [feature-virtual-threads-blocking-persistence.md](issues/feature-virtual-threads-blocking-persistence.md)
 - Status: In-progress
 
@@ -33,7 +33,7 @@ This file is the in-progress handoff. It lists only features whose status in [do
 - Reviewed AGENTS guidance, lessons, the specification, architecture, scenarios, existing feature issues, and relevant WebFlux, session, and repository source paths.
 - Completed repository-wide impact analysis for virtual-thread adoption in the current WebFlux and blocking JDBC mixed model.
 - Confirmed feature decisions with the user: priority `P1`, and scope limited to phase 1 (keep WebFlux and the gateway, coroutine-first virtual-thread offloading, unchanged API contracts).
-- Prepared and synchronized the feature in [docs/specifications.md](../docs/specifications.md) and [feature-virtual-threads-blocking-persistence.md](issues/feature-virtual-threads-blocking-persistence.md).
+- Prepared and synchronized the feature in [specifications.md](../context/specifications.md) and [feature-virtual-threads-blocking-persistence.md](issues/feature-virtual-threads-blocking-persistence.md).
 - Moved the feature status to `In-progress` and started implementation from the issue document.
 - Added a shared `vtDispatcher` bean backed by virtual threads and injected it into request-path services that touch blocking persistence.
 - Offloaded blocking user repository calls with coroutine boundaries (`withContext(vtDispatcher)`) in `UserService` and `SessionService.rotateTokens`.
@@ -43,20 +43,20 @@ This file is the in-progress handoff. It lists only features whose status in [do
 
 ### Next possible steps (suggestions)
 
-- Review whether the feature can be moved to `Done` in [docs/specifications.md](../docs/specifications.md) after stakeholder validation of the migration scope. FR-05 is still open.
+- Review whether the feature can be moved to `Done` in [specifications.md](../context/specifications.md) after stakeholder validation of the migration scope. FR-05 is still open.
 - Add focused thread-observability assertions to prove blocking repository calls do not run on the event loop under load.
 
 ## Feature: Implement Kotlin Gatling tests for the login, verify and signup flows
 
-- Reference: [docs/specifications.md](../docs/specifications.md#feature-implement-kotlin-gatling-tests-for-the-login-verify-and-signup-flows)
-- Scenarios: [Scenario 1](../docs/scenarios.md#scenario-1-user-login), [Scenario 2](../docs/scenarios.md#scenario-2-user-signup), [Scenario 3](../docs/scenarios.md#scenario-3-verify-account)
+- Reference: [specifications.md](../context/specifications.md#feature-implement-kotlin-gatling-tests-for-the-login-verify-and-signup-flows)
+- Scenarios: [Scenario 1](../context/scenarios.md#scenario-1-user-login), [Scenario 2](../context/scenarios.md#scenario-2-user-signup), [Scenario 3](../context/scenarios.md#scenario-3-verify-account)
 - Issue: [feature-kotlin-gatling-auth-tests.md](issues/feature-kotlin-gatling-auth-tests.md)
 - Status: In-progress
 
 ### Steps worked on
 
 - Created the issue and technical plan at [feature-kotlin-gatling-auth-tests.md](issues/feature-kotlin-gatling-auth-tests.md).
-- Scanned [docs/specifications.md](../docs/specifications.md), [docs/scenarios.md](../docs/scenarios.md), and [docs/architecture.md](../docs/architecture.md) for the authentication flows and the performance testing needs.
+- Scanned [specifications.md](../context/specifications.md), [scenarios.md](../context/scenarios.md), and [architecture.md](../context/architecture.md) for the authentication flows and the performance testing needs.
 - Added the `performance/` Gradle module with Gatling Kotlin simulations for signup, verify, and login.
 - Implemented shared helpers (`BaseSimulation`, `AuthFeeder`, `SessionHelper`) with an environment- and system-driven load profile and SLA thresholds.
 - Added the Tekton task `cicd/tekton/task-gradle-performance.yaml` and wired a pipeline step to run Gatling and persist the HTML report.

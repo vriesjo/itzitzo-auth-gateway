@@ -4,7 +4,7 @@ This plan is only the auth-gateway half. Obseye compose, Grafana, the Prometheus
 
 ## Current behavior
 
-The service posts OTLP to `http://127.0.0.1:4318`. [service/otel-collector-config.yaml](service/otel-collector-config.yaml) writes traces, metrics, and logs to `service/telemetry/my-telemetry-output.json` and exposes metrics on `:8889`. [service/prometheus.yml](service/prometheus.yml) scrapes that endpoint, and Compose publishes Prometheus on host `6060`. The span work is implemented: [docs/specification.md](docs/specification.md), Scenario 16, [feature-export-controller-call-telemetry.md](workflow/issues/feature-export-controller-call-telemetry.md).
+The service posts OTLP to `http://127.0.0.1:4318`. [service/otel-collector-config.yaml](../../../service/otel-collector-config.yaml) writes traces, metrics, and logs to `service/telemetry/my-telemetry-output.json` and exposes metrics on `:8889`. [service/prometheus.yml](../../../service/prometheus.yml) scrapes that endpoint, and Compose publishes Prometheus on host `6060`. The span work is implemented: [../specifications.md](../specifications.md), Scenario 16, [feature-export-controller-call-telemetry.md](../../run/issues/feature-export-controller-call-telemetry.md).
 
 obseye cannot see those signals. Its Prometheus does not scrape `8889`, the collector never pushes logs to Loki (`:3100`), and there is no trace exporter. The two Compose projects stay on separate networks (`appnet` and `monitoring`), so the collector reaches obseye through `host.docker.internal`.
 
@@ -33,11 +33,11 @@ Contract the later obseye plan must match:
 
 ## Bounded context
 
-Collector export only: [service/otel-collector-config.yaml](service/otel-collector-config.yaml) and the `otel-collector` service in [service/docker-compose.yml](service/docker-compose.yml). Extend the existing feature. Do not add a second feature, change Kotlin, move ports, or edit `/Users/vriesjo/Development/Home/obseye`.
+Collector export only: [service/otel-collector-config.yaml](../../../service/otel-collector-config.yaml) and the `otel-collector` service in [service/docker-compose.yml](../../../service/docker-compose.yml). Extend the existing feature. Do not add a second feature, change Kotlin, move ports, or edit `/Users/vriesjo/Development/Home/obseye`.
 
 ## Steps
 
-1. Update the existing feature issue, Scenario 16, [docs/specification.md](docs/specification.md), and [active-context.md](workflow/active-context.md). Add FR entries for the Loki and Tempo exporters. Keep FR-05 (file) and FR-06 (Prometheus on `8889`). [docs/architecture.md](docs/architecture.md) stays on the implemented file and Prometheus sinks until the collector config matches the new requirements. Set status to approved only after the feature text is accepted.
+1. Update the existing feature issue, Scenario 16, [../specifications.md](../specifications.md), and [active-context.md](../../run/active-context.md). Add FR entries for the Loki and Tempo exporters. Keep FR-05 (file) and FR-06 (Prometheus on `8889`). [../architecture.md](../architecture.md) stays on the implemented file and Prometheus sinks until the collector config matches the new requirements. Set status to approved only after the feature text is accepted.
 2. Add `otlphttp/loki` and `otlphttp/tempo` to the collector config and attach them to the logs and traces pipelines beside `file`. Leave the metrics pipeline as `file` plus `prometheus`.
 3. Add the `host.docker.internal` extra host on the collector service.
 

@@ -1,12 +1,12 @@
 # Align obseye with the auth gateway
 
-This is the obseye baseline. After it is approved, save it in this repo at [.cursor/plans/obseye-gateway-alignment.plan.md](.cursor/plans/obseye-gateway-alignment.plan.md). Do not change the auth gateway, and do not edit `/Users/vriesjo/Development/Home/obseye` from this repo. Carry the file into the obseye project and implement it there.
+This is the obseye baseline. After it is approved, save it in this repo at [./obseye-gateway-alignment.plan.md](./obseye-gateway-alignment.plan.md). Do not change the auth gateway, and do not edit `/Users/vriesjo/Development/Home/obseye` from this repo. Carry the file into the obseye project and implement it there.
 
 Scope is the local Docker Compose stack in [obseye/docker-compose.yml](/Users/vriesjo/Development/Home/obseye/docker-compose.yml). [obseye/deployment.yaml](/Users/vriesjo/Development/Home/obseye/deployment.yaml) and the Helm chart are a different deployment and stay out of this baseline.
 
 ## Gateway contract, already running
 
-The gateway collector in [service/otel-collector-config.yaml](service/otel-collector-config.yaml) already exports:
+The gateway collector in [service/otel-collector-config.yaml](../../../service/otel-collector-config.yaml) already exports:
 
 - Metrics on host port `8889` (`gateway_operation_duration`, `gateway_operation_count`, service name `itzitzo-auth-gateway`).
 - Logs to `http://host.docker.internal:3100/otlp`, which the exporter completes as `/otlp/v1/logs`.
